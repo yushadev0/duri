@@ -1,4 +1,4 @@
-//! Files dropped on the island.
+//! Files (and links) dropped on the island.
 //!
 //! The webview can't take the drop itself: the window under the pointer is
 //! WebView2's render window, which lives in the msedgewebview2 process, and
@@ -8,17 +8,57 @@
 //! lowest that still takes the pointer) and hidden by default. While a drag
 //! is over the island, the hit-test thread puts it right over the island
 //! (`place`), and its `IDropTarget` reports to the UI as `island://drag`:
-//! `{ kind: "enter", paths }`, `{ kind: "leave" }`, `{ kind: "drop", paths }`.
+//! `{ kind: "enter", paths, link }`, `{ kind: "leave" }`,
+//! `{ kind: "drop", paths, link }`. A drag carries either files (`paths`) or
+//! a web link dragged from a browser (`link`, for Video); which of the two
+//! are taken right now is set by [`accept`].
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter};
 
 #[derive(Serialize, Clone)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum DragEvent {
-    Enter { paths: Vec<String> },
+    Enter { paths: Vec<String>, link: Option<String> },
     Leave,
-    Drop { paths: Vec<String> },
+    Drop { paths: Vec<String>, link: Option<String> },
+}
+
+/// What a drag carries.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Payload {
+    Files(Vec<String>),
+    Link(String),
+}
+
+impl Payload {
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn into_event(self, dropped: bool) -> DragEvent {
+        let (paths, link) = match self {
+            Payload::Files(paths) => (paths, None),
+            Payload::Link(link) => (Vec::new(), Some(link)),
+        };
+        if dropped { DragEvent::Drop { paths, link } } else { DragEvent::Enter { paths, link } }
+    }
+}
+
+static TAKE_FILES: AtomicBool = AtomicBool::new(false);
+static TAKE_LINKS: AtomicBool = AtomicBool::new(false);
+
+/// Which drags the island takes (an app for files, an app for links).
+pub fn accept(files: bool, links: bool) {
+    TAKE_FILES.store(files, Ordering::SeqCst);
+    TAKE_LINKS.store(links, Ordering::SeqCst);
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn wanted(payload: Option<Payload>) -> Option<Payload> {
+    match payload? {
+        p @ Payload::Files(_) if TAKE_FILES.load(Ordering::SeqCst) => Some(p),
+        p @ Payload::Link(_) if TAKE_LINKS.load(Ordering::SeqCst) => Some(p),
+        _ => None,
+    }
 }
 
 fn emit(app: &AppHandle, event: DragEvent) {
@@ -30,7 +70,7 @@ pub type Placement = Option<(i32, i32, i32, i32)>;
 
 #[cfg(windows)]
 mod imp {
-    use super::{emit, DragEvent, Placement};
+    use super::{emit, wanted, DragEvent, Payload, Placement};
     use std::cell::Cell;
     use std::sync::atomic::{AtomicIsize, Ordering};
     use tauri::AppHandle;
@@ -38,9 +78,11 @@ mod imp {
     use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINTL, WPARAM};
     use windows::Win32::System::Com::{IDataObject, DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::System::DataExchange::RegisterClipboardFormatW;
+    use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     use windows::Win32::System::Ole::{
-        IDropTarget, IDropTarget_Impl, OleInitialize, RegisterDragDrop, ReleaseStgMedium, CF_HDROP, DROPEFFECT,
-        DROPEFFECT_COPY, DROPEFFECT_NONE,
+        IDropTarget, IDropTarget_Impl, OleInitialize, RegisterDragDrop, ReleaseStgMedium, CF_HDROP, CF_UNICODETEXT,
+        DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE,
     };
     use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
     use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
@@ -53,18 +95,54 @@ mod imp {
 
     static HWND_RAW: AtomicIsize = AtomicIsize::new(0);
 
-    /// File paths in a drag, or `None` when it carries no files (text, links).
-    fn paths(data: Ref<'_, IDataObject>) -> Option<Vec<String>> {
-        let data = data.as_ref()?;
-        let format = FORMATETC {
-            cfFormat: CF_HDROP.0,
+    fn format(cf: u16) -> FORMATETC {
+        FORMATETC {
+            cfFormat: cf,
             ptd: std::ptr::null_mut(),
             dwAspect: DVASPECT_CONTENT.0,
             lindex: -1,
             tymed: TYMED_HGLOBAL.0 as u32,
-        };
+        }
+    }
+
+    /// Files in a drag, else a web link (browsers offer
+    /// "UniformResourceLocatorW" for a dragged link, plain text for a
+    /// dragged address).
+    fn payload(data: Ref<'_, IDataObject>) -> Option<Payload> {
+        let data = data.as_ref()?;
+        if let Some(paths) = paths(data) {
+            return Some(Payload::Files(paths));
+        }
+        let url_format = unsafe { RegisterClipboardFormatW(w!("UniformResourceLocatorW")) } as u16;
+        [url_format, CF_UNICODETEXT.0]
+            .into_iter()
+            .filter(|cf| *cf != 0)
+            .find_map(|cf| text(data, cf).and_then(|t| crate::apps::video::ytdlp::as_link(&t)))
+            .map(Payload::Link)
+    }
+
+    /// UTF-16 text in clipboard format `cf`, up to its first NUL.
+    fn text(data: &IDataObject, cf: u16) -> Option<String> {
         unsafe {
-            let mut medium = data.GetData(&format).ok()?;
+            let mut medium = data.GetData(&format(cf)).ok()?;
+            let global = medium.u.hGlobal;
+            let units = GlobalSize(global) / 2;
+            let ptr = GlobalLock(global) as *const u16;
+            let out = (!ptr.is_null()).then(|| {
+                let units = std::slice::from_raw_parts(ptr, units.min(8192));
+                let end = units.iter().position(|u| *u == 0).unwrap_or(units.len());
+                String::from_utf16_lossy(&units[..end])
+            });
+            let _ = GlobalUnlock(global);
+            ReleaseStgMedium(&mut medium);
+            out
+        }
+    }
+
+    /// File paths in a drag, or `None` when it carries no files.
+    fn paths(data: &IDataObject) -> Option<Vec<String>> {
+        unsafe {
+            let mut medium = data.GetData(&format(CF_HDROP.0)).ok()?;
             let hdrop = HDROP(medium.u.hGlobal.0 as _);
             let count = DragQueryFileW(hdrop, u32::MAX, None);
             let mut out = Vec::with_capacity(count as usize);
@@ -82,8 +160,27 @@ mod imp {
     #[implement(IDropTarget)]
     struct Target {
         app: AppHandle,
-        /// The drag in progress carries files.
-        files: Cell<bool>,
+        /// The effect for the drag in progress (none when it isn't taken).
+        effect: Cell<DROPEFFECT>,
+    }
+
+    /// Files are copied; a link is linked (browsers offer copy and link).
+    fn effect_for(p: &Payload) -> DROPEFFECT {
+        match p {
+            Payload::Files(_) => DROPEFFECT_COPY,
+            Payload::Link(_) => DROPEFFECT_LINK,
+        }
+    }
+
+    /// `wanted` if the source allows it, else whichever of copy and link it does.
+    fn pick(allowed: DROPEFFECT, wanted: DROPEFFECT) -> DROPEFFECT {
+        if wanted == DROPEFFECT_NONE || (allowed & wanted) == wanted {
+            wanted
+        } else if (allowed & DROPEFFECT_COPY) == DROPEFFECT_COPY {
+            DROPEFFECT_COPY
+        } else {
+            allowed & DROPEFFECT_LINK
+        }
     }
 
     impl IDropTarget_Impl for Target_Impl {
@@ -94,22 +191,23 @@ mod imp {
             _pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> Result<()> {
-            let found = paths(data);
-            self.files.set(found.is_some());
-            unsafe { *effect = if found.is_some() { DROPEFFECT_COPY } else { DROPEFFECT_NONE } };
-            if let Some(paths) = found {
-                emit(&self.app, DragEvent::Enter { paths });
+            let found = wanted(payload(data));
+            let e = found.as_ref().map_or(DROPEFFECT_NONE, effect_for);
+            self.effect.set(e);
+            unsafe { *effect = pick(*effect, e) };
+            if let Some(p) = found {
+                emit(&self.app, p.into_event(false));
             }
             Ok(())
         }
 
         fn DragOver(&self, _keys: MODIFIERKEYS_FLAGS, _pt: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
-            unsafe { *effect = if self.files.get() { DROPEFFECT_COPY } else { DROPEFFECT_NONE } };
+            unsafe { *effect = pick(*effect, self.effect.get()) };
             Ok(())
         }
 
         fn DragLeave(&self) -> Result<()> {
-            if self.files.replace(false) {
+            if self.effect.replace(DROPEFFECT_NONE) != DROPEFFECT_NONE {
                 emit(&self.app, DragEvent::Leave);
             }
             Ok(())
@@ -122,11 +220,11 @@ mod imp {
             _pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> Result<()> {
-            self.files.set(false);
-            match paths(data) {
-                Some(paths) => {
-                    unsafe { *effect = DROPEFFECT_COPY };
-                    emit(&self.app, DragEvent::Drop { paths });
+            self.effect.set(DROPEFFECT_NONE);
+            match wanted(payload(data)) {
+                Some(p) => {
+                    unsafe { *effect = pick(*effect, effect_for(&p)) };
+                    emit(&self.app, p.into_event(true));
                 }
                 None => unsafe { *effect = DROPEFFECT_NONE },
             }
@@ -175,7 +273,7 @@ mod imp {
                 };
                 // Alpha 0 would let the pointer (and the drag) through.
                 let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA);
-                let target: IDropTarget = Target { app, files: Cell::new(false) }.into();
+                let target: IDropTarget = Target { app, effect: Cell::new(DROPEFFECT_NONE) }.into();
                 if RegisterDragDrop(hwnd, &target).is_err() {
                     log::error!("drop catcher: RegisterDragDrop failed");
                     return;

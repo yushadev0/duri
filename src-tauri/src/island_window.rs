@@ -62,8 +62,8 @@ struct Inner {
     /// Last foreground window that isn't Duri's (raw HWND): where focus
     /// returns and where pasting goes.
     last_external: isize,
-    /// Files may be dropped on the island right now (the UI says so: the
-    /// pill is showing and an app takes drops).
+    /// Files or links may be dropped on the island right now (the UI says
+    /// so: the pill is showing and an app takes them).
     drop_ok: bool,
 }
 
@@ -683,9 +683,10 @@ pub fn island_pointer(state: State<'_, IslandState>) -> bool {
 
 /// Whether files may be dropped on the island now.
 #[tauri::command]
-pub fn island_set_drop(state: State<'_, IslandState>, enabled: bool) {
+pub fn island_set_drop(state: State<'_, IslandState>, files: bool, links: bool) {
+    crate::drop_catcher::accept(files, links);
     if let Ok(mut s) = state.0.lock() {
-        s.drop_ok = enabled;
+        s.drop_ok = files || links;
     }
 }
 

@@ -9,6 +9,13 @@
   - [ ] The prompt after a failed FFmpeg download (offline, damaged file) and Try Again
 
 
+- [ ] Video, not yet tried live in the island (yt-dlp itself verified by `real_ytdlp_reads_and_downloads`):
+  - [ ] Paste, typing a link + Enter, the chooser (thumbnail, quality stepper, Audio/MP3/M4A), a playlist
+  - [ ] Dragging a link from Chrome/Edge onto the pill (and that files still go to the Converter)
+  - [ ] Cancel mid-download leaves no `.part` files; the daily yt-dlp update; Remove / Check for Update
+  - [ ] First-run prompt when ffmpeg is missing too (downloads both, the Converter shows ffmpeg as ready)
+
+
 ## Suggestions (from Claude, to discuss)
 
 - [ ] **Multi-monitor:** choose a monitor or follow the one with the cursor

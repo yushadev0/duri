@@ -355,43 +355,94 @@ pub fn convert_get(state: State<'_, Arc<Convert>>) -> Snapshot {
     state.snapshot()
 }
 
+impl Convert {
+    /// The folder ffmpeg.exe and ffprobe.exe are in (also used by Video).
+    pub fn ffmpeg_dir(&self) -> &Path {
+        &self.dir
+    }
+
+    pub fn ffmpeg_ready(&self) -> bool {
+        self.inner.lock().is_ok_and(|s| s.tools == Tools::Ready)
+    }
+
+    fn running(&self) -> bool {
+        self.inner.lock().is_ok_and(|s| s.jobs.iter().any(|j| j.status == Status::Running))
+    }
+}
+
+/// Downloads ffmpeg on this thread, keeping the Converter's state (and its
+/// view) in step. `progress` gets 0…1 and returns false to give up; the
+/// Converter's own Cancel stops it too. If a download is already running,
+/// this follows that one instead of starting another.
+pub fn install_ffmpeg(app: &AppHandle, state: &Arc<Convert>, mut progress: impl FnMut(f64) -> bool) -> Result<(), String> {
+    {
+        let mut s = state.inner.lock().unwrap();
+        match &s.tools {
+            Tools::Ready => return Ok(()),
+            Tools::Downloading { .. } => {
+                drop(s);
+                loop {
+                    std::thread::sleep(Duration::from_millis(250));
+                    let tools = state.inner.lock().unwrap().tools.clone();
+                    match tools {
+                        Tools::Downloading { progress: p } => {
+                            if !progress(p) {
+                                return Err("cancelled".into());
+                            }
+                        }
+                        Tools::Ready => return Ok(()),
+                        Tools::Failed { error } => return Err(error),
+                        Tools::Missing => return Err("cancelled".into()),
+                    }
+                }
+            }
+            _ => {
+                s.tools = Tools::Downloading { progress: 0.0 };
+                s.cancel_download = false;
+            }
+        }
+    }
+    emit(app);
+    let mut last_emit = Instant::now();
+    let mut gave_up = false;
+    let result = tools::install(&state.dir, |p| {
+        let mut s = state.inner.lock().unwrap();
+        if s.cancel_download {
+            return false;
+        }
+        s.tools = Tools::Downloading { progress: p };
+        drop(s);
+        if !progress(p) {
+            gave_up = true;
+            return false;
+        }
+        if last_emit.elapsed() >= EMIT_EVERY {
+            last_emit = Instant::now();
+            emit(app);
+        }
+        true
+    });
+    state.update(|s| {
+        s.tools = match &result {
+            Ok(()) => Tools::Ready,
+            Err(_) if s.cancel_download || gave_up => Tools::Missing,
+            Err(error) => Tools::Failed { error: error.clone() },
+        };
+    });
+    state.wake.notify_all();
+    emit(app);
+    result
+}
+
 /// Starts downloading ffmpeg (the person agreed to it in the island).
 #[tauri::command]
 pub fn convert_install(app: AppHandle, state: State<'_, Arc<Convert>>) {
     let state = state.inner().clone();
-    {
-        let mut s = state.inner.lock().unwrap();
-        if matches!(s.tools, Tools::Downloading { .. } | Tools::Ready) {
-            return;
-        }
-        s.tools = Tools::Downloading { progress: 0.0 };
-        s.cancel_download = false;
+    if state.inner.lock().is_ok_and(|s| matches!(s.tools, Tools::Downloading { .. } | Tools::Ready)) {
+        return;
     }
-    emit(&app);
     std::thread::spawn(move || {
-        let mut last_emit = Instant::now();
-        let result = tools::install(&state.dir, |p| {
-            let mut s = state.inner.lock().unwrap();
-            if s.cancel_download {
-                return false;
-            }
-            s.tools = Tools::Downloading { progress: p };
-            drop(s);
-            if last_emit.elapsed() >= EMIT_EVERY {
-                last_emit = Instant::now();
-                emit(&app);
-            }
-            true
-        });
-        state.update(|s| {
-            s.tools = match result {
-                Ok(()) => Tools::Ready,
-                Err(_) if s.cancel_download => Tools::Missing,
-                Err(error) => Tools::Failed { error },
-            };
-        });
-        state.wake.notify_all();
-        emit(&app);
+        let _ = install_ffmpeg(&app, &state, |_| true);
     });
 }
 
@@ -403,7 +454,8 @@ pub fn convert_cancel_install(state: State<'_, Arc<Convert>>) {
 /// Removes ffmpeg again (Settings). Queued jobs wait for a new download.
 #[tauri::command]
 pub fn convert_uninstall(app: AppHandle, state: State<'_, Arc<Convert>>) -> Result<(), String> {
-    if state.inner.lock().unwrap().jobs.iter().any(|j| j.status == Status::Running) {
+    // Video downloads use the same ffmpeg.
+    if state.running() || crate::apps::video::busy(&app) {
         return Err("busy".into());
     }
     tools::remove(&state.dir)?;

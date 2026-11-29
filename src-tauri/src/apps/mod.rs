@@ -17,6 +17,7 @@ pub mod power;
 pub mod privacy;
 pub mod sessions;
 pub mod timers;
+pub mod video;
 pub mod volume;
 
 use crate::db::Db;
@@ -38,4 +39,5 @@ pub fn init(app: &AppHandle, db: Arc<Db>, data_dir: &Path) {
     power::init(app);
     privacy::init(app);
     convert::init(app);
+    video::init(app);
 }

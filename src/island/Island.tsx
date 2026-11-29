@@ -53,7 +53,7 @@ import styles from "./Island.module.css";
 import { initialIslandState, islandReducer, type IslandState } from "./state";
 
 type View =
-  | { kind: "drop"; app: DuriApp }
+  | { kind: "drop"; app: DuriApp; link: boolean }
   | { kind: "empty" }
   | { kind: "pill"; app: DuriApp }
   | { kind: "home" }
@@ -63,7 +63,7 @@ type View =
 function sizeOf(view: View): Size {
   switch (view.kind) {
     case "drop":
-      return view.app.dropSize ?? COMPACT_DEFAULT;
+      return (view.link ? view.app.dropLinkSize : view.app.dropSize) ?? COMPACT_DEFAULT;
     case "empty":
       return EMPTY_PILL;
     case "pill":
@@ -302,23 +302,32 @@ export function Island() {
     }
   }, [alertKey, alertAppId, reduceMotion, animate, scope]);
 
-  // Files dragged over the island (see src-tauri/src/drop_catcher.rs): it
-  // becomes the drop target of the app that takes files.
+  // Files or a link dragged over the island (see
+  // src-tauri/src/drop_catcher.rs): it becomes the drop target of the app
+  // that takes them (the Converter for files, Video for links).
   const dropApp = apps.find((a) => a.onDrop && a.Drop);
+  const linkApp = apps.find((a) => a.onDropLink && a.DropLink);
   const [dragPaths, setDragPaths] = useState<string[] | null>(null);
-  const dropAppRef = useRef(dropApp);
+  const [dragLink, setDragLink] = useState<string | null>(null);
+  const dropAppRef = useRef({ dropApp, linkApp });
   useEffect(() => {
-    dropAppRef.current = dropApp;
+    dropAppRef.current = { dropApp, linkApp };
   });
   useEffect(() => {
-    type DragEvent = { kind: "enter"; paths: string[] } | { kind: "leave" } | { kind: "drop"; paths: string[] };
+    type Carried = { paths: string[]; link: string | null };
+    type DragEvent = ({ kind: "enter" } & Carried) | { kind: "leave" } | ({ kind: "drop" } & Carried);
     const un = listen<DragEvent>("island://drag", (e) => {
-      const app = dropAppRef.current;
-      if (e.payload.kind === "enter") setDragPaths(e.payload.paths);
-      else setDragPaths(null);
-      if (e.payload.kind === "drop" && app?.onDrop) {
-        app.onDrop(e.payload.paths);
-        dispatch({ type: "open", appId: app.id });
+      const { dropApp: files, linkApp: links } = dropAppRef.current;
+      const p = e.payload;
+      setDragPaths(p.kind === "enter" && p.paths.length ? p.paths : null);
+      setDragLink(p.kind === "enter" && p.link ? p.link : null);
+      if (p.kind !== "drop") return;
+      if (p.paths.length && files?.onDrop) {
+        files.onDrop(p.paths);
+        dispatch({ type: "open", appId: files.id });
+      } else if (p.link && links?.onDropLink) {
+        links.onDropLink(p.link);
+        dispatch({ type: "open", appId: links.id });
       }
     });
     return () => {
@@ -333,8 +342,10 @@ export function Island() {
 
   const resolved: View =
     dragPaths && dropApp
-      ? { kind: "drop", app: dropApp }
-      : resolveView(state.mode, state.appId, state.attention, state.peek, primary?.app, apps);
+      ? { kind: "drop", app: dropApp, link: false }
+      : dragLink && linkApp
+        ? { kind: "drop", app: linkApp, link: true }
+        : resolveView(state.mode, state.appId, state.attention, state.peek, primary?.app, apps);
   const view = useSteadyView(resolved);
 
   // Tuck away: dragging the island up shrinks it to a handle at the top
@@ -474,10 +485,11 @@ export function Island() {
 
   // Files can be dropped on the island only while it shows (not tucked
   // away or auto-hidden); the backend's drop catcher waits for this.
-  const dropOk = !handle && !away && !!dropApp;
+  const dropFiles = !handle && !away && !!dropApp;
+  const dropLinks = !handle && !away && !!linkApp;
   useEffect(() => {
-    invoke("island_set_drop", { enabled: dropOk }).catch(() => {});
-  }, [dropOk]);
+    invoke("island_set_drop", { files: dropFiles, links: dropLinks }).catch(() => {});
+  }, [dropFiles, dropLinks]);
 
   const transition = reduceMotion ? reducedTransition : state.growing ? morphSpring : settleSpring;
 
@@ -551,8 +563,13 @@ export function Island() {
       break;
     }
     case "drop": {
-      const Drop = view.app.Drop!;
-      content = <Drop paths={dragPaths ?? []} />;
+      if (view.link) {
+        const DropLink = view.app.DropLink!;
+        content = <DropLink link={dragLink ?? ""} />;
+      } else {
+        const Drop = view.app.Drop!;
+        content = <Drop paths={dragPaths ?? []} />;
+      }
       break;
     }
     case "home":

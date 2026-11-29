@@ -103,4 +103,8 @@ export interface DuriApp {
   onDrop?: (paths: string[]) => void;
   Drop?: ComponentType<{ paths: string[] }>;
   dropSize?: Size;
+  /** The same for a web link dragged from a browser (Video). */
+  onDropLink?: (link: string) => void;
+  DropLink?: ComponentType<{ link: string }>;
+  dropLinkSize?: Size;
 }
