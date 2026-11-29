@@ -62,6 +62,16 @@ function toolsProgress(s: Snapshot): number | null {
   return s.tools.state === "downloading" ? s.tools.progress : null;
 }
 
+/** yt-dlp's extractor name as people write the site ("Youtube" → "YouTube"). */
+const SITE_NAMES: Record<string, string> = {
+  Youtube: "YouTube",
+  YoutubeTab: "YouTube",
+  Twitter: "X",
+  Soundcloud: "SoundCloud",
+  Generic: "",
+};
+const siteName = (site: string | null) => (site ? (SITE_NAMES[site] ?? site) : null);
+
 const percent = (p: number | null | undefined) =>
   `${Math.floor((p ?? 0) * 100)}%`;
 
@@ -775,7 +785,7 @@ function Chooser({ draft }: { draft: Draft }) {
           </span>
           <span className={`${styles.detail} tabular`}>
             {[
-              info.site,
+              siteName(info.site),
               info.uploader,
               info.duration ? formatClock(info.duration) : null,
             ]
