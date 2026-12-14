@@ -1,0 +1,365 @@
+//! Duri Mobile, the PC's side (docs/MOBILE.md › Connection): a WebSocket
+//! server on the LAN that phones paired by QR code talk to over an
+//! encrypted link (`crypto`). Off until Settings › Duri Mobile turns it on.
+//!
+//! Phase 0 carries the link itself: pairing, the handshake, hello and ping.
+//! Later phases bridge the apps' events and an allowlist of calls.
+
+pub mod crypto;
+mod net;
+mod server;
+mod store;
+
+use crate::db::Db;
+use crypto::KeyPair;
+use serde::Serialize;
+use std::net::TcpListener;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+/// Also in packages/protocol/src/frames.ts.
+pub const PORT: u16 = 47322;
+pub const PROTOCOL: u32 = 1;
+/// How long a pairing QR works.
+const PAIR_FOR: Duration = Duration::from_secs(120);
+
+struct Offer {
+    code: [u8; 16],
+    expires: Instant,
+    /// Unix ms, for the countdown in Settings.
+    expires_at: u64,
+    url: String,
+    svg: String,
+}
+
+/// What a connection's thread is told to do by the rest of Duri.
+pub enum Out {
+    /// A frame to seal and send (later phases: events).
+    #[allow(dead_code)]
+    Frame(String),
+    /// Say goodbye with this reason (or none) and close.
+    Close(Option<&'static str>),
+}
+
+struct Conn {
+    id: u64,
+    device: String,
+    tx: Sender<Out>,
+}
+
+struct Inner {
+    enabled: bool,
+    /// Bumped to stop the listener that is running.
+    generation: u64,
+    listening: bool,
+    error: Option<String>,
+    offer: Option<Offer>,
+    /// Name of the device the open QR just paired, for Settings.
+    just_paired: Option<String>,
+    conns: Vec<Conn>,
+    next_conn: u64,
+}
+
+pub struct Remote {
+    db: Arc<Db>,
+    identity: KeyPair,
+    pc_name: String,
+    inner: Mutex<Inner>,
+    /// Tells the UI something changed (`remote://changed`); a no-op in tests.
+    changed: Box<dyn Fn() + Send + Sync>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceView {
+    #[serde(flatten)]
+    device: store::Device,
+    connected: bool,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Pairing {
+    url: String,
+    svg: String,
+    expires_at: u64,
+    hosts: Vec<String>,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    enabled: bool,
+    listening: bool,
+    error: Option<String>,
+    port: u16,
+    pc_name: String,
+    devices: Vec<DeviceView>,
+    pairing: Option<Pairing>,
+    just_paired: Option<String>,
+}
+
+pub fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+impl Remote {
+    fn new(db: Arc<Db>, pc_name: String, changed: Box<dyn Fn() + Send + Sync>) -> Result<Self, String> {
+        Ok(Remote {
+            identity: store::identity(&db)?,
+            db,
+            pc_name,
+            inner: Mutex::new(Inner {
+                enabled: false,
+                generation: 0,
+                listening: false,
+                error: None,
+                offer: None,
+                just_paired: None,
+                conns: Vec::new(),
+                next_conn: 1,
+            }),
+            changed,
+        })
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        let devices = self.db.with_conn(store::list).unwrap_or_default();
+        let mut s = self.inner.lock().unwrap();
+        if s.offer.as_ref().is_some_and(|o| o.expires <= Instant::now()) {
+            s.offer = None;
+        }
+        Snapshot {
+            enabled: s.enabled,
+            listening: s.listening,
+            error: s.error.clone(),
+            port: PORT,
+            pc_name: self.pc_name.clone(),
+            devices: devices
+                .into_iter()
+                .map(|d| DeviceView { connected: s.conns.iter().any(|c| c.device == d.id), device: d })
+                .collect(),
+            pairing: s.offer.as_ref().map(|o| Pairing {
+                url: o.url.clone(),
+                svg: o.svg.clone(),
+                expires_at: o.expires_at,
+                hosts: hosts_of(&o.url),
+            }),
+            just_paired: s.just_paired.clone(),
+        }
+    }
+
+    /// Sends `out` to every connection of `device` (all of them when None).
+    fn tell(&self, device: Option<&str>, out: impl Fn() -> Out) {
+        let s = self.inner.lock().unwrap();
+        for c in s.conns.iter().filter(|c| device.is_none_or(|d| c.device == d)) {
+            let _ = c.tx.send(out());
+        }
+    }
+}
+
+fn hosts_of(url: &str) -> Vec<String> {
+    url.split("&h=").nth(1).and_then(|r| r.split('&').next()).map(|h| h.split(',').map(String::from).collect()).unwrap_or_default()
+}
+
+pub fn emit(app: &AppHandle) {
+    if let Some(state) = app.try_state::<Arc<Remote>>() {
+        let _ = app.emit("remote://changed", state.snapshot());
+    }
+}
+
+pub fn init(app: &AppHandle, db: Arc<Db>) {
+    let pc_name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into());
+    let enabled = crate::settings::load(&db).mobile_remote;
+    let handle = app.clone();
+    match Remote::new(db, pc_name, Box::new(move || emit(&handle))) {
+        Ok(remote) => {
+            app.manage(Arc::new(remote));
+            apply(app, enabled);
+        }
+        Err(e) => log::error!("Duri Mobile: no PC key ({e}); the feature stays off"),
+    }
+}
+
+/// Starts or stops the server to match the setting.
+pub fn apply(app: &AppHandle, enabled: bool) {
+    let Some(state) = app.try_state::<Arc<Remote>>().map(|s| s.inner().clone()) else { return };
+    let generation = {
+        let mut s = state.inner.lock().unwrap();
+        if s.enabled == enabled {
+            return;
+        }
+        s.enabled = enabled;
+        s.generation += 1;
+        s.error = None;
+        if !enabled {
+            s.offer = None;
+            s.just_paired = None;
+        }
+        s.generation
+    };
+    if enabled {
+        std::thread::Builder::new()
+            .name("duri-remote".into())
+            .spawn(move || listen(state, generation, PORT))
+            .expect("failed to spawn the Duri Mobile listener");
+    } else {
+        state.tell(None, || Out::Close(Some("disabled")));
+        emit(app);
+    }
+}
+
+fn listen(state: Arc<Remote>, generation: u64, port: u16) {
+    let listener = match TcpListener::bind(("0.0.0.0", port)).and_then(|l| l.set_nonblocking(true).map(|_| l)) {
+        Ok(l) => l,
+        Err(e) => {
+            log::warn!("Duri Mobile: can't listen on {port}: {e}");
+            state.inner.lock().unwrap().error = Some(if e.kind() == std::io::ErrorKind::AddrInUse { "portInUse".into() } else { e.to_string() });
+            (state.changed)();
+            return;
+        }
+    };
+    state.inner.lock().unwrap().listening = true;
+    (state.changed)();
+    loop {
+        if state.inner.lock().unwrap().generation != generation {
+            break;
+        }
+        match listener.accept() {
+            Ok((stream, _)) => {
+                let state = state.clone();
+                let _ = std::thread::Builder::new().name("duri-remote-conn".into()).spawn(move || {
+                    if stream.set_nonblocking(false).is_ok() {
+                        server::serve(&state, stream);
+                    }
+                });
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(200)),
+            Err(_) => std::thread::sleep(Duration::from_millis(500)),
+        }
+    }
+    let mut s = state.inner.lock().unwrap();
+    if !s.enabled {
+        s.listening = false;
+    }
+    drop(s);
+    (state.changed)();
+}
+
+/// The QR's link (packages/protocol/src/pair.ts › pairUrl).
+pub fn pair_url(hosts: &[String], pc_key: &[u8; 32], code: &[u8; 16], name: &str) -> String {
+    format!(
+        "duri://pair?v={PROTOCOL}&h={}&p={PORT}&k={}&c={}&n={}",
+        hosts.join(","),
+        crypto::to_base64url(pc_key),
+        crypto::to_base64url(code),
+        crate::http::percent_encode(name)
+    )
+}
+
+fn qr_svg(text: &str) -> Result<String, String> {
+    use qrcode::render::svg;
+    let code = qrcode::QrCode::with_error_correction_level(text, qrcode::EcLevel::M).map_err(|e| e.to_string())?;
+    Ok(code.render::<svg::Color>().min_dimensions(232, 232).quiet_zone(true).build())
+}
+
+// ---- commands ----
+
+#[tauri::command]
+pub fn remote_get(state: State<'_, Arc<Remote>>) -> Snapshot {
+    state.snapshot()
+}
+
+/// Shows a new pairing QR (replacing any open one).
+#[tauri::command]
+pub fn remote_pair_start(app: AppHandle, state: State<'_, Arc<Remote>>) -> Result<Snapshot, String> {
+    if !state.inner.lock().unwrap().enabled {
+        return Err("disabled".into());
+    }
+    let hosts: Vec<String> = net::lan_addresses().iter().map(|ip| ip.to_string()).collect();
+    if hosts.is_empty() {
+        return Err("noNetwork".into());
+    }
+    let code: [u8; 16] = crypto::random_bytes();
+    let url = pair_url(&hosts, &state.identity.public, &code, &state.pc_name);
+    let svg = qr_svg(&url)?;
+    {
+        let mut s = state.inner.lock().unwrap();
+        s.offer = Some(Offer { code, expires: Instant::now() + PAIR_FOR, expires_at: now_ms() + PAIR_FOR.as_millis() as u64, url, svg });
+        s.just_paired = None;
+    }
+    emit(&app);
+    Ok(state.snapshot())
+}
+
+#[tauri::command]
+pub fn remote_pair_cancel(app: AppHandle, state: State<'_, Arc<Remote>>) {
+    {
+        let mut s = state.inner.lock().unwrap();
+        s.offer = None;
+        s.just_paired = None;
+    }
+    emit(&app);
+}
+
+/// Forgets a device and drops its connection at once.
+#[tauri::command]
+pub fn remote_remove(app: AppHandle, state: State<'_, Arc<Remote>>, id: String) -> Result<(), String> {
+    state.db.with_conn(|c| store::remove(c, &id))?;
+    state.tell(Some(&id), || Out::Close(Some("removed")));
+    emit(&app);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pair_url_reads_back_in_the_app() {
+        let url = pair_url(&["192.168.1.20".into(), "10.0.0.5".into()], &[1; 32], &[2; 16], "Masaüstü PC");
+        assert!(url.starts_with("duri://pair?v=1&h=192.168.1.20,10.0.0.5&p=47322&k=AQEB"), "{url}");
+        assert!(url.ends_with("&n=Masa%C3%BCst%C3%BC%20PC"), "{url}");
+        assert_eq!(hosts_of(&url), ["192.168.1.20", "10.0.0.5"]);
+        assert!(qr_svg(&url).unwrap().starts_with("<?xml"));
+    }
+
+    /// The real server against the phone's real client (packages/protocol,
+    /// run by vitest under Node): `cargo test --lib real_phone -- --ignored`.
+    #[test]
+    #[ignore]
+    fn real_phone_pairs_and_resumes() {
+        const TEST_PORT: u16 = 47399;
+        let db = Arc::new(Db::open_in_memory().unwrap());
+        let remote = Arc::new(Remote::new(db.clone(), "E2E PC".into(), Box::new(|| {})).unwrap());
+        {
+            let mut s = remote.inner.lock().unwrap();
+            s.enabled = true;
+            s.generation = 1;
+        }
+        let listener = remote.clone();
+        std::thread::spawn(move || listen(listener, 1, TEST_PORT));
+        let code: [u8; 16] = crypto::random_bytes();
+        let url = pair_url(&["127.0.0.1".into()], &remote.identity.public, &code, "E2E PC").replace("p=47322", &format!("p={TEST_PORT}"));
+        remote.inner.lock().unwrap().offer =
+            Some(Offer { code, expires: Instant::now() + PAIR_FOR, expires_at: 0, url: url.clone(), svg: String::new() });
+
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let out = std::process::Command::new("cmd")
+            .args(["/C", "pnpm", "vitest", "run", "packages/protocol/src/e2e.test.ts"])
+            .current_dir(root)
+            .env("DURI_E2E_URL", &url)
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && text.contains("1 passed"), "{text}\n{}", String::from_utf8_lossy(&out.stderr));
+
+        let devices = db.with_conn(store::list).unwrap();
+        assert_eq!(devices.len(), 1);
+        assert_eq!((devices[0].name.as_str(), devices[0].platform.as_str()), ("Test Phone", "test"));
+        assert!(remote.inner.lock().unwrap().offer.is_none(), "the code is used up");
+        remote.inner.lock().unwrap().generation = 2;
+    }
+}

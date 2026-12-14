@@ -1,0 +1,77 @@
+{
+  "tabs": {
+    "deck": "Deck",
+    "music": "Music",
+    "sound": "Sound",
+    "pc": "PC"
+  },
+  "deck": {
+    "unpairedTitle": "Pair Duri with Your PC",
+    "unpairedText": "On your PC, open Duri's Settings › Duri Mobile, turn it on and choose Pair a Device. Then scan the code here.",
+    "pair": "Pair with a PC",
+    "emptyTitle": "Your Deck Goes Here",
+    "emptyText": "Buttons for your apps, shortcuts and macros arrive in the next update. For now, Duri keeps the link to your PC ready.",
+    "idle": "Idle"
+  },
+  "music": {
+    "title": "Music",
+    "soon": "What's playing on your PC, with lyrics and controls, arrives in the next update."
+  },
+  "sound": {
+    "title": "Sound",
+    "soon": "Your PC's volume and output device arrive in the next update."
+  },
+  "pc": {
+    "title": "PC",
+    "thisPc": "This PC",
+    "notPaired": "Not paired",
+    "connected": "Connected",
+    "connecting": "Connecting…",
+    "offline": "Can't reach it",
+    "retrying": "Trying again in {{seconds}} s",
+    "disabled": "Duri Mobile is turned off on the PC",
+    "retryNow": "Try Now",
+    "failed": {
+      "removed": "The PC removed this device. Pair again to use it.",
+      "unpaired": "The PC doesn't know this device any more. Pair again.",
+      "pairing": "The pairing code didn't work. Show a new one on the PC.",
+      "version": "Duri on the PC and this app don't match. Update both."
+    },
+    "pair": "Pair with a PC",
+    "pairAgain": "Pair Again",
+    "forget": "Forget This PC",
+    "forgetTitle": "Forget {{name}}?",
+    "forgetText": "This device stops connecting to it. To use it again, pair it again. You can also remove the device on the PC.",
+    "cancel": "Cancel",
+    "network": "Your phone or tablet must be on the same network as the PC.",
+    "about": "About",
+    "version": "Duri Mobile {{version}}",
+    "device": "This device: {{name}}"
+  },
+  "pair": {
+    "title": "Pair",
+    "cameraTitle": "Allow the Camera",
+    "cameraText": "Duri uses the camera only to read the code your PC shows.",
+    "allow": "Continue",
+    "openSettings": "Open Settings",
+    "cameraDenied": "Camera access is off for Duri. Turn it on in Settings to scan the code.",
+    "scanHint": "Point the camera at the code in Duri's Settings › Duri Mobile on your PC.",
+    "notDuri": "That isn't a Duri pairing code.",
+    "pairing": "Pairing with {{name}}…",
+    "paired": "Paired with {{name}}",
+    "pairedText": "It connects by itself whenever you're on the same network.",
+    "done": "Done",
+    "close": "Close",
+    "tryAgain": "Scan Again",
+    "errors": {
+      "unreachable": "Couldn't reach the PC. Make sure this device is on the same network, and that Windows lets Duri use private networks.",
+      "pairing": "The code expired or was already used. Show a new one on the PC.",
+      "version": "Duri on the PC and this app don't match. Update both.",
+      "other": "Pairing didn't work. Try again."
+    }
+  },
+  "idle": {
+    "exit": "Tap to return",
+    "offline": "PC offline"
+  }
+}

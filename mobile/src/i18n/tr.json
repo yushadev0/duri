@@ -1,0 +1,77 @@
+{
+  "tabs": {
+    "deck": "Panel",
+    "music": "Müzik",
+    "sound": "Ses",
+    "pc": "PC"
+  },
+  "deck": {
+    "unpairedTitle": "Duri'yi Bilgisayarınla Eşleştir",
+    "unpairedText": "Bilgisayarında Duri'nin Ayarlar › Duri Mobile bölümünü aç, özelliği aç ve Cihaz Eşleştir'i seç. Sonra kodu burada okut.",
+    "pair": "Bir Bilgisayarla Eşleştir",
+    "emptyTitle": "Panelin Burada Olacak",
+    "emptyText": "Uygulamaların, kısayolların ve makroların için butonlar bir sonraki güncellemede geliyor. Şimdilik Duri bilgisayarınla bağlantıyı hazır tutuyor.",
+    "idle": "Bekleme"
+  },
+  "music": {
+    "title": "Müzik",
+    "soon": "Bilgisayarında çalanlar, şarkı sözleri ve kontrollerle birlikte bir sonraki güncellemede geliyor."
+  },
+  "sound": {
+    "title": "Ses",
+    "soon": "Bilgisayarının ses seviyesi ve çıkış cihazı bir sonraki güncellemede geliyor."
+  },
+  "pc": {
+    "title": "PC",
+    "thisPc": "Bu Bilgisayar",
+    "notPaired": "Eşleşmedi",
+    "connected": "Bağlı",
+    "connecting": "Bağlanıyor…",
+    "offline": "Ulaşılamıyor",
+    "retrying": "{{seconds}} sn sonra tekrar denenecek",
+    "disabled": "Bilgisayarda Duri Mobile kapalı",
+    "retryNow": "Şimdi Dene",
+    "failed": {
+      "removed": "Bilgisayar bu cihazı kaldırdı. Kullanmak için yeniden eşleştir.",
+      "unpaired": "Bilgisayar bu cihazı artık tanımıyor. Yeniden eşleştir.",
+      "pairing": "Eşleştirme kodu çalışmadı. Bilgisayarda yeni bir kod göster.",
+      "version": "Bilgisayardaki Duri ile bu uygulama uyuşmuyor. İkisini de güncelle."
+    },
+    "pair": "Bir Bilgisayarla Eşleştir",
+    "pairAgain": "Yeniden Eşleştir",
+    "forget": "Bu Bilgisayarı Unut",
+    "forgetTitle": "{{name}} unutulsun mu?",
+    "forgetText": "Bu cihaz ona bağlanmayı bırakır. Tekrar kullanmak için yeniden eşleştir. Cihazı bilgisayardan da kaldırabilirsin.",
+    "cancel": "Vazgeç",
+    "network": "Telefonun ya da tabletin bilgisayarla aynı ağda olmalı.",
+    "about": "Hakkında",
+    "version": "Duri Mobile {{version}}",
+    "device": "Bu cihaz: {{name}}"
+  },
+  "pair": {
+    "title": "Eşleştir",
+    "cameraTitle": "Kameraya İzin Ver",
+    "cameraText": "Duri kamerayı yalnızca bilgisayarının gösterdiği kodu okumak için kullanır.",
+    "allow": "Devam",
+    "openSettings": "Ayarları Aç",
+    "cameraDenied": "Duri için kamera erişimi kapalı. Kodu okutmak için Ayarlar'dan aç.",
+    "scanHint": "Kamerayı bilgisayarındaki Duri Ayarlar › Duri Mobile bölümündeki koda tut.",
+    "notDuri": "Bu bir Duri eşleştirme kodu değil.",
+    "pairing": "{{name}} ile eşleşiliyor…",
+    "paired": "{{name}} ile eşleşildi",
+    "pairedText": "Aynı ağda olduğunuzda kendiliğinden bağlanır.",
+    "done": "Tamam",
+    "close": "Kapat",
+    "tryAgain": "Tekrar Okut",
+    "errors": {
+      "unreachable": "Bilgisayara ulaşılamadı. Bu cihazın aynı ağda olduğundan ve Windows'un Duri'nin özel ağları kullanmasına izin verdiğinden emin ol.",
+      "pairing": "Kodun süresi dolmuş ya da kullanılmış. Bilgisayarda yeni bir kod göster.",
+      "version": "Bilgisayardaki Duri ile bu uygulama uyuşmuyor. İkisini de güncelle.",
+      "other": "Eşleştirme olmadı. Tekrar dene."
+    }
+  },
+  "idle": {
+    "exit": "Dönmek için dokun",
+    "offline": "Bilgisayar çevrimdışı"
+  }
+}

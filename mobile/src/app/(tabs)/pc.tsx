@@ -1,0 +1,100 @@
+import type { Status } from "@duri/protocol";
+import Constants from "expo-constants";
+import { router } from "expo-router";
+import { Monitor } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { Dot, Row, Section, Separator } from "@/components/ui";
+import { Screen } from "@/components/Screen";
+import { useLink } from "@/link/LinkProvider";
+import { accents, island, useColors } from "@/theme";
+
+/** Seconds until the next try, counting down. */
+function useCountdown(status: Status) {
+  const [now, setNow] = useState(Date.now());
+  const [since, setSince] = useState(Date.now());
+  useEffect(() => {
+    setSince(Date.now());
+    if (status.state !== "offline") return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [status]);
+  return status.state === "offline" ? Math.max(0, Math.ceil((status.retryIn - (now - since)) / 1000)) : 0;
+}
+
+export default function PcTab() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const { pc, status, deviceName, forget, retryNow } = useLink();
+  const seconds = useCountdown(status);
+
+  let detail: string;
+  let dot = c.secondaryLabel;
+  switch (status.state) {
+    case "connected":
+      detail = `${t("pc.connected")} · ${status.host}`;
+      dot = accents.go;
+      break;
+    case "connecting":
+      detail = t("pc.connecting");
+      dot = accents.timer;
+      break;
+    case "offline":
+      detail = `${status.reason === "disabled" ? t("pc.disabled") : t("pc.offline")} · ${t("pc.retrying", { seconds })}`;
+      dot = accents.stop;
+      break;
+    case "failed":
+      detail = t(`pc.failed.${status.reason}`);
+      dot = accents.stop;
+      break;
+    default:
+      detail = pc ? t("pc.connecting") : t("pc.notPaired");
+  }
+
+  const confirmForget = () =>
+    Alert.alert(t("pc.forgetTitle", { name: pc?.name }), t("pc.forgetText"), [
+      { text: t("pc.cancel"), style: "cancel" },
+      { text: t("pc.forget"), style: "destructive", onPress: () => forget() },
+    ]);
+
+  return (
+    <Screen title={t("pc.title")}>
+      <Section title={t("pc.thisPc")} footer={t("pc.network")}>
+        <Row
+          title={pc?.name ?? t("pc.notPaired")}
+          detail={pc ? detail : undefined}
+          accessibilityLabel={pc ? `${pc.name}, ${detail}` : undefined}
+          leading={
+            <View style={s.tile}>
+              <Monitor size={18} color={island.fg} />
+            </View>
+          }
+          trailing={pc ? status.state === "connecting" ? <ActivityIndicator /> : <Dot color={dot} /> : undefined}
+        />
+        {pc && status.state === "offline" && (
+          <>
+            <Separator />
+            <Row title={t("pc.retryNow")} tone={c.brand} onPress={retryNow} />
+          </>
+        )}
+        <Separator />
+        <Row title={pc ? t("pc.pairAgain") : t("pc.pair")} tone={c.brand} onPress={() => router.push("/pair")} />
+        {pc && (
+          <>
+            <Separator />
+            <Row title={t("pc.forget")} tone={c.destructive} onPress={confirmForget} />
+          </>
+        )}
+      </Section>
+
+      <Section title={t("pc.about")}>
+        <Row title={t("pc.version", { version: Constants.expoConfig?.version ?? "" })} detail={t("pc.device", { name: deviceName })} />
+      </Section>
+    </Screen>
+  );
+}
+
+const s = StyleSheet.create({
+  tile: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
+});

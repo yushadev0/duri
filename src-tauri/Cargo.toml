@@ -31,7 +31,7 @@ base64 = "0.23.1"
 log = "0.4.35"
 rusqlite = { version = "0.41.1", features = ["bundled"] }
 uuid = { version = "1.29.0", features = ["v4"] }
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_UI_Shell", "UI_Notifications", "UI_Notifications_Management", "ApplicationModel", "Devices_Enumeration", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Wmi", "Win32_System_Rpc", "Win32_System_Registry", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_Performance", "Win32_System_DataExchange", "Win32_Networking_WinHttp", "Win32_System_Memory", "Data_Pdf", "Graphics_Imaging", "Storage"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Media_Control", "Foundation", "Foundation_Collections", "Storage_Streams", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_UI_Shell", "UI_Notifications", "UI_Notifications_Management", "ApplicationModel", "Devices_Enumeration", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Wmi", "Win32_System_Rpc", "Win32_System_Registry", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_Performance", "Win32_System_DataExchange", "Win32_Networking_WinHttp", "Win32_System_Memory", "Data_Pdf", "Graphics_Imaging", "Storage", "Win32_Security_Cryptography", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
 windows-collections = "0.3.2"
 windows-core = "0.62.2"
 tauri-plugin-opener = "2.7.2"
@@ -44,6 +44,12 @@ tauri-plugin-global-shortcut = "2.4.1"
 sha2 = "0.11.1"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 flate2 = "1.1.10"
+tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+hkdf = { version = "0.13.0", default-features = false }
+getrandom = { version = "0.4.4", default-features = false }
+qrcode = { version = "0.15.0", default-features = false, features = ["std", "svg"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

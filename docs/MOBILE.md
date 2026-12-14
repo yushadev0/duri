@@ -1,0 +1,268 @@
+# Duri Mobile
+
+A companion app for iPhone, iPad and Android phones and tablets. Stood on a desk next to the PC it is
+a **clock of widgets**; touched, it is a **deck of buttons** that controls the PC. It talks only to
+Duri on the same network, after pairing with a QR code. iOS comes first; nothing in the design is
+iOS-only.
+
+Status: planned. This document is the plan; it becomes the architecture notes as phases land.
+
+## Decisions so far
+
+| Question | Decision |
+| --- | --- |
+| Framework | Expo (React Native). Code is written on Windows; iOS builds come from EAS Build, development builds run on the user's own devices (Apple Developer account in place) |
+| Repository | This one, as a pnpm workspace: `mobile/` and `packages/` next to the desktop app |
+| Pairing | QR code shown by Duri, scanned by the phone. No accounts, no cloud |
+| Second display | Out of scope (needs a signed virtual display driver; a different product) |
+| Deck editing | On the phone only |
+| Idle screen | Widgets the person arranges: clock, date, weather, system info, music |
+| What can be launched | Chosen on the PC (Duri's Settings); the phone only refers to entries by id |
+
+## Repository layout
+
+```
+duri/
+├─ src/, src-tauri/           desktop Duri
+│  └─ src-tauri/src/remote/   LAN server: pairing, sessions, the bridge to apps
+├─ mobile/                    Expo app (expo-router)
+├─ packages/
+│  ├─ protocol/               message types and version, used by both sides
+│  └─ idle/                   Idle Mode looks (Network, Reactive, Lyrics, Cover), DOM React
+└─ pnpm-workspace.yaml
+```
+
+- `packages/protocol` is plain TypeScript. Rust mirrors it by hand in `remote/protocol.rs`, with a
+  test that round-trips JSON fixtures kept in `packages/protocol/fixtures/` so the two can't drift.
+- `packages/idle` is the desktop Idle Mode moved out of `src/apps/music/`, reading its data from a
+  `Source` interface instead of Tauri: desktop passes Tauri events, mobile passes the connection.
+  Mobile renders it as an Expo DOM component (`'use dom'`), so both sides run the same code.
+  **Spike first:** measure frame rate on a 120 Hz iPad and a mid-range Android before moving it.
+- React Native and pnpm: if Metro trips over pnpm's links, `mobile/` gets `node-linker=hoisted`.
+
+## Connection
+
+### Desktop side (`src-tauri/src/remote/`)
+
+- Off by default. Turned on in Settings › Duri Mobile, which also lists paired devices with
+  **Remove** for each.
+- A WebSocket server on its own port (47322) on the LAN interfaces. The hooks server on 47321 stays
+  on 127.0.0.1. The first start triggers the Windows Firewall prompt; Settings explains it before.
+- A **bridge**, not new features: events the phone subscribes to are forwarded from the apps that
+  already emit them (`music://`, `volume://`, `sessions://`…), and calls from the phone go to an
+  **allowlist** of handlers. Nothing outside the list can run.
+- Pairing records go in the database (a new migration appended to `MIGRATIONS`): device id, name,
+  platform, public key, paired at, last seen.
+
+### Pairing
+
+1. Settings › Duri Mobile › **Pair a Device** shows a QR code:
+   `duri://pair?v=1&h=<LAN IPs>&p=47322&k=<PC public key>&c=<one-time code>&n=<PC name>`.
+   The code expires after 2 minutes or one use.
+2. The phone connects, proves it has the code (it is mixed into the handshake's keys), and sends
+   its own public key and name.
+3. Both keep the other's public key. Settings on the PC shows "Paired with iPad Pro" in place of
+   the QR, and the phone shows the same with the PC's name.
+
+Scanning the QR is the proof of presence; there is no second confirmation step.
+
+### Encryption
+
+Every connection starts with a handshake of fresh X25519 keys, authenticated by both stored keys,
+and derives session keys with HKDF. Messages are sealed with XChaCha20-Poly1305 and a counter, so
+replays and reordering fail. Plain `ws://` carries only sealed frames.
+
+Handshake, version 1 (`packages/protocol/src/link.ts`, `src-tauri/src/remote/crypto.rs`):
+
+1. Phone → PC, clear JSON: `{t:"init", v:1, mode:"pair"|"resume", device, e, s}`: its device id,
+   a fresh ephemeral public key `e` and its long-term key `s`.
+2. The PC refuses in the clear with `{t:"error", code}`: `version`, `pairing` (no valid code
+   offered) or `unpaired` (unknown device, or a key that doesn't match the stored one). Otherwise
+   `{t:"accept", v:1, e}` with its own ephemeral key.
+3. Both compute `ee`, `es` (phone ephemeral × PC static) and `se` (phone static × PC ephemeral),
+   plus `psk = sha256("duri-link-v1 pairing" ‖ code)` when pairing (32 zero bytes otherwise).
+   `salt = sha256("duri-link-v1" ‖ mode ‖ e_phone ‖ e_pc ‖ s_phone ‖ s_pc)`; HKDF-SHA256 over
+   `ee ‖ es ‖ se ‖ psk` with info `"duri-link-v1 keys"` gives 64 bytes: phone→PC key, then
+   PC→phone key. A wrong code or a wrong key just fails to open the first sealed frame.
+4. From here every frame is binary and sealed; the nonce is a per-direction u64 counter. The phone
+   sends `hello` (name, platform, app), the PC answers with its own `hello`. The PC stores a new
+   device only after the pairing `hello` opens, and the code is spent then.
+
+`packages/protocol/fixtures/link-v1.json` fixes keys and expected outputs; the Rust and JS tests
+both read it, so the two sides can't drift. `cargo test --lib real_phone -- --ignored` runs the Node
+client against the real server (pair, resume, and the refusals).
+
+- Mobile: `@noble/curves`, `@noble/ciphers`, `@noble/hashes` (pure JS, audited, run in Hermes and
+  Expo Go), random bytes from `expo-crypto`. Keys in `expo-secure-store` (Keychain / Keystore).
+- Desktop: `x25519-dalek`, `chacha20poly1305`, `hkdf`. Keys in the database, the private key
+  protected with DPAPI.
+- Why not TLS: React Native can't easily trust a self-signed certificate on iOS, and a pinned key
+  in the QR gives the same guarantee with less to go wrong.
+
+### Finding the PC
+
+Phase 0 uses the IPs from the QR and remembers the last one that worked. Phase 2 adds mDNS
+(`_duri._tcp`, `mdns-sd` on the desktop, a native module on mobile) for when the PC's IP changes.
+
+### Messages (`packages/protocol`)
+
+```ts
+type Frame =
+  | { t: "hello"; protocol: 1; app: string; name: string }   // both ways, first sealed frame
+  | { t: "ping" } | { t: "pong" }                            // every 15 s; 45 s of silence closes
+  | { t: "sub"; topics: Topic[] }                            // phone → PC
+  | { t: "event"; topic: Topic; data: unknown }              // PC → phone
+  | { t: "call"; id: number; method: Method; args: unknown } // phone → PC
+  | { t: "result"; id: number; ok: boolean; data?: unknown; error?: string }
+  | { t: "bye"; reason: "removed" | "disabled" | "quit" };   // PC → phone, before closing
+```
+
+Phase 0 answers one call, `pc.info`; anything else gets `unknownMethod`. `bye` tells the phone
+whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing (`removed`).
+
+A protocol version mismatch is shown on the phone as "Update Duri on your PC" (or the app), never
+as a silent failure.
+
+### When the PC is off
+
+The phone still works as a clock: clock, date and weather widgets need no PC. PC widgets show their
+last value dimmed with "PC offline", and the app reconnects by itself (backoff up to 30 s, at once
+when the app comes to the foreground or the network changes).
+
+### iOS background limits
+
+iOS suspends the app soon after it leaves the screen, and the socket goes with it. Duri Mobile
+works while it is open, which is what a desk clock is. Notifications while the phone is locked
+(say, a Claude permission prompt) would need Apple's push service and a server: not planned.
+`expo-keep-awake` keeps the screen on while Idle shows.
+
+## Features
+
+### Idle
+
+What the phone shows standing on the desk. Starts after a chosen time without touches (default 1
+minute), from the toolbar, or when the device is charging in landscape (optional). A tap anywhere
+returns to where the person was.
+
+- **Widgets** on a grid, in sizes small (1×1), medium (2×1) and large (2×2). Several pages, swiped.
+  - **Clock:** digital or analog, 12/24 h following the device, seconds optional.
+  - **Date:** weekday and date; optionally the next calendar event (later, `expo-calendar`).
+  - **Weather:** from the phone's coarse location (`expo-location`, asked in context when the
+    widget is added) through Open-Meteo (free, no key). Only rounded coordinates leave the phone.
+  - **System:** CPU, GPU, RAM, disk, network; from the PC (Windows performance counters).
+  - **Music:** now playing with controls; at large size or full screen, an Idle Mode look from
+    `packages/idle`, lyrics included.
+  - **Duri:** timers, Claude sessions, a conversion or download in progress.
+- **Night:** after a set hour or in a dark room the screen dims and turns monochrome red, as
+  StandBy does in low light.
+- **Burn-in:** content shifts a few points every few minutes; the clock never sits still for hours
+  on OLED.
+
+### Deck
+
+A grid of buttons on pages. Columns follow the space available (about 3 on an iPhone in portrait,
+5–6 on an iPad in landscape); each device keeps its own layout, stored on the PC.
+
+Button kinds:
+
+| Kind | What it does |
+| --- | --- |
+| Media | Play/pause, next, previous, mute |
+| Volume | Master volume up/down, or a slider tile; per-app volume (phase 3) |
+| Launch | Opens an app, file, folder or URL **chosen on the PC** (Settings › Duri Mobile › Launchers) |
+| Shortcut | Sends a key combination (Ctrl+Shift+M…) |
+| Duri | Start a timer, open the island's Notes, paste a clipboard item… |
+| Macro | A sequence of the above plus "type text" and "wait" (phase 3) |
+| Folder | A page of more buttons |
+
+A tile shows the PC's state where it has one (the mute tile is lit while muted, the music tile
+shows the cover). Long press enters edit mode: tiles wiggle, can be dragged, resized, removed, and a
+`+` sheet adds new ones from a list grouped by kind.
+
+### Sound and Music
+
+Master volume and output device; per-app volume in phase 3 (Windows audio sessions). Music shows
+the same now-playing as the island, with the cover's tint, seek and the player switcher.
+
+### Safety rules
+
+- Shortcuts and macros inject input with `SendInput`. Windows doesn't let that reach apps running
+  as administrator; the deck editor says so when a shortcut targets nothing.
+- Launch entries are created only on the PC. The phone sends an entry's id, never a path or a
+  command line, so a stolen phone can't run anything that isn't already on the list.
+- Lock, sleep, restart and shut down (phase 4) ask for confirmation on the phone.
+- Removing a device on the PC drops its connection at once and forgets its key.
+
+## Design
+
+Following the `apple-design` skill. Citations are to the skill's HIG pages.
+
+**Thesis.** The island, taken off the screen and put on the desk. Duri on Windows is a black
+island with one bold colour per app; Duri Mobile keeps that: the idle screen is the island at full
+size, and each deck tile is a small island.
+
+**Signature element: island tiles.** Deck tiles are black rounded rectangles (the island's
+`--island-bg`) in both appearances, with the app's identity colour on the icon and on the state
+(lit when active). On a light screen they read as physical keys; on a dark one as part of the
+island. This is the one bold thing; everything around it (tab bar, sheets, lists, settings) is
+standard and quiet (`branding.md`: identity lives in colour and a few moments, controls stay
+familiar).
+
+**Appearance.**
+- The app follows the system's light and dark appearance, with no in-app switch
+  (`dark-mode.md › Best practices`: "Avoid offering an app-specific appearance setting").
+- **Idle is always dark**, like the island and StandBy: a screen meant to sit lit on a desk all
+  day, often at night, is the rare case the same page allows ("In rare cases, consider using only a
+  dark appearance").
+- Colours are named by role and come from `src/design/tokens.css`: the identity accents
+  (`--accent-music` #fa2d48, `--accent-timer` #ff9f0a…), the brand green (#4e7a0e light, #a8c93a
+  dark) for primary actions, and system backgrounds on iOS via `PlatformColor('systemBackground')`
+  and friends; Android gets its own palette with the same roles (`cross-platform.md › Tokens per
+  framework`). Text contrast at least 4.5:1, aiming for 7:1 on small custom text
+  (`dark-mode.md › Dark Mode colors`); computed for every pair before shipping.
+
+**Type.** The system face (SF Pro on iOS, Roboto on Android), with font scaling left on
+(`allowFontScaling`). Hierarchy by size and weight. The clock is the display moment: large,
+tabular figures, a light-but-not-thin weight that still reads across a desk.
+
+**Icons.** `lucide-react-native`, the same set as the desktop, at one stroke weight.
+
+**Navigation.**
+- A tab bar with four sections: **Deck**, **Music**, **Sound**, **PC** (connection, paired PC,
+  launchers help, about). Tabs navigate, never act; none is hidden or disabled when offline, they
+  explain instead (`tab-bars.md › Best practices`).
+- On iPad the tab bar sits at the top, as the platform places it (`tab-bars.md › Tablet`).
+- Idle is a full-screen mode over the tabs, not a fifth tab.
+- Adding a widget or a button is a sheet; edit mode has Done in the toolbar.
+
+**Layout.** Keyed to available width and height (`useWindowDimensions`), not to device or
+orientation (`layout.md › Size classes`: "Determine layout based on size classes, not device type
+or orientation"). Every function exists at every size; larger screens show more columns and
+widgets. Safe areas respected; the iPhone's Dynamic Island never covers a widget.
+
+**Accessibility.** 44 pt minimum targets (tiles are far larger); every tile and widget has a
+screen-reader label stating what it does and its state ("Mute, on"); Reduce Motion stops the idle
+looks' animation and the wiggle; nothing is shown by colour alone (a lit tile also changes its
+icon or label).
+
+**Motion and haptics.** A light haptic on every tile press, so the deck feels like keys. The idle
+looks are the only continuous motion.
+
+## Phases
+
+| Phase | Contents | Done when |
+| --- | --- | --- |
+| **0. Foundation** (built; device test pending) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
+| **1. Clock and music** | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
+| **2. Deck** | Grid, pages, edit mode, media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
+| **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
+| **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
+
+Each phase is tested on all four devices: iPhone, iPad, Android phone, Android tablet, in both
+orientations and both appearances, with the largest text size.
+
+## Open questions
+
+- Store or not: App Store and Play Store listings, or development builds only at first?
+- Weather units and source: Open-Meteo is the plan; WeatherKit would need a server-side key.
+- Calendar on the Date widget: worth the permission prompt?

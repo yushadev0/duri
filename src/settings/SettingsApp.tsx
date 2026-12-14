@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Clock, Info, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { Clock, Info, LayoutGrid, SlidersHorizontal, Smartphone } from "lucide-react";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { registry } from "../apps/registry";
@@ -15,13 +15,15 @@ import { checkForUpdates, installUpdate, useUpdateStatus } from "../lib/updates"
 import { acceleratorFromEvent, acceleratorKeys } from "../lib/shortcuts";
 import { Row, Segmented, Switch } from "./controls";
 import styles from "./Settings.module.css";
+import { MobilePane } from "./MobilePane";
 import { TaskbarClockPane } from "./TaskbarClockPane";
 
-type Pane = "general" | "apps" | "taskbar" | "about";
+type Pane = "general" | "apps" | "taskbar" | "mobile" | "about";
 const PANES: { id: Pane; Icon: typeof Info }[] = [
   { id: "general", Icon: SlidersHorizontal },
   { id: "apps", Icon: LayoutGrid },
   { id: "taskbar", Icon: Clock },
+  { id: "mobile", Icon: Smartphone },
   { id: "about", Icon: Info },
 ];
 const PANE_KEY = "duri.settings.pane";
@@ -30,7 +32,7 @@ const REPO_URL = "https://github.com/yushadev0/duri";
 function loadPane(): Pane {
   try {
     const p = localStorage.getItem(PANE_KEY);
-    if (p === "general" || p === "apps" || p === "taskbar" || p === "about") return p;
+    if (p === "general" || p === "apps" || p === "taskbar" || p === "mobile" || p === "about") return p;
   } catch {
     // storage unavailable
   }
@@ -512,6 +514,7 @@ export function SettingsApp() {
         {pane === "general" && <General />}
         {pane === "apps" && <Apps />}
         {pane === "taskbar" && <TaskbarClockPane />}
+        {pane === "mobile" && <MobilePane />}
         {pane === "about" && <About />}
       </main>
     </div>

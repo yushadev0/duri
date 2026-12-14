@@ -4,6 +4,7 @@ mod drop_catcher;
 mod http;
 mod idle_window;
 mod island_window;
+mod remote;
 mod settings;
 mod shortcuts;
 mod system;
@@ -42,6 +43,7 @@ pub fn run() {
             island_window::set_hide_in_fullscreen(settings::load(&db).hide_in_fullscreen);
             apps::init(app.handle(), db.clone(), &dir);
             system::init(app.handle());
+            remote::init(app.handle(), db.clone());
             taskbar_clock::init(app.handle(), db, &dir);
             island_window::create(app.handle())?;
             drop_catcher::spawn(app.handle().clone());
@@ -113,6 +115,10 @@ pub fn run() {
             apps::convert::convert_cancel,
             apps::convert::convert_clear,
             apps::convert::convert_open,
+            remote::remote_get,
+            remote::remote_pair_start,
+            remote::remote_pair_cancel,
+            remote::remote_remove,
             apps::video::video_get,
             apps::video::video_install,
             apps::video::video_cancel_install,

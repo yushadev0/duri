@@ -68,6 +68,8 @@ pub struct Settings {
     pub music_pill_clock: bool,
     /// Music › Idle Mode: a clock at the top of the screen.
     pub music_idle_clock: bool,
+    /// Duri Mobile: listen on the LAN for paired phones and tablets.
+    pub mobile_remote: bool,
 }
 
 impl Default for Settings {
@@ -107,6 +109,7 @@ impl Default for Settings {
             music_pill_lyrics: false,
             music_pill_clock: false,
             music_idle_clock: true,
+            mobile_remote: false,
         }
     }
 }
@@ -139,6 +142,7 @@ pub fn save(app: &AppHandle, db: &Db, settings: &Settings) -> Result<(), String>
         crate::shortcuts::apply(app, settings);
     }
     crate::taskbar_clock::apply(app, db, &previous, settings);
+    crate::remote::apply(app, settings.mobile_remote);
     app.emit("settings://changed", settings).map_err(|e| e.to_string())
 }
 

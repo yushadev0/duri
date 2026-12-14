@@ -16,6 +16,7 @@ Windows 11 dynamic-island app. Tauri 2 (Rust) + React/TS + Motion. Long-running 
 pnpm tauri dev                       # run (Rust may need: $env:Path += ";$HOME\.cargo\bin")
 pnpm typecheck; pnpm lint; pnpm test
 cd src-tauri; cargo test; cargo clippy
+cd mobile; pnpm typecheck; pnpm dlx expo-doctor@latest   # Duri Mobile (see mobile/README.md)
 ```
 
 ## Architecture
@@ -45,4 +46,4 @@ Done too (1.3.1): update prompt in the island (`src/apps/update/`, a `system` ap
 Done too (1.3.2): Idle Mode Reactive look and circle when no lyrics, vinyl flip with tonearm on the Cover look, seekable progress; clicking the cover in Music's expanded view opens the player (`apps/music_player.rs`).
 Done too (1.4.0): Converter (`apps/convert/`, drop files on the pill; FFmpeg is downloaded on first use from the `ffmpeg-9.0` release; drops arrive through `drop_catcher.rs`, see ARCHITECTURE › Drag and drop).
 Done too (1.4.3): Video (`apps/video/`): yt-dlp downloads from YouTube, Instagram, X…, Ferry's system; links pasted or dragged from a browser onto the pill (`drop_catcher.rs` takes links too). ffmpeg shared with the Converter.
-Next: nothing planned; see TODO.md. TODO.md › Suggestions are Claude's ideas: ask before doing them.
+Next: Duri Mobile, the companion app (Expo, `mobile/`); plan and phases in `docs/MOBILE.md`. Other ideas in TODO.md; TODO.md › Suggestions are Claude's ideas: ask before doing them.

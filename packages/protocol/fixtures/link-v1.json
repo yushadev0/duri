@@ -1,0 +1,23 @@
+{
+  "pcSecret": "01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da",
+  "pcEphemeralSecret": "020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4db",
+  "phoneSecret": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dc",
+  "phoneEphemeralSecret": "040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dd",
+  "pcPublic": "c8feca81be196cdf2cadeabf13c4903d7632dce4955aa68b6e5d9adef54e2616",
+  "phonePublic": "bb50ff9e82a574cfbf820e97f60fb9c143ec7415cf514f8cfd98eff59e059614",
+  "code": "c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9",
+  "codeBase64Url": "yMfGxcTDwsHAv769vLu6uQ",
+  "psk": "9993dfda6ef8ceaee64380b2f1601e9761d0af054c67ffca92e0b60d9aa4fa84",
+  "pair": {
+    "up": "6e83f645a37137c97043fd22db888b07a204feb0a21bfb2a862f3c5e32138db3",
+    "down": "05e0e96ecb2bfd6d97e1c08fa6ed6eba4070cd3e8d66d7bee1f0b009119247a9",
+    "down0": "06d83a9b48ebdbb682593a791e7cadb9cfdbd7a639ec324499a41442",
+    "down1": "5dc253a73737bab1912ea35303a870c511fb6152fd9a058bbd82f6f0"
+  },
+  "resume": {
+    "up": "1ca914cb49ec7fba030618bdf720eebd1eed35351637fbd34e2929e9a358fa5e",
+    "down": "3b9f3b26af037581c417e567e77b8d3a6548bac425859b68a96025fbd8b50e4a",
+    "down0": "fa4dedb539e329b47e24796ff2116fff1f7baf204bbf6845adf11def",
+    "down1": "f06c0861ed903a9b01fff98580ba6986ce4de8aeb8aea6f5c0c0b074"
+  }
+}

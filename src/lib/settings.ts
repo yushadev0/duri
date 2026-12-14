@@ -50,6 +50,8 @@ export interface Settings {
   musicPillClock: boolean;
   /** Music › Idle Mode: a clock at the top of the screen. */
   musicIdleClock: boolean;
+  /** Duri Mobile: listen on the LAN for paired phones and tablets. */
+  mobileRemote: boolean;
 }
 
 export const settingsStore = createStore<Settings>({
@@ -83,6 +85,7 @@ export const settingsStore = createStore<Settings>({
   musicPillLyrics: false,
   musicPillClock: false,
   musicIdleClock: true,
+  mobileRemote: false,
 });
 
 let started = false;

@@ -58,6 +58,15 @@ const MIGRATIONS: &[&str] = &[
     // 6: songs cached by 5 could have missed a word-synced record of a
     // slightly different length; ask for them again.
     "DELETE FROM lyrics;",
+    // 7: phones and tablets paired with Duri Mobile (remote/store.rs).
+    "CREATE TABLE remote_devices (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        platform    TEXT NOT NULL,
+        public_key  TEXT NOT NULL,
+        paired_at   INTEGER NOT NULL,
+        last_seen   INTEGER NOT NULL
+    );",
 ];
 
 pub struct Db(Mutex<Connection>);
