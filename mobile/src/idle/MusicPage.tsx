@@ -19,6 +19,7 @@ import { Constellation } from "./Constellation";
 import { useLyrics, type LyricsStatus } from "./lyrics";
 import { LyricsLook } from "./LyricsLook";
 import type { MusicLook } from "./settings";
+import { FlipCover } from "./Vinyl";
 
 export function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
@@ -77,7 +78,7 @@ export function MusicPage({ look, active }: { look: MusicLook; active: boolean }
       </>
     );
   } else if (variant === "cover" || !timeline) {
-    stage = <CoverLook state={state} cover={cover} accent={accent} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />;
+    stage = <CoverLook state={state} cover={cover} accent={accent} reduceMotion={reduceMotion} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />;
   } else if (variant === "lyrics" || !timeline.synced) {
     stage = <LyricsLook state={state} timeline={timeline} cover={cover} accent={accent} reduceMotion={reduceMotion} />;
   } else {
@@ -147,20 +148,14 @@ function Caption({ state, accent, note }: { state: MusicState; accent: string; n
   );
 }
 
-function CoverLook({ state, cover, accent, note }: { state: MusicState; cover: string | null; accent: string; note?: string }) {
+function CoverLook({ state, cover, accent, reduceMotion, note }: { state: MusicState; cover: string | null; accent: string; reduceMotion: boolean; note?: string }) {
   const { width, height } = useWindowDimensions();
   const wide = width > height;
   const size = Math.round(wide ? Math.min(height * 0.62, width * 0.4) : Math.min(width * 0.78, height * 0.45));
   return (
     <View style={[s.center, wide && s.row]}>
       <View style={[s.cover, { width: size, height: size }]}>
-        {cover ? (
-          <Image source={{ uri: cover }} style={s.coverImage} accessibilityIgnoresInvertColors />
-        ) : (
-          <View style={[s.coverImage, s.coverEmpty]}>
-            <Music size={size * 0.3} color={accent} />
-          </View>
-        )}
+        <FlipCover size={size} cover={cover} accent={accent} state={state} reduceMotion={reduceMotion} />
       </View>
       <View style={[s.meta, wide ? s.metaWide : { width: size }]}>
         <Text style={s.title} numberOfLines={2}>
@@ -183,7 +178,7 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, padding: 32 },
   row: { flexDirection: "row", gap: 56 },
   empty: { color: island.fg2, fontSize: 20, fontWeight: "500" },
-  cover: { borderRadius: 20, backgroundColor: "#000", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
+  cover: { shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 16 },
   coverImage: { width: "100%", height: "100%", borderRadius: 20 },
   coverEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "#111" },
   meta: { gap: 6 },

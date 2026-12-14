@@ -105,7 +105,9 @@
     "instrumental": "Enstrümantal",
     "noLyrics": "Bu şarkı için senkronize söz yok",
     "lyricsError": "Şarkı sözleri alınamadı",
-    "unsynced": "Bu sözler şarkıyla zamanlanmamış."
+    "unsynced": "Bu sözler şarkıyla zamanlanmamış.",
+    "showRecord": "Plağa çevir",
+    "showCover": "Kapağı göster"
   },
   "gate": {
     "offlineTitle": "{{name}} bilgisayarına ulaşılamıyor",
