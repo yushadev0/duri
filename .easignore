@@ -1,0 +1,23 @@
+# EAS Build uploads the repository root for mobile/ (a pnpm workspace).
+# When this file exists EAS ignores .gitignore, so it lists everything the
+# phone build doesn't need: the desktop app, its build output, media.
+
+# Dependencies and build output
+node_modules
+**/node_modules
+/dist
+**/.expo
+/mobile/ios
+/mobile/android
+*.log
+
+# The desktop app (anchored: mobile/ and packages/ have their own src/)
+/src-tauri
+/src-clock
+/src
+/docs
+/duri.mp4
+/.github
+/.vscode
+/.idea
+/.claude
