@@ -5,6 +5,8 @@
 //! Phase 0 carries the link itself: pairing, the handshake, hello and ping.
 //! Later phases bridge the apps' events and an allowlist of calls.
 
+mod accent;
+mod bridge;
 pub mod crypto;
 mod net;
 mod server;
@@ -36,8 +38,7 @@ struct Offer {
 
 /// What a connection's thread is told to do by the rest of Duri.
 pub enum Out {
-    /// A frame to seal and send (later phases: events).
-    #[allow(dead_code)]
+    /// A frame to seal and send.
     Frame(String),
     /// Say goodbye with this reason (or none) and close.
     Close(Option<&'static str>),
@@ -47,6 +48,8 @@ struct Conn {
     id: u64,
     device: String,
     tx: Sender<Out>,
+    /// What it subscribed to (`bridge::TOPICS`).
+    topics: Vec<String>,
 }
 
 struct Inner {
@@ -69,6 +72,7 @@ pub struct Remote {
     inner: Mutex<Inner>,
     /// Tells the UI something changed (`remote://changed`); a no-op in tests.
     changed: Box<dyn Fn() + Send + Sync>,
+    bridge: Box<dyn bridge::Bridge>,
 }
 
 #[derive(Serialize, Clone)]
@@ -106,7 +110,7 @@ pub fn now_ms() -> u64 {
 }
 
 impl Remote {
-    fn new(db: Arc<Db>, pc_name: String, changed: Box<dyn Fn() + Send + Sync>) -> Result<Self, String> {
+    fn new(db: Arc<Db>, pc_name: String, changed: Box<dyn Fn() + Send + Sync>, bridge: Box<dyn bridge::Bridge>) -> Result<Self, String> {
         Ok(Remote {
             identity: store::identity(&db)?,
             db,
@@ -122,6 +126,7 @@ impl Remote {
                 next_conn: 1,
             }),
             changed,
+            bridge,
         })
     }
 
@@ -151,6 +156,37 @@ impl Remote {
         }
     }
 
+    /// Replaces connection `id`'s topics and queues each one's current value.
+    /// Under the same lock as `publish`, so no event can overtake its snapshot.
+    fn subscribe(&self, id: u64, topics: Vec<String>) {
+        let mut s = self.inner.lock().unwrap();
+        let Some(c) = s.conns.iter_mut().find(|c| c.id == id) else { return };
+        c.topics = topics.into_iter().filter(|t| bridge::TOPICS.iter().any(|(_, k)| k == t)).collect();
+        for topic in &c.topics {
+            if let Some(data) = self.bridge.snapshot(topic) {
+                let _ = c.tx.send(Out::Frame(serde_json::json!({ "t": "event", "topic": topic, "data": data }).to_string()));
+            }
+        }
+    }
+
+    /// Queues a frame for one connection, if it's still there.
+    fn send_to(&self, conn: u64, frame: String) {
+        let s = self.inner.lock().unwrap();
+        if let Some(c) = s.conns.iter().find(|c| c.id == conn) {
+            let _ = c.tx.send(Out::Frame(frame));
+        }
+    }
+
+    /// Forwards an event to the connections subscribed to `topic`.
+    fn publish(&self, topic: &str, payload: &str) {
+        let s = self.inner.lock().unwrap();
+        let mut frame = None;
+        for c in s.conns.iter().filter(|c| c.topics.iter().any(|t| t == topic)) {
+            let Some(f) = frame.get_or_insert_with(|| bridge::event_frame(topic, payload)) else { return };
+            let _ = c.tx.send(Out::Frame(f.clone()));
+        }
+    }
+
     /// Sends `out` to every connection of `device` (all of them when None).
     fn tell(&self, device: Option<&str>, out: impl Fn() -> Out) {
         let s = self.inner.lock().unwrap();
@@ -174,9 +210,17 @@ pub fn init(app: &AppHandle, db: Arc<Db>) {
     let pc_name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into());
     let enabled = crate::settings::load(&db).mobile_remote;
     let handle = app.clone();
-    match Remote::new(db, pc_name, Box::new(move || emit(&handle))) {
+    let bridge = Box::new(bridge::AppBridge(app.clone()));
+    match Remote::new(db, pc_name, Box::new(move || emit(&handle)), bridge) {
         Ok(remote) => {
-            app.manage(Arc::new(remote));
+            let remote = Arc::new(remote);
+            app.manage(remote.clone());
+            let weak = Arc::downgrade(&remote);
+            bridge::forward(app, move |topic, payload| {
+                if let Some(r) = weak.upgrade() {
+                    r.publish(topic, payload);
+                }
+            });
             apply(app, enabled);
         }
         Err(e) => log::error!("Duri Mobile: no PC key ({e}); the feature stays off"),
@@ -331,9 +375,24 @@ mod tests {
     #[test]
     #[ignore]
     fn real_phone_pairs_and_resumes() {
+        /// The volume at 0.5, and one method that works.
+        struct FakeBridge;
+        impl bridge::Bridge for FakeBridge {
+            fn snapshot(&self, topic: &str) -> Option<serde_json::Value> {
+                (topic == "volume").then(|| serde_json::json!({ "available": true, "level": 0.5, "muted": false }))
+            }
+            fn call(&self, method: &str, args: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
+                match method {
+                    "volume.set" if args["level"].is_number() => Some(Ok(serde_json::Value::Null)),
+                    "volume.set" => Some(Err("badArgs".into())),
+                    _ => None,
+                }
+            }
+        }
+
         const TEST_PORT: u16 = 47399;
         let db = Arc::new(Db::open_in_memory().unwrap());
-        let remote = Arc::new(Remote::new(db.clone(), "E2E PC".into(), Box::new(|| {})).unwrap());
+        let remote = Arc::new(Remote::new(db.clone(), "E2E PC".into(), Box::new(|| {}), Box::new(FakeBridge)).unwrap());
         {
             let mut s = remote.inner.lock().unwrap();
             s.enabled = true;
@@ -341,6 +400,14 @@ mod tests {
         }
         let listener = remote.clone();
         std::thread::spawn(move || listen(listener, 1, TEST_PORT));
+        // Duri's volume moving: an event every 100 ms, for whoever subscribed.
+        let ticker = remote.clone();
+        std::thread::spawn(move || {
+            while ticker.inner.lock().unwrap().generation == 1 {
+                ticker.publish("volume", r#"{"available":true,"level":0.7,"muted":false}"#);
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
         let code: [u8; 16] = crypto::random_bytes();
         let url = pair_url(&["127.0.0.1".into()], &remote.identity.public, &code, "E2E PC").replace("p=47322", &format!("p={TEST_PORT}"));
         remote.inner.lock().unwrap().offer =

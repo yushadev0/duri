@@ -2,12 +2,13 @@
  * The app's one connection to the paired PC, for every screen: its status,
  * pairing, forgetting. Wraps LinkClient from packages/protocol.
  */
-import { LinkClient, type PairOffer, type Pc, type SocketLike, type Status } from "@duri/protocol";
+import { LinkClient, TOPICS, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
 import { forgetPc, loadIdentity, loadPc, savePc, type Identity } from "./store";
+import { clearTopics, setTopic } from "./topics";
 
 export type PairError = "unreachable" | "pairing" | "version" | "other";
 
@@ -21,6 +22,10 @@ interface Link {
   pair(offer: PairOffer): Promise<string>;
   forget(): Promise<void>;
   retryNow(): void;
+  /** Rejects with "offline" when not connected, or with the PC's error code. */
+  call<M extends Method>(method: M, ...args: Methods[M]["args"] extends undefined ? [] : [Methods[M]["args"]]): Promise<Methods[M]["result"]>;
+  /** PC clock minus this device's clock, in ms (0 until measured). */
+  clockOffset: number;
 }
 
 const LinkContext = createContext<Link | null>(null);
@@ -33,6 +38,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [pc, setPc] = useState<Pc | null>(null);
   const [status, setStatus] = useState<Status>({ state: "stopped" });
+  const [clockOffset, setClockOffset] = useState(0);
   const identity = useRef<Identity | null>(null);
   const client = useRef<LinkClient | null>(null);
 
@@ -53,6 +59,16 @@ export function LinkProvider({ children }: { children: ReactNode }) {
         if (client.current !== c) return;
         setStatus(s);
         onStatus?.(s);
+        if (s.state === "connected") {
+          // Half the round trip is the best guess for when the PC read its clock.
+          const sent = Date.now();
+          c.call<{ now: number }>("pc.info")
+            .then((info) => setClockOffset(info.now - (sent + Date.now()) / 2))
+            .catch(() => {});
+        }
+      },
+      onFrame: (f) => {
+        if (client.current === c && f.t === "event" && (TOPICS as string[]).includes(f.topic)) setTopic(f.topic as Topic, f.data);
       },
       onPaired: (paired) => {
         savePc(paired);
@@ -60,6 +76,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
       },
     });
     client.current = c;
+    c.subscribe(TOPICS);
     c.start();
   }, []);
 
@@ -120,13 +137,22 @@ export function LinkProvider({ children }: { children: ReactNode }) {
     client.current?.stop();
     client.current = null;
     await forgetPc();
+    clearTopics();
     setPc(null);
     setStatus({ state: "stopped" });
   }, []);
 
   const retryNow = useCallback(() => client.current?.retryNow(), []);
 
-  const value = useMemo(() => ({ ready, pc, status, deviceName, pair, forget, retryNow }), [ready, pc, status, pair, forget, retryNow]);
+  const call = useCallback(
+    ((method: Method, args?: unknown) => client.current?.call(method, args) ?? Promise.reject(new Error("offline"))) as Link["call"],
+    [],
+  );
+
+  const value = useMemo(
+    () => ({ ready, pc, status, deviceName, pair, forget, retryNow, call, clockOffset }),
+    [ready, pc, status, pair, forget, retryNow, call, clockOffset],
+  );
   return <LinkContext.Provider value={value}>{children}</LinkContext.Provider>;
 }
 

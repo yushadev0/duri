@@ -2,27 +2,40 @@
   "tabs": {
     "deck": "Deck",
     "music": "Music",
-    "sound": "Sound",
-    "pc": "PC"
+    "settings": "Settings"
   },
   "deck": {
     "unpairedTitle": "Pair Duri with Your PC",
     "unpairedText": "On your PC, open Duri's Settings › Duri Mobile, turn it on and choose Pair a Device. Then scan the code here.",
     "pair": "Pair with a PC",
     "emptyTitle": "Your Deck Goes Here",
-    "emptyText": "Buttons for your apps, shortcuts and macros arrive in the next update. For now, Duri keeps the link to your PC ready.",
+    "emptyText": "Buttons for your apps, shortcuts and macros arrive in a coming update.",
     "idle": "Idle"
   },
   "music": {
     "title": "Music",
-    "soon": "What's playing on your PC, with lyrics and controls, arrives in the next update."
+    "nothingTitle": "Nothing Playing",
+    "nothingText": "Play something on {{name}} (Spotify, a browser, Media Player…) and it shows up here.",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next Track",
+    "previous": "Previous Track",
+    "cover": "Album cover",
+    "position": "Playback position",
+    "positionValue": "{{elapsed}} of {{total}}",
+    "source": "Player: {{name}}",
+    "chooseSource": "Choose a Player"
   },
   "sound": {
-    "title": "Sound",
-    "soon": "Your PC's volume and output device arrive in the next update."
+    "volume": "Volume",
+    "percent": "{{value}} percent",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "muted": "Muted",
+    "unavailable": "The PC has no sound output right now."
   },
   "pc": {
-    "title": "PC",
+    "title": "Settings",
     "thisPc": "This PC",
     "notPaired": "Not paired",
     "connected": "Connected",
@@ -71,7 +84,54 @@
     }
   },
   "idle": {
-    "exit": "Tap to return",
-    "offline": "PC offline"
+    "done": "Done",
+    "offline": "PC offline",
+    "weatherLoading": "Getting the weather…",
+    "weatherError": "No weather right now",
+    "locationOff": "Location is off for Duri",
+    "weather": {
+      "clear": "Clear",
+      "partly": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snow",
+      "storm": "Thunderstorm"
+    },
+    "highLow": "H {{high}}° L {{low}}°",
+    "nowPlaying": "Now playing: {{title}}, {{artist}}",
+    "lyricsLoading": "Looking for lyrics…",
+    "instrumental": "Instrumental",
+    "noLyrics": "No synced lyrics for this song",
+    "lyricsError": "Couldn't get the lyrics"
+  },
+  "gate": {
+    "offlineTitle": "Can't Reach {{name}}",
+    "offlineText": "Make sure the PC is on, Duri is running, and this device is on the same network.",
+    "connecting": "Connecting to {{name}}…"
+  },
+  "idleSettings": {
+    "title": "Idle",
+    "footer": "Idle is the desk clock: start it from the moon on the Deck, or let it start by itself. It keeps the screen on.",
+    "clock": "Clock",
+    "digital": "Digital",
+    "analog": "Analog",
+    "seconds": "Show Seconds",
+    "date": "Date",
+    "weather": "Weather",
+    "weatherHint": "Uses your approximate location, rounded to about 10 km, with Open-Meteo.",
+    "music": "Now Playing",
+    "musicHint": "What's playing on the PC, and a Music page with its cover or lyrics.",
+    "musicLook": "Music Page",
+    "auto": "Auto",
+    "cover": "Cover",
+    "lyrics": "Lyrics",
+    "autoStart": "Start Automatically",
+    "never": "Never",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "locationTitle": "Location Is Off",
+    "locationText": "To show the weather where you are, allow Duri to use your location in Settings."
   }
 }

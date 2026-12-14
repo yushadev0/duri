@@ -117,7 +117,20 @@ type Frame =
   | { t: "bye"; reason: "removed" | "disabled" | "quit" };   // PC → phone, before closing
 ```
 
-Phase 0 answers one call, `pc.info`; anything else gets `unknownMethod`. `bye` tells the phone
+Topics and methods live in `packages/protocol/src/topics.ts` (types) and
+`src-tauri/src/remote/bridge.rs` (the allowlist):
+
+| Topic | From | Notes |
+| --- | --- | --- |
+| `music.state` | `music://state` | Positions are stamped by the PC's clock; `pc.info` returns `now` so the phone measures the difference |
+| `music.artwork` | `music://artwork` | Plus `accent` (#rrggbb), worked out on the PC with the island's rule (`remote/accent.rs`) |
+| `volume` | `volume://changed` | |
+
+Methods: `pc.info`, `music.lyrics {artist, title, album, durationMs}` (the island's LRCLIB lookup
+and cache; run off the connection's thread, since it may go to the internet), `music.control {command}`, `music.seek {positionMs}`, `music.select
+{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`. Anything else gets `unknownMethod`; bad
+arguments get `badArgs`. On `sub` the PC sends each topic's current value first, under the same
+lock as live events, so a snapshot never lands after a newer event. `bye` tells the phone
 whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing (`removed`).
 
 A protocol version mismatch is shown on the phone as "Update Duri on your PC" (or the app), never
@@ -181,8 +194,9 @@ shows the cover). Long press enters edit mode: tiles wiggle, can be dragged, res
 
 ### Sound and Music
 
-Master volume and output device; per-app volume in phase 3 (Windows audio sessions). Music shows
-the same now-playing as the island, with the cover's tint, seek and the player switcher.
+Music shows the same now-playing as the island, with the cover's tint, seek, the player switcher
+and the master volume under the transport. The Deck's first tile is the master volume too. Output
+device and per-app volume come in phase 3 (Windows audio sessions).
 
 ### Safety rules
 
@@ -228,8 +242,9 @@ tabular figures, a light-but-not-thin weight that still reads across a desk.
 **Icons.** `lucide-react-native`, the same set as the desktop, at one stroke weight.
 
 **Navigation.**
-- A tab bar with four sections: **Deck**, **Music**, **Sound**, **PC** (connection, paired PC,
-  launchers help, about). Tabs navigate, never act; none is hidden or disabled when offline, they
+- A tab bar with three sections: **Deck**, **Music**, **Settings** (connection, paired PC,
+  launchers help, about). Volume has no tab of its own: it sits under Music's transport and as
+  the Deck's first tile, where it is used. Tabs navigate, never act; none is hidden or disabled when offline, they
   explain instead (`tab-bars.md › Best practices`).
 - On iPad the tab bar sits at the top, as the platform places it (`tab-bars.md › Tablet`).
 - Idle is a full-screen mode over the tabs, not a fifth tab.
@@ -252,8 +267,8 @@ looks are the only continuous motion.
 
 | Phase | Contents | Done when |
 | --- | --- | --- |
-| **0. Foundation** (built; device test pending) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
-| **1. Clock and music** | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
+| **0. Foundation** (done; verified on iPhone and iPad, Android pending) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
+| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, Cover and Lyrics looks built; Network and Reactive looks, night mode and a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** | Grid, pages, edit mode, media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |

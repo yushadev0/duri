@@ -6,7 +6,7 @@ use super::{now_ms, store, Conn, Out, Remote, PROTOCOL};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::net::TcpStream;
-use std::sync::mpsc;
+use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 use tungstenite::protocol::WebSocketConfig;
 use tungstenite::{Message, WebSocket};
@@ -14,7 +14,8 @@ use tungstenite::{Message, WebSocket};
 /// Time for each handshake step.
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// How often the loop looks at the outbox when nothing arrives.
-const TICK: Duration = Duration::from_millis(250);
+/// How long a read waits before the loop sends what Duri queued (events).
+const TICK: Duration = Duration::from_millis(40);
 /// The phone pings every 15 s; silence this long means it's gone.
 const SILENCE: Duration = Duration::from_secs(45);
 /// Phase 0 frames are tiny; this leaves room for later ones and no more.
@@ -65,7 +66,7 @@ fn clip(text: &str, max: usize) -> String {
     text.trim().chars().filter(|c| !c.is_control()).take(max).collect()
 }
 
-pub fn serve(state: &Remote, stream: TcpStream) {
+pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
     let _ = stream.set_read_timeout(Some(HANDSHAKE));
     let config = WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE)).max_frame_size(Some(MAX_MESSAGE));
     let Ok(mut ws) = tungstenite::accept_with_config(stream, Some(config)) else { return };
@@ -169,12 +170,12 @@ pub fn serve(state: &Remote, stream: TcpStream) {
         }
         let id = s.next_conn;
         s.next_conn += 1;
-        s.conns.push(Conn { id, device: init.device.clone(), tx });
+        s.conns.push(Conn { id, device: init.device.clone(), tx, topics: Vec::new() });
         id
     };
     (state.changed)();
     let _ = ws.get_mut().set_read_timeout(Some(TICK));
-    run(&mut ws, &mut channel, &rx, state);
+    run(&mut ws, &mut channel, &rx, state, id);
 
     state.inner.lock().unwrap().conns.retain(|c| c.id != id);
     let _ = state.db.with_conn(|c| store::touch(c, &init.device, now_ms() as i64));
@@ -182,7 +183,7 @@ pub fn serve(state: &Remote, stream: TcpStream) {
 }
 
 /// Frames until the phone leaves, goes quiet, breaks a seal, or Duri says go.
-fn run(ws: &mut Ws, channel: &mut Channel, rx: &mpsc::Receiver<Out>, state: &Remote) {
+fn run(ws: &mut Ws, channel: &mut Channel, rx: &mpsc::Receiver<Out>, state: &Arc<Remote>, id: u64) {
     let mut heard = Instant::now();
     loop {
         match ws.read() {
@@ -190,7 +191,7 @@ fn run(ws: &mut Ws, channel: &mut Channel, rx: &mpsc::Receiver<Out>, state: &Rem
                 let Some(text) = channel.open(&data) else { break };
                 heard = Instant::now();
                 let Ok(frame) = serde_json::from_str::<Value>(&text) else { break };
-                if let Some(reply) = answer(&frame, state)
+                if let Some(reply) = answer(&frame, state, id)
                     && ws.send(Message::binary(channel.seal(&reply.to_string()))).is_err()
                 {
                     break;
@@ -225,8 +226,16 @@ fn run(ws: &mut Ws, channel: &mut Channel, rx: &mpsc::Receiver<Out>, state: &Rem
     }
 }
 
+fn result(id: u64, r: Option<Result<Value, String>>) -> Value {
+    match r {
+        Some(Ok(data)) => json!({ "t": "result", "id": id, "ok": true, "data": data }),
+        Some(Err(error)) => json!({ "t": "result", "id": id, "ok": false, "error": error }),
+        None => json!({ "t": "result", "id": id, "ok": false, "error": "unknownMethod" }),
+    }
+}
+
 /// The reply to a frame from the phone, if it needs one.
-fn answer(frame: &Value, state: &Remote) -> Option<Value> {
+fn answer(frame: &Value, state: &Arc<Remote>, conn: u64) -> Option<Value> {
     match frame["t"].as_str()? {
         "ping" => Some(json!({ "t": "pong" })),
         "call" => {
@@ -236,11 +245,28 @@ fn answer(frame: &Value, state: &Remote) -> Option<Value> {
                     "name": state.pc_name,
                     "app": concat!("Duri ", env!("CARGO_PKG_VERSION")),
                     "protocol": PROTOCOL,
+                    // Unix ms: the phone works out the clock difference, so music
+                    // positions (stamped with the PC's clock) extrapolate right.
+                    "now": now_ms(),
                 }}),
-                _ => json!({ "t": "result", "id": id, "ok": false, "error": "unknownMethod" }),
+                // Slow calls (they may go to the internet) answer from their own
+                // thread, so events keep flowing to this phone meanwhile.
+                method if state.bridge.slow(method) => {
+                    let (state, method, args) = (state.clone(), method.to_string(), frame["args"].clone());
+                    std::thread::spawn(move || {
+                        let reply = result(id, state.bridge.call(&method, &args));
+                        state.send_to(conn, reply.to_string());
+                    });
+                    return None;
+                }
+                method => result(id, state.bridge.call(method, &frame["args"])),
             })
         }
-        // Topics arrive with later phases.
+        "sub" => {
+            let topics = frame["topics"].as_array()?.iter().filter_map(|t| t.as_str().map(String::from)).take(32).collect();
+            state.subscribe(conn, topics);
+            None
+        }
         _ => None,
     }
 }

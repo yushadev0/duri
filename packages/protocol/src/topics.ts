@@ -1,0 +1,74 @@
+/**
+ * Events the phone can subscribe to and the calls it can make: the payloads
+ * are the island's own (src-tauri/src/apps), forwarded by
+ * src-tauri/src/remote/bridge.rs, which also holds the allowlist.
+ */
+import type { LyricsRecord } from "@duri/idle";
+
+/** Mirrors `MusicState` in src-tauri/src/apps/music.rs. */
+export interface MusicState {
+  available: boolean;
+  sourceAppId: string;
+  title: string;
+  artist: string;
+  album: string;
+  playing: boolean;
+  positionMs: number;
+  durationMs: number;
+  /** Unix ms, by the PC's clock, at which `positionMs` was measured. */
+  positionUpdatedAt: number;
+  canToggle: boolean;
+  canNext: boolean;
+  canPrev: boolean;
+  canSeek: boolean;
+  /** Keys of every player Windows knows; see `sourceName`. */
+  sources: string[];
+  trackKey: string;
+}
+
+export interface Artwork {
+  trackKey: string;
+  dataUrl: string | null;
+  /** #rrggbb, readable on black (the island's accent rule); added by the bridge. */
+  accent: string;
+}
+
+export interface VolumeState {
+  available: boolean;
+  /** 0–1 */
+  level: number;
+  muted: boolean;
+}
+
+export interface Topics {
+  "music.state": MusicState;
+  "music.artwork": Artwork;
+  volume: VolumeState;
+}
+
+export type Topic = keyof Topics;
+
+export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume"];
+
+export interface Methods {
+  "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
+  "music.control": { args: { command: "toggle" | "next" | "prev" }; result: null };
+  "music.seek": { args: { positionMs: number }; result: null };
+  /** null follows whatever Windows considers the current player. */
+  "music.select": { args: { sourceAppId: string | null }; result: null };
+  /** Through the PC's LRCLIB lookup and cache (src-tauri/src/apps/lyrics.rs). */
+  "music.lyrics": { args: { artist: string; title: string; album: string; durationMs: number }; result: LyricsRecord };
+  "volume.set": { args: { level: number }; result: null };
+  "volume.toggleMute": { args: undefined; result: null };
+}
+
+export type Method = keyof Methods;
+
+/**
+ * Where the track is now. `clockOffset` is PC time minus phone time, so a
+ * position stamped by the PC's clock extrapolates on the phone's.
+ */
+export function currentPosition(s: MusicState, phoneNow: number, clockOffset = 0): number {
+  const elapsed = s.playing ? Math.max(0, phoneNow + clockOffset - s.positionUpdatedAt) : 0;
+  return Math.max(0, Math.min(s.durationMs, s.positionMs + elapsed));
+}

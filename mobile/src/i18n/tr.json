@@ -2,27 +2,40 @@
   "tabs": {
     "deck": "Panel",
     "music": "Müzik",
-    "sound": "Ses",
-    "pc": "PC"
+    "settings": "Ayarlar"
   },
   "deck": {
     "unpairedTitle": "Duri'yi Bilgisayarınla Eşleştir",
     "unpairedText": "Bilgisayarında Duri'nin Ayarlar › Duri Mobile bölümünü aç, özelliği aç ve Cihaz Eşleştir'i seç. Sonra kodu burada okut.",
     "pair": "Bir Bilgisayarla Eşleştir",
     "emptyTitle": "Panelin Burada Olacak",
-    "emptyText": "Uygulamaların, kısayolların ve makroların için butonlar bir sonraki güncellemede geliyor. Şimdilik Duri bilgisayarınla bağlantıyı hazır tutuyor.",
+    "emptyText": "Uygulamaların, kısayolların ve makroların için butonlar yakında geliyor.",
     "idle": "Bekleme"
   },
   "music": {
     "title": "Müzik",
-    "soon": "Bilgisayarında çalanlar, şarkı sözleri ve kontrollerle birlikte bir sonraki güncellemede geliyor."
+    "nothingTitle": "Çalan Bir Şey Yok",
+    "nothingText": "{{name}} üzerinde bir şey çal (Spotify, tarayıcı, Medya Oynatıcı…), burada görünsün.",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "next": "Sonraki Parça",
+    "previous": "Önceki Parça",
+    "cover": "Albüm kapağı",
+    "position": "Çalma konumu",
+    "positionValue": "{{elapsed}} / {{total}}",
+    "source": "Oynatıcı: {{name}}",
+    "chooseSource": "Oynatıcı Seç"
   },
   "sound": {
-    "title": "Ses",
-    "soon": "Bilgisayarının ses seviyesi ve çıkış cihazı bir sonraki güncellemede geliyor."
+    "volume": "Ses seviyesi",
+    "percent": "Yüzde {{value}}",
+    "mute": "Sesi Kapat",
+    "unmute": "Sesi Aç",
+    "muted": "Sessiz",
+    "unavailable": "Bilgisayarda şu an ses çıkışı yok."
   },
   "pc": {
-    "title": "PC",
+    "title": "Ayarlar",
     "thisPc": "Bu Bilgisayar",
     "notPaired": "Eşleşmedi",
     "connected": "Bağlı",
@@ -71,7 +84,54 @@
     }
   },
   "idle": {
-    "exit": "Dönmek için dokun",
-    "offline": "Bilgisayar çevrimdışı"
+    "done": "Bitti",
+    "offline": "Bilgisayar çevrimdışı",
+    "weatherLoading": "Hava durumu alınıyor…",
+    "weatherError": "Şu an hava durumu yok",
+    "locationOff": "Duri için konum kapalı",
+    "weather": {
+      "clear": "Açık",
+      "partly": "Parçalı bulutlu",
+      "cloudy": "Bulutlu",
+      "fog": "Sisli",
+      "drizzle": "Çiseleme",
+      "rain": "Yağmurlu",
+      "snow": "Karlı",
+      "storm": "Gök gürültülü fırtına"
+    },
+    "highLow": "En yüksek {{high}}° En düşük {{low}}°",
+    "nowPlaying": "Çalıyor: {{title}}, {{artist}}",
+    "lyricsLoading": "Şarkı sözleri aranıyor…",
+    "instrumental": "Enstrümantal",
+    "noLyrics": "Bu şarkı için senkronize söz yok",
+    "lyricsError": "Şarkı sözleri alınamadı"
+  },
+  "gate": {
+    "offlineTitle": "{{name}} bilgisayarına ulaşılamıyor",
+    "offlineText": "Bilgisayarın açık olduğundan, Duri'nin çalıştığından ve bu cihazın aynı ağda olduğundan emin ol.",
+    "connecting": "{{name}} bilgisayarına bağlanılıyor…"
+  },
+  "idleSettings": {
+    "title": "Bekleme",
+    "footer": "Bekleme, masa saatidir: Panel'deki aydan başlat ya da kendiliğinden başlasın. Ekranı açık tutar.",
+    "clock": "Saat",
+    "digital": "Dijital",
+    "analog": "Analog",
+    "seconds": "Saniyeleri Göster",
+    "date": "Tarih",
+    "weather": "Hava Durumu",
+    "weatherHint": "Yaklaşık konumunu, 10 km kadar yuvarlayarak Open-Meteo ile kullanır.",
+    "music": "Çalan Şarkı",
+    "musicHint": "Bilgisayarda çalanlar ve kapağıyla ya da sözleriyle bir Müzik sayfası.",
+    "musicLook": "Müzik Sayfası",
+    "auto": "Otomatik",
+    "cover": "Kapak",
+    "lyrics": "Sözler",
+    "autoStart": "Kendiliğinden Başlat",
+    "never": "Asla",
+    "minutes_one": "{{count}} dk",
+    "minutes_other": "{{count}} dk",
+    "locationTitle": "Konum Kapalı",
+    "locationText": "Bulunduğun yerin hava durumunu göstermek için Ayarlar'dan Duri'nin konumunu kullanmasına izin ver."
   }
 }

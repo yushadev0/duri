@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { Dot, Row, Section, Separator } from "@/components/ui";
 import { Screen } from "@/components/Screen";
+import { IdleSettingsSection } from "@/idle/IdleSettingsSection";
 import { useLink } from "@/link/LinkProvider";
 import { accents, island, useColors } from "@/theme";
 
@@ -23,7 +24,7 @@ function useCountdown(status: Status) {
   return status.state === "offline" ? Math.max(0, Math.ceil((status.retryIn - (now - since)) / 1000)) : 0;
 }
 
-export default function PcTab() {
+export default function SettingsTab() {
   const { t } = useTranslation();
   const c = useColors();
   const { pc, status, deviceName, forget, retryNow } = useLink();
@@ -87,6 +88,8 @@ export default function PcTab() {
           </>
         )}
       </Section>
+
+      <IdleSettingsSection />
 
       <Section title={t("pc.about")}>
         <Row title={t("pc.version", { version: Constants.expoConfig?.version ?? "" })} detail={t("pc.device", { name: deviceName })} />

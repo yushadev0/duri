@@ -1,0 +1,156 @@
+//! What a paired phone may see and do, and nothing else.
+//!
+//! Events are the ones Duri's apps already emit for the island: the bridge
+//! listens to them and forwards each to the connections subscribed to its
+//! topic. Calls go through an allowlist to the same functions the island's
+//! commands use. A method that isn't here doesn't exist for the phone.
+
+use crate::apps::{lyrics, music, volume};
+use crate::db::Db;
+use std::sync::Arc;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Listener, Manager};
+
+/// Duri's event → the topic the phone subscribes to.
+pub const TOPICS: &[(&str, &str)] = &[
+    ("music://state", "music.state"),
+    ("music://artwork", "music.artwork"),
+    ("volume://changed", "volume"),
+];
+
+pub trait Bridge: Send + Sync {
+    /// The current value of a topic, sent as soon as the phone subscribes.
+    fn snapshot(&self, topic: &str) -> Option<Value>;
+    /// `None` for a method that isn't on the list.
+    fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>>;
+    /// Calls that may take seconds; the server runs them off the connection's thread.
+    fn slow(&self, method: &str) -> bool {
+        method == "music.lyrics"
+    }
+}
+
+pub struct AppBridge(pub AppHandle);
+
+fn to_value<T: serde::Serialize>(r: Result<T, String>) -> Result<Value, String> {
+    r.and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+}
+
+fn done(r: Result<(), String>) -> Result<Value, String> {
+    r.map(|_| Value::Null)
+}
+
+impl Bridge for AppBridge {
+    fn snapshot(&self, topic: &str) -> Option<Value> {
+        let app = &self.0;
+        match topic {
+            "music.state" | "music.artwork" => {
+                let snap = music::music_get(app.try_state::<music::Music>()?).ok()?;
+                let mut data = if topic == "music.state" {
+                    serde_json::to_value(snap.state).ok()?
+                } else {
+                    serde_json::to_value(snap.artwork).ok()?
+                };
+                enrich(topic, &mut data);
+                Some(data)
+            }
+            "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
+            _ => None,
+        }
+    }
+
+    fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>> {
+        let app = &self.0;
+        let arg = |name: &str| args.get(name).cloned().unwrap_or(Value::Null);
+        Some(match method {
+            "music.get" => to_value(music::music_get(app.try_state()?)),
+            "music.control" => match serde_json::from_value::<music::MusicCommand>(arg("command")) {
+                Ok(command) => done(music::music_control(app.try_state()?, command)),
+                Err(_) => Err("badArgs".into()),
+            },
+            "music.seek" => match arg("positionMs").as_i64() {
+                Some(ms) => done(music::music_seek(app.try_state()?, ms)),
+                None => Err("badArgs".into()),
+            },
+            "music.select" => match arg("sourceAppId") {
+                Value::Null => done(music::music_select_source(app.try_state()?, None)),
+                Value::String(id) => done(music::music_select_source(app.try_state()?, Some(id))),
+                _ => Err("badArgs".into()),
+            },
+            // The island's lookup, cache included: a song the PC already showed costs nothing.
+            "music.lyrics" => {
+                let text = |name: &str| args.get(name).and_then(Value::as_str).unwrap_or_default().chars().take(300).collect::<String>();
+                let title = text("title");
+                if title.is_empty() {
+                    return Some(Err("badArgs".into()));
+                }
+                let duration_ms = args.get("durationMs").and_then(Value::as_i64).unwrap_or(0);
+                let q = lyrics::Query {
+                    artist: text("artist"),
+                    title,
+                    album: text("album"),
+                    duration_s: (duration_ms > 0).then(|| duration_ms as f64 / 1000.0),
+                };
+                let db = app.try_state::<Arc<Db>>()?.inner().clone();
+                to_value(lyrics::lookup(&db, &q))
+            }
+            "volume.get" => to_value(volume::volume_get(app.try_state()?)),
+            "volume.set" => match arg("level").as_f64() {
+                Some(level) if level.is_finite() => done(volume::volume_set(app.try_state()?, level.clamp(0.0, 1.0) as f32)),
+                _ => Err("badArgs".into()),
+            },
+            "volume.toggleMute" => done(volume::volume_toggle_mute(app.try_state()?)),
+            _ => return None,
+        })
+    }
+}
+
+/// Forwards Duri's events to the phones that asked for them.
+pub fn forward(app: &AppHandle, send: impl Fn(&str, &str) + Send + Sync + Clone + 'static) {
+    for &(event, topic) in TOPICS {
+        let send = send.clone();
+        app.listen_any(event, move |e| send(topic, e.payload()));
+    }
+}
+
+/// What the phone needs on top of the island's payload: the cover's accent
+/// colour (the island works it out in the webview; the phone can't).
+pub fn enrich(topic: &str, data: &mut Value) {
+    if topic == "music.artwork"
+        && let Some(obj) = data.as_object_mut()
+    {
+        let accent = obj.get("dataUrl").and_then(Value::as_str).and_then(super::accent::of_data_url);
+        obj.insert("accent".into(), Value::String(accent.unwrap_or_else(|| super::accent::NEUTRAL.into())));
+    }
+}
+
+/// The event frame for a topic, from a payload that is already JSON.
+pub fn event_frame(topic: &str, payload: &str) -> Option<String> {
+    let mut data: Value = serde_json::from_str(payload).ok()?;
+    enrich(topic, &mut data);
+    Some(json!({ "t": "event", "topic": topic, "data": data }).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn events_carry_the_payload() {
+        let f = event_frame("volume", r#"{"available":true,"level":0.5,"muted":false}"#).unwrap();
+        let v: Value = serde_json::from_str(&f).unwrap();
+        assert_eq!(v["t"], "event");
+        assert_eq!(v["topic"], "volume");
+        assert_eq!(v["data"]["level"], 0.5);
+        assert!(event_frame("volume", "not json").is_none());
+        let art = event_frame("music.artwork", r#"{"trackKey":"k","dataUrl":null}"#).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&art).unwrap()["data"]["accent"], super::super::accent::NEUTRAL);
+    }
+
+    #[test]
+    fn topics_are_unique() {
+        let mut t: Vec<_> = TOPICS.iter().map(|(_, t)| *t).collect();
+        t.sort();
+        t.dedup();
+        assert_eq!(t.len(), TOPICS.len());
+    }
+}

@@ -1,42 +1,31 @@
 /**
- * Idle: the island at full size on the desk. Phase 0 shows the clock and the
- * date (no PC needed); widgets come in phase 1. Always dark, screen kept on,
- * the content drifts a few points now and then so OLED screens don't keep
- * an image. A tap anywhere goes back.
+ * Idle: the island at full size on the desk. Pages, swiped: the Desk (clock,
+ * date, weather, now playing) and Music (the island's Idle Mode looks).
+ * Always dark, screen kept on, content drifting a few points now and then so
+ * OLED screens don't keep an image. A tap shows Done and the controls for a
+ * moment; they fade by themselves.
  */
-import { getCalendars } from "expo-localization";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import * as Haptics from "expo-haptics";
+import { Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { language } from "@/i18n";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MusicPage } from "@/idle/MusicPage";
+import { useIdleSettings } from "@/idle/settings";
+import { useWeather } from "@/idle/weather";
+import { AnalogClock, DateLine, DigitalClock, NowPlayingWidget, WeatherWidget, useNow } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
+import { useTopic } from "@/link/topics";
 import { accents, island } from "@/theme";
 
 /** How far and how often the content drifts. */
 const DRIFT = 10;
 const DRIFT_EVERY = 3 * 60_000;
-
-const hour12 = getCalendars()[0]?.uses24hourClock === false;
-const timeFormat = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", hour12 });
-const dateFormat = new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long" });
-
-function useMinute() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const d = new Date();
-      setNow(d);
-      timer = setTimeout(tick, 60_000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
-    };
-    tick();
-    return () => clearTimeout(timer);
-  }, []);
-  return now;
-}
+/** Done and the controls fade after this long. */
+const CHROME_MS = 4000;
 
 function useDrift() {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -52,41 +41,146 @@ function useDrift() {
 export default function Idle() {
   useKeepAwake();
   const { t } = useTranslation();
-  const { pc, status } = useLink();
-  const now = useMinute();
+  const settings = useIdleSettings();
+  const { pc } = useLink();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const drift = useDrift();
-  const { width, height } = useWindowDimensions();
-  // The clock fills the short side: big enough to read across a desk.
-  const clockSize = Math.round(Math.min(width * 0.24, height * 0.32));
-  const time = timeFormat.format(now);
-  const date = dateFormat.format(now);
-  const connected = status.state === "connected";
+  const [page, setPage] = useState(0);
+  const [chrome, setChrome] = useState(true);
+  const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pages = settings.music && pc ? (["desk", "music"] as const) : (["desk"] as const);
+
+  const showChrome = () => {
+    setChrome(true);
+    if (hide.current) clearTimeout(hide.current);
+    hide.current = setTimeout(() => setChrome(false), CHROME_MS);
+  };
+  useEffect(() => {
+    showChrome();
+    return () => void (hide.current && clearTimeout(hide.current));
+  }, []);
+
+  const onScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)));
 
   return (
-    <Pressable style={s.fill} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={`${time}, ${date}. ${t("idle.exit")}`}>
-      <StatusBar hidden />
-      <View style={[s.center, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-        <Text style={[s.time, { fontSize: clockSize, lineHeight: clockSize * 1.1 }]} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit>
-          {time}
-        </Text>
-        <Text style={s.date}>{date}</Text>
-        {pc && (
-          <View style={s.pc}>
-            <View style={[s.dot, { backgroundColor: connected ? accents.go : island.fg3 }]} />
-            <Text style={s.pcText}>{connected ? pc.name : t("idle.offline")}</Text>
+    <View style={s.fill}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEnabled={pages.length > 1}>
+        {pages.map((p) => (
+          <Pressable key={p} style={{ width }} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
+            <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
+              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} />}
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {/* Chrome: faded and untouchable while hidden. */}
+      <View pointerEvents={chrome ? "box-none" : "none"} style={[StyleSheet.absoluteFill, { opacity: chrome ? 1 : 0 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t("idle.done")}
+          style={({ pressed }) => [s.done, { top: insets.top + 12, left: insets.left + 16, opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Text style={s.doneText}>{t("idle.done")}</Text>
+        </Pressable>
+        {pages[page] === "music" && <Transport bottom={insets.bottom + 44} />}
+        {pages.length > 1 && (
+          <View style={[s.dots, { bottom: insets.bottom + 16 }]} accessibilityElementsHidden importantForAccessibility="no">
+            {pages.map((p, i) => (
+              <View key={p} style={[s.dot, { opacity: i === page ? 1 : 0.35 }]} />
+            ))}
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+function DeskPage() {
+  const { t } = useTranslation();
+  const settings = useIdleSettings();
+  const { pc, status } = useLink();
+  const weather = useWeather(settings.weather);
+  const music = useTopic("music.state");
+  const now = useNow(settings.seconds ? 1000 : 60_000);
+  const { width, height } = useWindowDimensions();
+  const showMusic = settings.music && !!music?.available && !!music.title;
+  const hasWidgets = weather.kind !== "off" || showMusic;
+  const short = Math.min(width, height);
+  const analog = settings.clock === "analog";
+  const clockSize = analog
+    ? Math.round(short * (hasWidgets ? 0.5 : 0.66))
+    : Math.round(Math.min(width * (settings.seconds ? 0.17 : 0.24), height * (hasWidgets ? 0.24 : 0.32)));
+  const wideRow = width >= 560;
+
+  return (
+    <View style={s.desk}>
+      {analog ? <AnalogClock now={now} seconds={settings.seconds} size={clockSize} /> : <DigitalClock now={now} seconds={settings.seconds} size={clockSize} />}
+      {settings.date && <DateLine now={now} size={analog ? 20 : Math.max(18, Math.round(clockSize * 0.14))} />}
+      {hasWidgets && (
+        <View style={[s.widgets, wideRow ? s.widgetsRow : s.widgetsColumn]}>
+          <WeatherWidget state={weather} />
+          {showMusic && <NowPlayingWidget />}
+        </View>
+      )}
+      {pc && status.state !== "connected" && (
+        <View style={s.pc}>
+          <View style={s.pcDot} />
+          <Text style={s.pcText}>{t("idle.offline")}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Transport({ bottom }: { bottom: number }) {
+  const { t } = useTranslation();
+  const { call, status } = useLink();
+  const state = useTopic("music.state");
+  if (!state?.available) return null;
+  const live = status.state === "connected";
+  const act = (command: "toggle" | "next" | "prev") => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    call("music.control", { command }).catch(() => {});
+  };
+  const PlayIcon = state.playing ? Pause : Play;
+  const button = (label: string, enabled: boolean, onPress: () => void, icon: React.ReactNode, big = false) => (
+    <Pressable
+      onPress={onPress}
+      disabled={!enabled || !live}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [big ? s.ctlBig : s.ctl, { opacity: !enabled || !live ? 0.3 : pressed ? 0.5 : 1 }]}
+    >
+      {icon}
     </Pressable>
+  );
+  return (
+    <View style={[s.transport, { bottom }]}>
+      {button(t("music.previous"), state.canPrev, () => act("prev"), <SkipBack size={28} color={island.fg} fill={island.fg} />)}
+      {button(state.playing ? t("music.pause") : t("music.play"), state.canToggle, () => act("toggle"), <PlayIcon size={40} color={island.fg} fill={island.fg} />, true)}
+      {button(t("music.next"), state.canNext, () => act("next"), <SkipForward size={28} color={island.fg} fill={island.fg} />)}
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: island.bg },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
-  time: { color: island.fg, fontWeight: "300", fontVariant: ["tabular-nums"], letterSpacing: -2 },
-  date: { color: island.fg2, fontSize: 22, fontWeight: "500", marginTop: 4 },
-  pc: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  pcText: { color: island.fg3, fontSize: 15 },
+  desk: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 24 },
+  widgets: { marginTop: 36, gap: 28 },
+  widgetsRow: { flexDirection: "row", alignItems: "center" },
+  widgetsColumn: { alignItems: "flex-start" },
+  pc: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 24 },
+  pcDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accents.stop },
+  pcText: { color: island.fg2, fontSize: 15 },
+  done: { position: "absolute", minHeight: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
+  doneText: { color: island.fg, fontSize: 17, fontWeight: "600" },
+  dots: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 8 },
+  dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: island.fg },
+  transport: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
+  ctl: { width: 56, height: 56, alignItems: "center", justifyContent: "center", borderRadius: 28, backgroundColor: "rgba(0,0,0,0.35)" },
+  ctlBig: { width: 72, height: 72, alignItems: "center", justifyContent: "center", borderRadius: 36, backgroundColor: "rgba(0,0,0,0.35)" },
 });

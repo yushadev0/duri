@@ -50,6 +50,37 @@ describe.skipIf(!url)("against Duri", () => {
     await expect(first.client.call("no.such.method")).rejects.toThrow("unknownMethod");
     first.client.stop();
 
+    // Subscribe: the current value first, then live events; calls on the allowlist.
+    const events: { topic: string; data: { level: number } }[] = [];
+    const live = await new Promise<LinkClient>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("no events")), 10_000);
+      const client: LinkClient = new LinkClient({
+        socket: (u) => new WebSocket(u) as unknown as SocketLike,
+        deviceId,
+        phone,
+        pc,
+        name: "Test Phone",
+        platform: "test",
+        app: "Duri Mobile e2e",
+        onStatus: () => {},
+        onFrame: (f) => {
+          if (f.t !== "event") return;
+          events.push(f as (typeof events)[number]);
+          if (events.some((e) => e.data.level === 0.7)) {
+            clearTimeout(timer);
+            resolve(client);
+          }
+        },
+      });
+      client.subscribe(["volume", "not.a.topic"]);
+      client.start();
+    });
+    expect(events[0]).toEqual({ t: "event", topic: "volume", data: { available: true, level: 0.5, muted: false } });
+    expect(events.every((e) => e.topic === "volume")).toBe(true);
+    await expect(live.call("volume.set", { level: 0.3 })).resolves.toBeNull();
+    await expect(live.call("volume.set", { level: "loud" })).rejects.toThrow("badArgs");
+    live.stop();
+
     // Come back without a code.
     const again = await run({ deviceId, phone, pc }, (s) => s.state === "connected" || s.state === "failed");
     expect(again.status.state).toBe("connected");

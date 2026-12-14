@@ -88,6 +88,7 @@ export class LinkClient {
   private nextCall = 1;
   private calls = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
   private status: Status = { state: "stopped" };
+  private topics: string[] = [];
 
   constructor(options: ClientOptions) {
     this.o = options;
@@ -123,6 +124,12 @@ export class LinkClient {
     if (!this.channel || !this.socket) return false;
     this.socket.send(toBuffer(this.channel.seal(JSON.stringify(frame))));
     return true;
+  }
+
+  /** Topics to receive events for (replaces the list); sent again on every reconnect. */
+  subscribe(topics: string[]) {
+    this.topics = [...topics];
+    if (this.status.state === "connected") this.send({ t: "sub", topics: this.topics });
   }
 
   call<T = unknown>(method: string, args?: unknown): Promise<T> {
@@ -277,6 +284,7 @@ export class LinkClient {
           this.o.code = undefined;
           this.o.onPaired?.(pc);
         }
+        if (this.topics.length) this.send({ t: "sub", topics: this.topics });
         this.setStatus({ state: "connected", host, pcName: frame.name, app: frame.app });
         this.pinger = setInterval(() => {
           if (Date.now() - this.heard > SILENCE) {

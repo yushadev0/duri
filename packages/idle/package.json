@@ -1,0 +1,9 @@
+{
+  "name": "@duri/idle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Idle Mode's looks, the parts both Duri and Duri Mobile use: lyrics timelines, the Network look's layout, the Reactive look's envelope",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

@@ -5,7 +5,7 @@
  */
 import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ColorValue } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View, type ColorValue } from "react-native";
 import { type, useColors } from "@/theme";
 
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
@@ -58,6 +58,69 @@ export function Row({
     >
       {body}
     </Pressable>
+  );
+}
+
+/** A row with a switch; the whole row toggles it. */
+export function SwitchRow({ title, detail, value, onChange }: { title: string; detail?: string; value: boolean; onChange(v: boolean): void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityLabel={title} accessibilityHint={detail} accessibilityState={{ checked: value }}>
+      <View style={s.row}>
+        <View style={s.rowText}>
+          <Text style={[type.body, { color: c.label }]}>{title}</Text>
+          {detail ? <Text style={[type.footnote, { color: c.secondaryLabel }]}>{detail}</Text> : null}
+        </View>
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          trackColor={{ true: c.brand }}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+/** A row with a small segmented control, for two to four choices. */
+export function ChoiceRow<T extends string | number>({
+  title,
+  value,
+  options,
+  onChange,
+}: {
+  title: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange(v: T): void;
+}) {
+  const c = useColors();
+  return (
+    <View style={[s.row, s.choiceRow]}>
+      <Text style={[type.body, { color: c.label }]}>{title}</Text>
+      <View style={[s.segments, { backgroundColor: c.fill }]} accessibilityRole="radiogroup" accessibilityLabel={title}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={String(o.value)}
+              onPress={() => {
+                if (on) return;
+                Haptics.selectionAsync().catch(() => {});
+                onChange(o.value);
+              }}
+              accessibilityRole="radio"
+              accessibilityLabel={o.label}
+              accessibilityState={{ selected: on, checked: on }}
+              style={[s.segment, on && { backgroundColor: c.surface, ...s.segmentOn }]}
+            >
+              <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -137,6 +200,10 @@ const s = StyleSheet.create({
   footer: { ...type.footnote, marginHorizontal: 16, marginTop: 6 },
   row: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
   rowText: { flex: 1, gap: 2 },
+  choiceRow: { flexWrap: "wrap", justifyContent: "space-between" },
+  segments: { flexDirection: "row", borderRadius: 9, padding: 2 },
+  segment: { minHeight: 32, minWidth: 52, paddingHorizontal: 12, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  segmentOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   button: { minHeight: 50, borderRadius: 12, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", alignSelf: "stretch" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32, maxWidth: 520, alignSelf: "center" },
