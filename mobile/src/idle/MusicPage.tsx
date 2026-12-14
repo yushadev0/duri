@@ -1,20 +1,34 @@
 /**
- * Idle's Music page, the island's Idle Mode on the desk. Two looks for now:
- * Cover (the artwork, large, over a blurred copy of itself) and Lyrics (the
- * line being sung, big, with the lines around it). Auto shows the lyrics
- * when the song has synced ones, else the cover.
+ * Idle's Music page: the island's Idle Mode looks on the desk.
+ *   Network   lyrics as constellations, a circle breathing between lines
+ *   Reactive  just the circle, larger, the background swelling with the sound
+ *   Lyrics    the line being sung, the list gliding to it
+ *   Cover     the artwork, large
+ * Auto is Network, or Lyrics under Reduce Motion, as on the PC. Which look
+ * shows when a song has no lyrics follows MusicIdle.tsx on the PC too.
  */
-import { indexAt } from "@duri/idle";
 import { currentPosition, type MusicState } from "@duri/protocol";
 import { Music } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island } from "@/theme";
-import { useLyrics } from "./lyrics";
+import { Constellation } from "./Constellation";
+import { useLyrics, type LyricsStatus } from "./lyrics";
+import { LyricsLook } from "./LyricsLook";
 import type { MusicLook } from "./settings";
+
+export function useReduceMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    return () => sub.remove();
+  }, []);
+  return reduce;
+}
 
 function useTick(ms: number, on: boolean) {
   const [, set] = useState(0);
@@ -25,14 +39,23 @@ function useTick(ms: number, on: boolean) {
   }, [ms, on]);
 }
 
-export function MusicPage({ look }: { look: MusicLook }) {
+/** `active`: the page is on screen (animations and the sound meter run only then). */
+export function MusicPage({ look, active }: { look: MusicLook; active: boolean }) {
   const { t } = useTranslation();
+  const { want } = useLink();
   const state = useTopic("music.state");
   const artwork = useTopic("music.artwork");
-  const lyrics = useLyrics(state, look !== "cover");
-  const { width, height } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const variant = look === "auto" ? (reduceMotion ? "lyrics" : "network") : look;
+  const lyrics = useLyrics(state, variant === "network" || variant === "lyrics");
+  const timeline = lyrics.kind === "ready" ? lyrics.timeline : null;
+  const available = !!state?.available && !!state.title;
 
-  if (!state?.available || !state.title) {
+  // The PC's meter runs only while a look here follows the sound.
+  const listens = active && available && (variant === "network" || variant === "reactive");
+  useEffect(() => (listens ? want("audio.level") : undefined), [listens, want]);
+
+  if (!state || !available) {
     return (
       <View style={s.center}>
         <Music size={48} color={accents.music} />
@@ -43,31 +66,56 @@ export function MusicPage({ look }: { look: MusicLook }) {
   const mine = artwork?.trackKey === state.trackKey;
   const cover = mine ? artwork.dataUrl : null;
   const accent = mine ? artwork.accent : accents.music;
-  const showLyrics = look !== "cover" && lyrics.kind === "ready" && lyrics.timeline.synced;
 
+  let stage: React.ReactNode;
+  if (variant === "reactive" || (variant === "network" && !timeline)) {
+    // Just the sound: also Network's look while there are no lyrics to draw.
+    stage = (
+      <>
+        <Constellation timeline={null} accent={accent} reduceMotion={reduceMotion} active={active} size={variant === "reactive" ? 1.35 : 1} backdrop={variant === "reactive"} />
+        <Caption state={state} accent={accent} note={variant === "network" ? lyricsNote(lyrics, t) : undefined} />
+      </>
+    );
+  } else if (variant === "cover" || !timeline) {
+    stage = <CoverLook state={state} cover={cover} accent={accent} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />;
+  } else if (variant === "lyrics" || !timeline.synced) {
+    stage = <LyricsLook state={state} timeline={timeline} cover={cover} accent={accent} reduceMotion={reduceMotion} />;
+  } else {
+    stage = (
+      <>
+        <Constellation timeline={timeline} accent={accent} reduceMotion={reduceMotion} active={active} />
+        <Caption state={state} accent={accent} />
+      </>
+    );
+  }
+
+  const blurred = cover && (variant === "cover" || variant === "lyrics");
   return (
     <View style={s.fill}>
-      {cover && (
+      {blurred && (
         <>
           <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} blurRadius={60} resizeMode="cover" />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.62)" }]} />
         </>
       )}
-      {showLyrics && lyrics.kind === "ready" ? (
-        <LyricsLook state={state} lines={lyrics.timeline.lines} accent={accent} />
-      ) : (
-        <CoverLook state={state} cover={cover} accent={accent} wide={width > height} note={look === "lyrics" ? lyricsNote(lyrics.kind, t) : undefined} />
-      )}
+      {stage}
     </View>
   );
 }
 
-function lyricsNote(kind: string, t: (k: string) => string): string | undefined {
-  if (kind === "loading") return t("idle.lyricsLoading");
-  if (kind === "instrumental") return t("idle.instrumental");
-  if (kind === "none" || kind === "ready") return t("idle.noLyrics");
-  if (kind === "error") return t("idle.lyricsError");
-  return undefined;
+function lyricsNote(lyrics: LyricsStatus, t: (k: string) => string): string | undefined {
+  switch (lyrics.kind) {
+    case "loading":
+      return t("idle.lyricsLoading");
+    case "instrumental":
+      return t("idle.instrumental");
+    case "none":
+      return t("idle.noLyrics");
+    case "error":
+      return t("idle.lyricsError");
+    default:
+      return undefined;
+  }
 }
 
 function Progress({ state, accent }: { state: MusicState; accent: string }) {
@@ -82,8 +130,26 @@ function Progress({ state, accent }: { state: MusicState; accent: string }) {
   );
 }
 
-function CoverLook({ state, cover, accent, wide, note }: { state: MusicState; cover: string | null; accent: string; wide: boolean; note?: string }) {
+/** The song in a corner, under the Network and Reactive looks. */
+function Caption({ state, accent, note }: { state: MusicState; accent: string; note?: string }) {
+  return (
+    <View style={s.caption} pointerEvents="none" accessible accessibilityLabel={`${state.title}${state.artist ? `, ${state.artist}` : ""}`}>
+      <Text style={s.captionTitle} numberOfLines={1}>
+        {state.title}
+      </Text>
+      {!!state.artist && (
+        <Text style={[s.captionArtist, { color: accent }]} numberOfLines={1}>
+          {state.artist}
+        </Text>
+      )}
+      {note && <Text style={s.note}>{note}</Text>}
+    </View>
+  );
+}
+
+function CoverLook({ state, cover, accent, note }: { state: MusicState; cover: string | null; accent: string; note?: string }) {
   const { width, height } = useWindowDimensions();
+  const wide = width > height;
   const size = Math.round(wide ? Math.min(height * 0.62, width * 0.4) : Math.min(width * 0.78, height * 0.45));
   return (
     <View style={[s.center, wide && s.row]}>
@@ -112,38 +178,6 @@ function CoverLook({ state, cover, accent, wide, note }: { state: MusicState; co
   );
 }
 
-function LyricsLook({ state, lines, accent }: { state: MusicState; lines: { t: number; text: string }[]; accent: string }) {
-  const { clockOffset } = useLink();
-  const { width } = useWindowDimensions();
-  useTick(200, state.playing);
-  const at = indexAt(lines, currentPosition(state, Date.now(), clockOffset));
-  const line = (i: number) => (i >= 0 && i < lines.length ? lines[i].text : "");
-  const big = Math.round(Math.min(44, Math.max(28, width * 0.055)));
-  return (
-    <View style={s.lyrics}>
-      <Text style={[s.lyricDim, { fontSize: big * 0.6, opacity: 0.35 }]} numberOfLines={2}>
-        {line(at - 1)}
-      </Text>
-      <Text style={[s.lyricNow, { fontSize: big, lineHeight: big * 1.2 }]} numberOfLines={3} accessibilityLiveRegion="polite">
-        {line(at) || "♪"}
-      </Text>
-      <Text style={[s.lyricDim, { fontSize: big * 0.6, opacity: 0.55 }]} numberOfLines={2}>
-        {line(at + 1)}
-      </Text>
-      <Text style={[s.lyricDim, { fontSize: big * 0.6, opacity: 0.3 }]} numberOfLines={2}>
-        {line(at + 2)}
-      </Text>
-      <View style={s.lyricsFoot}>
-        <Text style={s.footText} numberOfLines={1}>
-          {state.title}
-          {state.artist ? <Text style={{ color: accent }}> · {state.artist}</Text> : null}
-        </Text>
-        <Progress state={state} accent={accent} />
-      </View>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, padding: 32 },
@@ -156,12 +190,10 @@ const s = StyleSheet.create({
   metaWide: { flex: 1, maxWidth: 480 },
   title: { color: island.fg, fontSize: 28, fontWeight: "700" },
   artist: { fontSize: 20, fontWeight: "500" },
-  note: { color: island.fg2, fontSize: 15, marginTop: 8 },
+  note: { color: island.fg2, fontSize: 15, marginTop: 6 },
   track: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden", marginTop: 16 },
   trackFill: { height: "100%" },
-  lyrics: { flex: 1, justifyContent: "center", gap: 18, paddingHorizontal: 48, paddingVertical: 32 },
-  lyricNow: { color: island.fg, fontWeight: "700" },
-  lyricDim: { color: island.fg, fontWeight: "600" },
-  lyricsFoot: { position: "absolute", left: 48, right: 48, bottom: 36, gap: 0 },
-  footText: { color: island.fg2, fontSize: 15, fontWeight: "500" },
+  caption: { position: "absolute", left: 32, right: 32, bottom: 40 },
+  captionTitle: { color: island.fg, fontSize: 17, fontWeight: "600" },
+  captionArtist: { fontSize: 15, fontWeight: "500" },
 });

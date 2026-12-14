@@ -13,6 +13,11 @@ export function setTopic(topic: Topic, data: unknown) {
   listeners.get(topic)?.forEach((l) => l());
 }
 
+/** The latest value without subscribing a component (for animation loops). */
+export function getTopic<T extends Topic>(topic: T): Topics[T] | undefined {
+  return values.get(topic) as Topics[T] | undefined;
+}
+
 export function clearTopics() {
   const topics = [...values.keys()];
   values.clear();

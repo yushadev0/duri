@@ -161,11 +161,24 @@ impl Remote {
     fn subscribe(&self, id: u64, topics: Vec<String>) {
         let mut s = self.inner.lock().unwrap();
         let Some(c) = s.conns.iter_mut().find(|c| c.id == id) else { return };
-        c.topics = topics.into_iter().filter(|t| bridge::TOPICS.iter().any(|(_, k)| k == t)).collect();
+        c.topics = topics.into_iter().filter(|t| bridge::is_topic(t)).collect();
         for topic in &c.topics {
             if let Some(data) = self.bridge.snapshot(topic) {
                 let _ = c.tx.send(Out::Frame(serde_json::json!({ "t": "event", "topic": topic, "data": data }).to_string()));
             }
+        }
+        drop(s);
+        self.refresh_interest();
+    }
+
+    /// Starts or stops what feeds the on-demand topics, to match the subscriptions.
+    fn refresh_interest(&self) {
+        let wanted: Vec<bool> = {
+            let s = self.inner.lock().unwrap();
+            bridge::ON_DEMAND.iter().map(|t| s.conns.iter().any(|c| c.topics.iter().any(|x| x == t))).collect()
+        };
+        for (topic, on) in bridge::ON_DEMAND.iter().zip(wanted) {
+            self.bridge.interest(topic, on);
         }
     }
 
@@ -198,6 +211,13 @@ impl Remote {
 
 fn hosts_of(url: &str) -> Vec<String> {
     url.split("&h=").nth(1).and_then(|r| r.split('&').next()).map(|h| h.split(',').map(String::from).collect()).unwrap_or_default()
+}
+
+/// The output meter's level, for phones subscribed to `audio.level` (see apps/meter.rs).
+pub fn audio_level(app: &AppHandle, level: f32) {
+    if let Some(state) = app.try_state::<Arc<Remote>>() {
+        state.publish("audio.level", &format!("{:.3}", level.clamp(0.0, 1.0)));
+    }
 }
 
 pub fn emit(app: &AppHandle) {
@@ -377,7 +397,15 @@ mod tests {
     fn real_phone_pairs_and_resumes() {
         /// The volume at 0.5, and one method that works.
         struct FakeBridge;
+        /// The meter as the fake sees it: (ever on, on now).
+        static METER: Mutex<(bool, bool)> = Mutex::new((false, false));
         impl bridge::Bridge for FakeBridge {
+            fn interest(&self, topic: &str, on: bool) {
+                if topic == "audio.level" {
+                    let mut m = METER.lock().unwrap();
+                    *m = (m.0 || on, on);
+                }
+            }
             fn snapshot(&self, topic: &str) -> Option<serde_json::Value> {
                 (topic == "volume").then(|| serde_json::json!({ "available": true, "level": 0.5, "muted": false }))
             }
@@ -405,6 +433,7 @@ mod tests {
         std::thread::spawn(move || {
             while ticker.inner.lock().unwrap().generation == 1 {
                 ticker.publish("volume", r#"{"available":true,"level":0.7,"muted":false}"#);
+                ticker.publish("audio.level", "0.420");
                 std::thread::sleep(Duration::from_millis(100));
             }
         });
@@ -427,6 +456,9 @@ mod tests {
         assert_eq!(devices.len(), 1);
         assert_eq!((devices[0].name.as_str(), devices[0].platform.as_str()), ("Test Phone", "test"));
         assert!(remote.inner.lock().unwrap().offer.is_none(), "the code is used up");
+        // The meter ran while the phone listened, and stopped when it left.
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(*METER.lock().unwrap(), (true, false));
         remote.inner.lock().unwrap().generation = 2;
     }
 }

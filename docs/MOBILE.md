@@ -125,6 +125,7 @@ Topics and methods live in `packages/protocol/src/topics.ts` (types) and
 | `music.state` | `music://state` | Positions are stamped by the PC's clock; `pc.info` returns `now` so the phone measures the difference |
 | `music.artwork` | `music://artwork` | Plus `accent` (#rrggbb), worked out on the PC with the island's rule (`remote/accent.rs`) |
 | `volume` | `volume://changed` | |
+| `audio.level` | the output meter (`apps/meter.rs`) | On demand: the meter runs only while a phone subscribes (or Idle Mode on the PC is open); ~30 values a second |
 
 Methods: `pc.info`, `music.lyrics {artist, title, album, durationMs}` (the island's LRCLIB lookup
 and cache; run off the connection's thread, since it may go to the internet), `music.control {command}`, `music.seek {positionMs}`, `music.select
@@ -268,7 +269,7 @@ looks are the only continuous motion.
 | Phase | Contents | Done when |
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone and iPad, Android pending) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
-| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, Cover and Lyrics looks built; Network and Reactive looks, night mode and a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
+| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, all four Idle Mode looks built: Network and Reactive drawn with Skia from the same layout code, Lyrics animated; night mode and a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** | Grid, pages, edit mode, media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |

@@ -6,7 +6,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
 export type ClockStyle = "digital" | "analog";
-export type MusicLook = "auto" | "cover" | "lyrics";
+export type MusicLook = "auto" | "network" | "reactive" | "lyrics" | "cover";
+
+export const MUSIC_LOOKS: MusicLook[] = ["auto", "network", "reactive", "lyrics", "cover"];
 
 export interface IdleSettings {
   clock: ClockStyle;
@@ -47,7 +49,7 @@ function sanitize(raw: unknown): IdleSettings {
     date: pick("date", bool),
     weather: pick("weather", bool),
     music: pick("music", bool),
-    musicLook: pick("musicLook", (x) => x === "auto" || x === "cover" || x === "lyrics"),
+    musicLook: pick("musicLook", (x) => (MUSIC_LOOKS as unknown[]).includes(x)),
     autoStart: pick("autoStart", (x) => (AUTO_START_CHOICES as readonly unknown[]).includes(x)),
   };
 }

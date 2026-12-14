@@ -44,11 +44,17 @@ export interface Topics {
   "music.state": MusicState;
   "music.artwork": Artwork;
   volume: VolumeState;
+  /** The PC's output peak, 0–1, about 30 a second; only while subscribed (the meter runs for it). */
+  "audio.level": number;
 }
 
 export type Topic = keyof Topics;
 
+/** Always subscribed. */
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume"];
+
+/** Subscribed only while something on screen needs them. */
+export const ON_DEMAND: Topic[] = ["audio.level"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };

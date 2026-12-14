@@ -52,6 +52,7 @@ describe.skipIf(!url)("against Duri", () => {
 
     // Subscribe: the current value first, then live events; calls on the allowlist.
     const events: { topic: string; data: { level: number } }[] = [];
+    let meter: unknown = null;
     const live = await new Promise<LinkClient>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("no events")), 10_000);
       const client: LinkClient = new LinkClient({
@@ -65,18 +66,20 @@ describe.skipIf(!url)("against Duri", () => {
         onStatus: () => {},
         onFrame: (f) => {
           if (f.t !== "event") return;
-          events.push(f as (typeof events)[number]);
-          if (events.some((e) => e.data.level === 0.7)) {
+          if (f.topic === "audio.level") meter = f.data;
+          else events.push(f as (typeof events)[number]);
+          if (events.some((e) => e.data.level === 0.7) && meter !== null) {
             clearTimeout(timer);
             resolve(client);
           }
         },
       });
-      client.subscribe(["volume", "not.a.topic"]);
+      client.subscribe(["volume", "audio.level", "not.a.topic"]);
       client.start();
     });
     expect(events[0]).toEqual({ t: "event", topic: "volume", data: { available: true, level: 0.5, muted: false } });
     expect(events.every((e) => e.topic === "volume")).toBe(true);
+    expect(meter).toBe(0.42);
     await expect(live.call("volume.set", { level: 0.3 })).resolves.toBeNull();
     await expect(live.call("volume.set", { level: "loud" })).rejects.toThrow("badArgs");
     live.stop();

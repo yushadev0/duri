@@ -18,7 +18,17 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("volume://changed", "volume"),
 ];
 
+/// Topics with no Duri event behind them: produced only while a phone listens.
+/// `audio.level` is the output meter, ~30 values a second.
+pub const ON_DEMAND: &[&str] = &["audio.level"];
+
+pub fn is_topic(topic: &str) -> bool {
+    TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
+}
+
 pub trait Bridge: Send + Sync {
+    /// Whether any phone is subscribed to an on-demand topic now.
+    fn interest(&self, _topic: &str, _on: bool) {}
     /// The current value of a topic, sent as soon as the phone subscribes.
     fn snapshot(&self, topic: &str) -> Option<Value>;
     /// `None` for a method that isn't on the list.
@@ -40,6 +50,12 @@ fn done(r: Result<(), String>) -> Result<Value, String> {
 }
 
 impl Bridge for AppBridge {
+    fn interest(&self, topic: &str, on: bool) {
+        if topic == "audio.level" {
+            crate::apps::meter::set_remote(&self.0, on);
+        }
+    }
+
     fn snapshot(&self, topic: &str) -> Option<Value> {
         let app = &self.0;
         match topic {

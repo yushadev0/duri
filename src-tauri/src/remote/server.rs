@@ -178,6 +178,7 @@ pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
     run(&mut ws, &mut channel, &rx, state, id);
 
     state.inner.lock().unwrap().conns.retain(|c| c.id != id);
+    state.refresh_interest();
     let _ = state.db.with_conn(|c| store::touch(c, &init.device, now_ms() as i64));
     (state.changed)();
 }

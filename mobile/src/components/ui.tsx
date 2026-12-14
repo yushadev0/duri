@@ -115,7 +115,9 @@ export function ChoiceRow<T extends string | number>({
               accessibilityState={{ selected: on, checked: on }}
               style={[s.segment, on && { backgroundColor: c.surface, ...s.segmentOn }]}
             >
-              <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]}>{o.label}</Text>
+              <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {o.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -201,8 +203,8 @@ const s = StyleSheet.create({
   row: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
   rowText: { flex: 1, gap: 2 },
   choiceRow: { flexWrap: "wrap", justifyContent: "space-between" },
-  segments: { flexDirection: "row", borderRadius: 9, padding: 2 },
-  segment: { minHeight: 32, minWidth: 52, paddingHorizontal: 12, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  segments: { flexDirection: "row", borderRadius: 9, padding: 2, flexShrink: 1, maxWidth: "100%" },
+  segment: { minHeight: 32, minWidth: 44, flexShrink: 1, paddingHorizontal: 10, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   segmentOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   button: { minHeight: 50, borderRadius: 12, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", alignSelf: "stretch" },

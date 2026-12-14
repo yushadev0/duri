@@ -2,7 +2,7 @@
  * The app's one connection to the paired PC, for every screen: its status,
  * pairing, forgetting. Wraps LinkClient from packages/protocol.
  */
-import { LinkClient, TOPICS, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
+import { LinkClient, ON_DEMAND, TOPICS, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -26,6 +26,8 @@ interface Link {
   call<M extends Method>(method: M, ...args: Methods[M]["args"] extends undefined ? [] : [Methods[M]["args"]]): Promise<Methods[M]["result"]>;
   /** PC clock minus this device's clock, in ms (0 until measured). */
   clockOffset: number;
+  /** Subscribes to an on-demand topic until the returned function is called. */
+  want(topic: Topic): () => void;
 }
 
 const LinkContext = createContext<Link | null>(null);
@@ -40,6 +42,9 @@ export function LinkProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>({ state: "stopped" });
   const [clockOffset, setClockOffset] = useState(0);
   const identity = useRef<Identity | null>(null);
+  /** On-demand topics and how many screens want each. */
+  const wanted = useRef(new Map<Topic, number>());
+  const topics = useCallback(() => [...TOPICS, ...[...wanted.current].filter(([, n]) => n > 0).map(([t]) => t)], []);
   const client = useRef<LinkClient | null>(null);
 
   const start = useCallback((target: Pc, code?: Uint8Array, onStatus?: (s: Status) => void) => {
@@ -68,7 +73,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
         }
       },
       onFrame: (f) => {
-        if (client.current === c && f.t === "event" && (TOPICS as string[]).includes(f.topic)) setTopic(f.topic as Topic, f.data);
+        if (client.current === c && f.t === "event" && ([...TOPICS, ...ON_DEMAND] as string[]).includes(f.topic)) setTopic(f.topic as Topic, f.data);
       },
       onPaired: (paired) => {
         savePc(paired);
@@ -76,9 +81,9 @@ export function LinkProvider({ children }: { children: ReactNode }) {
       },
     });
     client.current = c;
-    c.subscribe(TOPICS);
+    c.subscribe(topics());
     c.start();
-  }, []);
+  }, [topics]);
 
   useEffect(() => {
     let live = true;
@@ -149,9 +154,26 @@ export function LinkProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const want = useCallback(
+    (topic: Topic) => {
+      const m = wanted.current;
+      m.set(topic, (m.get(topic) ?? 0) + 1);
+      client.current?.subscribe(topics());
+      let done = false;
+      return () => {
+        if (done) return;
+        done = true;
+        m.set(topic, Math.max(0, (m.get(topic) ?? 1) - 1));
+        client.current?.subscribe(topics());
+        if (!m.get(topic)) setTopic(topic, undefined);
+      };
+    },
+    [topics],
+  );
+
   const value = useMemo(
-    () => ({ ready, pc, status, deviceName, pair, forget, retryNow, call, clockOffset }),
-    [ready, pc, status, pair, forget, retryNow, call, clockOffset],
+    () => ({ ready, pc, status, deviceName, pair, forget, retryNow, call, clockOffset, want }),
+    [ready, pc, status, pair, forget, retryNow, call, clockOffset, want],
   );
   return <LinkContext.Provider value={value}>{children}</LinkContext.Provider>;
 }

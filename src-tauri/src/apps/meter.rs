@@ -1,9 +1,11 @@
 //! Output level for Music › Idle Mode's sound-reactive circle: the peak of
 //! whatever the default speakers are playing (`IAudioMeterInformation`, the
 //! same meter the Windows volume mixer shows). No audio is captured; only one
-//! number is read, ~30 times a second, and only while Idle Mode asks for it.
+//! number is read, ~30 times a second, and only while someone asks for it:
+//! Idle Mode on the PC, or a paired phone showing a look that uses it.
 //!
-//! `audio://level` (0.0 – 1.0) goes to the idle window only.
+//! `audio://level` (0.0 – 1.0) goes to the idle window only; phones get it
+//! through `remote::audio_level`, sealed, as the `audio.level` topic.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -14,8 +16,21 @@ const TICK: Duration = Duration::from_millis(33);
 const REOPEN: Duration = Duration::from_secs(3);
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+/// Who wants the level: Idle Mode on this PC, and phones.
+static FOR_IDLE: AtomicBool = AtomicBool::new(false);
+static FOR_REMOTE: AtomicBool = AtomicBool::new(false);
 
-pub fn start(app: &AppHandle) {
+fn wanted() -> bool {
+    FOR_IDLE.load(Ordering::SeqCst) || FOR_REMOTE.load(Ordering::SeqCst)
+}
+
+/// A paired phone started (or stopped) showing a look that follows the sound.
+pub fn set_remote(app: &AppHandle, on: bool) {
+    FOR_REMOTE.store(on, Ordering::SeqCst);
+    if on { start(app) } else { stop() }
+}
+
+fn start(app: &AppHandle) {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -26,8 +41,17 @@ pub fn start(app: &AppHandle) {
     }
 }
 
-pub fn stop() {
-    RUNNING.store(false, Ordering::SeqCst);
+/// Idle Mode's window closed.
+pub fn stop_for_idle() {
+    FOR_IDLE.store(false, Ordering::SeqCst);
+    stop();
+}
+
+/// Stops the meter once nobody wants it any more.
+fn stop() {
+    if !wanted() {
+        RUNNING.store(false, Ordering::SeqCst);
+    }
 }
 
 #[cfg(windows)]
@@ -49,7 +73,7 @@ fn worker(app: AppHandle) {
     let mut meter = None;
     let mut opened = Instant::now() - REOPEN;
     let mut last = -1.0f32;
-    while RUNNING.load(Ordering::SeqCst) {
+    while RUNNING.load(Ordering::SeqCst) && wanted() {
         if opened.elapsed() >= REOPEN {
             meter = open().ok();
             opened = Instant::now();
@@ -57,13 +81,23 @@ fn worker(app: AppHandle) {
         let level = meter.as_ref().and_then(|m| unsafe { m.GetPeakValue().ok() }).unwrap_or(0.0);
         // Silence repeats; only send it once.
         if level > 0.0 || last != 0.0 {
-            let _ = app.emit_to(crate::idle_window::LABEL, "audio://level", level);
+            if FOR_IDLE.load(Ordering::SeqCst) {
+                let _ = app.emit_to(crate::idle_window::LABEL, "audio://level", level);
+            }
+            if FOR_REMOTE.load(Ordering::SeqCst) {
+                crate::remote::audio_level(&app, level);
+            }
         }
         last = level;
         std::thread::sleep(TICK);
     }
     drop(meter);
     unsafe { CoUninitialize() };
+    RUNNING.store(false, Ordering::SeqCst);
+    // Someone asked again while this thread was winding down.
+    if wanted() {
+        start(&app);
+    }
 }
 
 #[cfg(not(windows))]
@@ -73,5 +107,6 @@ fn worker(_app: AppHandle) {
 
 #[tauri::command]
 pub fn audio_meter(app: AppHandle, on: bool) {
+    FOR_IDLE.store(on, Ordering::SeqCst);
     if on { start(&app) } else { stop() }
 }

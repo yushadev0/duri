@@ -104,7 +104,8 @@
     "lyricsLoading": "Looking for lyrics…",
     "instrumental": "Instrumental",
     "noLyrics": "No synced lyrics for this song",
-    "lyricsError": "Couldn't get the lyrics"
+    "lyricsError": "Couldn't get the lyrics",
+    "unsynced": "These lyrics aren't timed to the song."
   },
   "gate": {
     "offlineTitle": "Can't Reach {{name}}",
@@ -132,6 +133,8 @@
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
     "locationTitle": "Location Is Off",
-    "locationText": "To show the weather where you are, allow Duri to use your location in Settings."
+    "locationText": "To show the weather where you are, allow Duri to use your location in Settings.",
+    "network": "Network",
+    "reactive": "Reactive"
   }
 }

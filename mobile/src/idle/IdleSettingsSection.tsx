@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
 import { ChoiceRow, Section, Separator, SwitchRow } from "@/components/ui";
-import { AUTO_START_CHOICES, updateIdleSettings, useIdleSettings } from "./settings";
+import { AUTO_START_CHOICES, MUSIC_LOOKS, updateIdleSettings, useIdleSettings } from "./settings";
 import { askForLocation } from "./weather";
 
 export function IdleSettingsSection() {
@@ -44,11 +44,7 @@ export function IdleSettingsSection() {
           <ChoiceRow
             title={t("idleSettings.musicLook")}
             value={v.musicLook}
-            options={[
-              { value: "auto", label: t("idleSettings.auto") },
-              { value: "cover", label: t("idleSettings.cover") },
-              { value: "lyrics", label: t("idleSettings.lyrics") },
-            ]}
+            options={MUSIC_LOOKS.map((look) => ({ value: look, label: t(`idleSettings.${look}`) }))}
             onChange={(musicLook) => updateIdleSettings({ musicLook })}
           />
         </>

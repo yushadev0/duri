@@ -104,7 +104,8 @@
     "lyricsLoading": "Şarkı sözleri aranıyor…",
     "instrumental": "Enstrümantal",
     "noLyrics": "Bu şarkı için senkronize söz yok",
-    "lyricsError": "Şarkı sözleri alınamadı"
+    "lyricsError": "Şarkı sözleri alınamadı",
+    "unsynced": "Bu sözler şarkıyla zamanlanmamış."
   },
   "gate": {
     "offlineTitle": "{{name}} bilgisayarına ulaşılamıyor",
@@ -132,6 +133,8 @@
     "minutes_one": "{{count}} dk",
     "minutes_other": "{{count}} dk",
     "locationTitle": "Konum Kapalı",
-    "locationText": "Bulunduğun yerin hava durumunu göstermek için Ayarlar'dan Duri'nin konumunu kullanmasına izin ver."
+    "locationText": "Bulunduğun yerin hava durumunu göstermek için Ayarlar'dan Duri'nin konumunu kullanmasına izin ver.",
+    "network": "Ağ",
+    "reactive": "Reaktif"
   }
 }

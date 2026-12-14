@@ -43,7 +43,7 @@ pub fn open(app: &AppHandle) {
             w.on_window_event(|e| {
                 if matches!(e, WindowEvent::Destroyed) {
                     HWND.store(0, Ordering::SeqCst);
-                    crate::apps::meter::stop();
+                    crate::apps::meter::stop_for_idle();
                 }
             });
             island_window::bring_to_front(&w);

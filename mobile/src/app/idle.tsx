@@ -8,13 +8,13 @@
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
+import { AudioLines, Disc3, MicVocal, Pause, Play, SkipBack, SkipForward, Waypoints } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MusicPage } from "@/idle/MusicPage";
-import { useIdleSettings } from "@/idle/settings";
+import { MusicPage, useReduceMotion } from "@/idle/MusicPage";
+import { updateIdleSettings, useIdleSettings, type MusicLook } from "@/idle/settings";
 import { useWeather } from "@/idle/weather";
 import { AnalogClock, DateLine, DigitalClock, NowPlayingWidget, WeatherWidget, useNow } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
@@ -70,7 +70,7 @@ export default function Idle() {
         {pages.map((p) => (
           <Pressable key={p} style={{ width }} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
             <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} />}
+              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} />}
             </View>
           </Pressable>
         ))}
@@ -87,6 +87,7 @@ export default function Idle() {
           <Text style={s.doneText}>{t("idle.done")}</Text>
         </Pressable>
         {pages[page] === "music" && <Transport bottom={insets.bottom + 44} />}
+        {pages[page] === "music" && <LookPicker top={insets.top + 12} right={insets.right + 16} onUse={showChrome} />}
         {pages.length > 1 && (
           <View style={[s.dots, { bottom: insets.bottom + 16 }]} accessibilityElementsHidden importantForAccessibility="no">
             {pages.map((p, i) => (
@@ -136,6 +137,45 @@ function DeskPage() {
   );
 }
 
+const LOOKS: { id: Exclude<MusicLook, "auto">; Icon: typeof Waypoints }[] = [
+  { id: "network", Icon: Waypoints },
+  { id: "reactive", Icon: AudioLines },
+  { id: "lyrics", Icon: MicVocal },
+  { id: "cover", Icon: Disc3 },
+];
+
+/** The Music page's look, picked right there as on the PC; also in Settings › Idle. */
+function LookPicker({ top, right, onUse }: { top: number; right: number; onUse(): void }) {
+  const { t } = useTranslation();
+  const { musicLook } = useIdleSettings();
+  const reduceMotion = useReduceMotion();
+  const shown = musicLook === "auto" ? (reduceMotion ? "lyrics" : "network") : musicLook;
+  return (
+    <View style={[s.looks, { top, right }]} accessibilityRole="radiogroup" accessibilityLabel={t("idleSettings.musicLook")}>
+      {LOOKS.map(({ id, Icon }) => {
+        const on = shown === id;
+        return (
+          <Pressable
+            key={id}
+            onPress={() => {
+              onUse();
+              if (on) return;
+              Haptics.selectionAsync().catch(() => {});
+              updateIdleSettings({ musicLook: id });
+            }}
+            accessibilityRole="radio"
+            accessibilityLabel={t(`idleSettings.${id}`)}
+            accessibilityState={{ selected: on, checked: on }}
+            style={({ pressed }) => [s.look, on && s.lookOn, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Icon size={20} color={on ? island.bg : island.fg} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Transport({ bottom }: { bottom: number }) {
   const { t } = useTranslation();
   const { call, status } = useLink();
@@ -181,6 +221,9 @@ const s = StyleSheet.create({
   dots: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: island.fg },
   transport: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
+  looks: { position: "absolute", flexDirection: "row", gap: 4, padding: 4, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.14)" },
+  look: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  lookOn: { backgroundColor: island.fg },
   ctl: { width: 56, height: 56, alignItems: "center", justifyContent: "center", borderRadius: 28, backgroundColor: "rgba(0,0,0,0.35)" },
   ctlBig: { width: 72, height: 72, alignItems: "center", justifyContent: "center", borderRadius: 36, backgroundColor: "rgba(0,0,0,0.35)" },
 });

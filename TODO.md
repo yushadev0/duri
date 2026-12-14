@@ -21,6 +21,9 @@
   - [ ] First-run prompt when ffmpeg is missing too (downloads both, the Converter shows ffmpeg as ready)
 
 
+- [ ] Duri Mobile: some popular songs, whose lyrics Duri on the PC finds, show "No synced lyrics" on the phone now and then. Compare the phone's `music.lyrics` request (`mobile/src/idle/lyrics.ts`: title, artist, album, whole-second length, sent 350 ms after the track key settles) with the island's (`src/apps/music/lyrics.ts`); suspects: a request made while Windows still reports the previous song's length, and the phone keeping a miss for the session where the island asks again
+- [ ] Duri Mobile, phase 1 leftovers: night (red) mode on Idle, a free widget grid (drag, resize, pages); Android not tried yet
+
 ## Suggestions (from Claude, to discuss)
 
 - [ ] **Multi-monitor:** choose a monitor or follow the one with the cursor
