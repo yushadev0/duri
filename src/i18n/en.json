@@ -370,7 +370,7 @@
     "ready_other": "{{count}} Files Ready",
     "pickFormat": "Click to pick a format",
     "dropHint": "Drag Files onto the Island",
-    "emptyText": "Videos, songs and pictures become the format you pick. The new file goes next to the original; nothing is overwritten.",
+    "emptyText": "Videos, songs, pictures and PDFs become the format you pick. The new file goes next to the original; nothing is overwritten.",
     "dropMore": "Drop more files on the island to convert them too.",
     "toolsReady": "ffmpeg 9.0 is installed ·",
     "toolsMissing": "Duri downloads ffmpeg ({{size}}) the first time.",
@@ -384,8 +384,11 @@
     "notNow": "Not Now",
     "retry": "Try Again",
     "looking": "Looking at the files…",
-    "unsupported": "Not a video, song or picture",
-    "unsupportedHint": "None of these can be converted. Try videos, songs or pictures.",
+    "unsupported": "Not a video, song, picture or PDF",
+    "protected": "This PDF needs a password",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "unsupportedHint": "None of these can be converted. Try videos, songs, pictures or PDFs.",
     "noCommon": "These files have no format in common. Drop files of one kind together.",
     "skipped_one": "{{count}} can't be converted",
     "skipped_other": "{{count}} can't be converted",
@@ -397,7 +400,9 @@
       "image_one": "{{count}} picture",
       "image_other": "{{count}} pictures",
       "animation_one": "{{count}} GIF",
-      "animation_other": "{{count}} GIFs"
+      "animation_other": "{{count}} GIFs",
+      "document_one": "{{count}} PDF",
+      "document_other": "{{count}} PDFs"
     },
     "clearFiles": "Clear Files",
     "format": "Format",
@@ -405,7 +410,8 @@
       "video": "Video",
       "audio": "Audio",
       "image": "Picture",
-      "animation": "GIF"
+      "animation": "GIF",
+      "document": "Document"
     },
     "quality": "Quality",
     "qualities": {
@@ -414,6 +420,8 @@
       "small": "Small"
     },
     "lossless": "Lossless: no quality to pick",
+    "onePdf_one": "Lossless · one page",
+    "onePdf_other": "Lossless · {{count}} pages in one PDF",
     "advanced": "Advanced",
     "convert": "Convert",
     "previous": "Previous {{name}}",

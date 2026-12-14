@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { createStore, useStore } from "../../lib/store";
 
-export type Kind = "video" | "audio" | "image" | "animation";
+export type Kind = "video" | "audio" | "image" | "animation" | "document";
 export type Quality = "high" | "balanced" | "small";
 
 export type Tools =
@@ -48,6 +48,8 @@ export interface Media {
   width: number | null;
   height: number | null;
   hasAudio: boolean;
+  /** PDF: how many pages. */
+  pages: number | null;
 }
 
 export interface Probed {
@@ -56,6 +58,7 @@ export interface Probed {
   bytes: number;
   media: Media;
   targets: Target[];
+  /** "folder", "unsupported", "protected" (a PDF with a password), "needsTools" (ffmpeg isn't here to look at it). */
   error: string | null;
 }
 
@@ -73,7 +76,7 @@ export interface Advanced {
 
 export interface Staged {
   paths: string[];
-  /** Null while ffprobe looks at the files (or ffmpeg isn't there yet). */
+  /** Null while the files are looked at. */
   files: Probed[] | null;
   target: string | null;
   quality: Quality;
@@ -123,6 +126,11 @@ export function usable(files: Probed[]): Probed[] {
   return files.filter((f) => !f.error && f.media.kind);
 }
 
+/** Some files can't be looked at until ffmpeg is downloaded (PDFs can). */
+export function needsTools(files: Probed[] | null): boolean {
+  return !!files?.some((f) => f.error === "needsTools");
+}
+
 /** Formats every usable file can become, in the first file's order. */
 export function commonTargets(files: Probed[]): Target[] {
   const ok = usable(files);
@@ -154,7 +162,7 @@ async function probe(paths: string[]) {
       return { ...s, files, target: defaultTarget(files, targets) };
     });
   } catch {
-    // ffmpeg went missing: the island asks to download it again.
+    // The files stay unlooked-at ("Looking at the files…"); dropping again retries.
   }
 }
 
@@ -173,9 +181,9 @@ export function startConvert() {
       fresh.set((f) => [...f, ...finished]);
       setTimeout(() => fresh.set((f) => f.filter((id) => !finished.includes(id))), FRESH_MS);
     }
-    // ffmpeg just arrived: look at the files that were waiting for it.
+    // ffmpeg just arrived: look again at the files that were waiting for it.
     const s = staged.get();
-    if (!wasReady && next.tools.state === "ready" && s && !s.files) probe(s.paths);
+    if (!wasReady && next.tools.state === "ready" && s && needsTools(s.files)) probe(s.paths);
   };
   invoke<Snapshot>("convert_get").then(apply).catch(() => {});
   listen<Snapshot>("convert://changed", (e) => apply(e.payload));
@@ -194,7 +202,8 @@ export const convertActions = {
       advanced: prev?.advanced ?? {},
       showAdvanced: false,
     });
-    if (snapshot.get().tools.state === "ready") probe(paths);
+    // Even without ffmpeg: PDFs don't need it, and the rest come back as "needsTools".
+    probe(paths);
   },
   unstage: () => staged.set(null),
   setTarget(target: string) {
@@ -219,7 +228,12 @@ export const convertActions = {
   async start() {
     const s = staged.get();
     if (!s?.files || !s.target) return;
-    const items = usable(s.files).map((f) => ({ path: f.path, target: s.target! }));
+    const ok = usable(s.files);
+    // Pictures → PDF: one PDF, a page per picture, in the order they came.
+    const items =
+      s.target === "pdf" && ok.length
+        ? [{ path: ok[0].path, target: s.target, more: ok.slice(1).map((f) => f.path) }]
+        : ok.map((f) => ({ path: f.path, target: s.target! }));
     if (!items.length) return;
     const kind = usable(s.files)[0].media.kind;
     if (kind) {

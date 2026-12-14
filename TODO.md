@@ -7,6 +7,11 @@
   - [ ] Not Now on the FFmpeg prompt lets the files go and converts nothing
   - [ ] Typing a trim (Start / End) in Advanced: focus, invalid times, the result's length
   - [ ] The prompt after a failed FFmpeg download (offline, damaged file) and Try Again
+- [ ] Converter PDFs, not yet tried live in the island (both directions verified by `real_pdf_round_trip`):
+  - [ ] Dropping a PDF without FFmpeg installed: no download prompt, PNG/JPG chips, page count in the summary
+  - [ ] A many-page PDF: the folder, Open / Show in Folder on it, Cancel halfway removes the folder
+  - [ ] Several phone photos → one PDF (turned the right way), a password-protected PDF
+- [ ] Later: Word, PowerPoint and Excel files → PDF through an installed Office or LibreOffice, else LibreOffice downloaded on first use (measure a trimmed package first)
 
 
 - [ ] Video, not yet tried live in the island (yt-dlp itself verified by `real_ytdlp_reads_and_downloads`):

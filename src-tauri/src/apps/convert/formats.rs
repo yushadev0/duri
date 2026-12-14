@@ -12,6 +12,9 @@ pub enum Kind {
     Image,
     /// An animated GIF or APNG: frames like a video, no sound.
     Animation,
+    /// A PDF. Read by Windows (`pdf_read`) and written by `pdf_write`,
+    /// never by ffmpeg.
+    Document,
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -74,6 +77,8 @@ pub struct Media {
     pub has_audio: bool,
     /// The picture has transparency (matters for JPG, which has none).
     pub alpha: bool,
+    /// PDF: how many pages.
+    pub pages: Option<u32>,
 }
 
 /// A format someone can pick.
@@ -107,7 +112,7 @@ const AUDIO_OUT: [Target; 7] = [
     t("opus", Kind::Audio, false),
     t("aiff", Kind::Audio, true),
 ];
-const IMAGE_OUT: [Target; 8] = [
+const IMAGE_OUT: [Target; 9] = [
     t("png", Kind::Image, true),
     t("jpg", Kind::Image, false),
     t("webp", Kind::Image, false),
@@ -116,7 +121,10 @@ const IMAGE_OUT: [Target; 8] = [
     t("bmp", Kind::Image, true),
     t("tiff", Kind::Image, true),
     t("ico", Kind::Image, true),
+    // Every picture dropped together becomes one page of the same PDF.
+    t("pdf", Kind::Document, true),
 ];
+const DOCUMENT_OUT: [Target; 2] = [t("png", Kind::Image, true), t("jpg", Kind::Image, false)];
 const ANIMATION_OUT: [Target; 4] = [
     t("mp4", Kind::Video, false),
     t("webm", Kind::Video, false),
@@ -134,6 +142,7 @@ pub fn targets_for(media: &Media) -> Vec<Target> {
         Some(Kind::Audio) => AUDIO_OUT.to_vec(),
         Some(Kind::Image) => IMAGE_OUT.to_vec(),
         Some(Kind::Animation) => ANIMATION_OUT.to_vec(),
+        Some(Kind::Document) => DOCUMENT_OUT.to_vec(),
         None => Vec::new(),
     }
 }
@@ -212,6 +221,8 @@ pub fn build_args(job: &Job) -> Vec<String> {
         Kind::Video => video_args(&mut a, job),
         Kind::Animation => gif_args(&mut a, quality, adv, true),
         Kind::Image => image_args(&mut a, media, target.id, quality, adv),
+        // Written by `pdf_write`; ffmpeg only decodes the pictures (`raw_rgb_args`).
+        Kind::Document => {}
     }
     a.push(s(output));
     a
@@ -400,6 +411,24 @@ fn gif_args(a: &mut Vec<String>, q: Quality, adv: &Advanced, animated: bool) {
     }
 }
 
+/// A filter graph that puts a transparent picture on white. The white is
+/// made opaque (rgb24) first: drawbox keeps the alpha it paints over, and a
+/// half-clear background would darken half-clear pixels.
+fn on_white(base: &str) -> String {
+    format!("{base}format=rgba,split[fg][size];[size]drawbox=c=white:t=fill,format=rgb24[bg];[bg][fg]overlay=format=auto,format=rgb24")
+}
+
+/// ffmpeg decodes a picture to raw RGB on stdout, for a PDF page
+/// (transparency on white: PDF pages here have no alpha).
+pub fn raw_rgb_args(input: &str, alpha: bool) -> Vec<String> {
+    let mut a: Vec<String> = ["-hide_banner", "-nostdin", "-loglevel", "error", "-i", input].map(s).to_vec();
+    if alpha {
+        a.extend([s("-filter_complex"), on_white("[0:v]")]);
+    }
+    a.extend(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"].map(s));
+    a
+}
+
 fn image_args(a: &mut Vec<String>, media: &Media, id: &str, q: Quality, adv: &Advanced) {
     if id == "gif" {
         gif_args(a, q, adv, false);
@@ -417,10 +446,7 @@ fn image_args(a: &mut Vec<String>, media: &Media, id: &str, q: Quality, adv: &Ad
     let flatten = media.alpha && matches!(id, "jpg" | "avif");
     if flatten {
         let base = if chain.is_empty() { s("[0:v]") } else { format!("[0:v]{},", chain.join(",")) };
-        let graph = format!(
-            "{base}format=rgba,split[fg][size];[size]drawbox=c=white:t=fill[bg];[bg][fg]overlay=format=auto,format=rgb24"
-        );
-        a.extend([s("-filter_complex"), graph]);
+        a.extend([s("-filter_complex"), on_white(&base)]);
     } else if !chain.is_empty() {
         a.extend([s("-vf"), chain.join(",")]);
     }
@@ -456,7 +482,12 @@ mod tests {
             audio_codec: Some("aac".into()),
             has_audio: true,
             alpha: false,
+            pages: None,
         }
+    }
+
+    fn ids(m: &Media) -> String {
+        targets_for(m).iter().map(|t| t.id).collect::<Vec<_>>().join(",")
     }
 
     fn args(media: &Media, target: &str, quality: Quality, adv: &Advanced) -> String {
@@ -466,11 +497,10 @@ mod tests {
 
     #[test]
     fn targets_follow_the_kind() {
-        let ids = |m: &Media| targets_for(m).iter().map(|t| t.id).collect::<Vec<_>>().join(",");
         assert_eq!(ids(&video()), "mp4,mkv,webm,mov,gif,mp3,m4a,wav,flac,ogg,opus,aiff");
         let silent = Media { has_audio: false, audio_codec: None, ..video() };
         assert_eq!(ids(&silent), "mp4,mkv,webm,mov,gif");
-        assert_eq!(ids(&Media { kind: Some(Kind::Image), ..Default::default() }), "png,jpg,webp,avif,gif,bmp,tiff,ico");
+        assert_eq!(ids(&Media { kind: Some(Kind::Image), ..Default::default() }), "png,jpg,webp,avif,gif,bmp,tiff,ico,pdf");
         assert!(targets_for(&Media::default()).is_empty());
     }
 
@@ -557,6 +587,17 @@ mod tests {
         assert!(a.contains("drawbox=c=white:t=fill") && a.contains("-c:v mjpeg -q:v 4"), "{a}");
         let opaque = Media { alpha: false, ..m };
         assert!(!args(&opaque, "jpg", Quality::Balanced, &Advanced::default()).contains("drawbox"));
+    }
+
+    #[test]
+    fn pdfs_become_pictures_and_pictures_a_pdf() {
+        let pdf = Media { kind: Some(Kind::Document), pages: Some(3), ..Default::default() };
+        assert_eq!(ids(&pdf), "png,jpg");
+        let picture = Media { kind: Some(Kind::Image), ..Default::default() };
+        assert_eq!(find_target(&picture, "pdf").map(|t| t.output), Some(Kind::Document));
+        let a = raw_rgb_args("in.png", false).join(" ");
+        assert!(a.ends_with("-i in.png -frames:v 1 -f rawvideo -pix_fmt rgb24 pipe:1"), "{a}");
+        assert!(raw_rgb_args("in.png", true).join(" ").contains("drawbox=c=white:t=fill"));
     }
 
     #[test]

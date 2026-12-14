@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { commonTargets, formatBytes, formatClock, parseClock, secondsLeft, type Job, type Probed } from "./store";
+import { commonTargets, formatBytes, formatClock, needsTools, parseClock, secondsLeft, type Job, type Probed } from "./store";
 
 const file = (kind: Probed["media"]["kind"], targets: string[], error: string | null = null): Probed => ({
   path: "p",
   name: "n",
   bytes: 1,
-  media: { kind, duration: null, width: null, height: null, hasAudio: false },
+  media: { kind, duration: null, width: null, height: null, hasAudio: false, pages: null },
   targets: targets.map((id) => ({ id, output: "video", lossless: false })),
   error,
 });
@@ -18,6 +18,15 @@ describe("converter store", () => {
     // Files ffprobe didn't understand don't narrow the choice.
     expect(commonTargets([video, file(null, [], "unsupported")]).map((t) => t.id)).toEqual(["mp4", "webm", "mp3", "wav"]);
     expect(commonTargets([])).toEqual([]);
+  });
+
+  it("asks for ffmpeg only when a file needs it", () => {
+    const pdf = file("document", ["png", "jpg"]);
+    expect(needsTools([pdf])).toBe(false);
+    expect(needsTools([pdf, file(null, [], "needsTools")])).toBe(true);
+    expect(needsTools(null)).toBe(false);
+    // A PDF and a picture can both become PNG or JPG.
+    expect(commonTargets([pdf, file("image", ["png", "jpg", "webp", "pdf"])]).map((t) => t.id)).toEqual(["png", "jpg"]);
   });
 
   it("reads and writes clock times", () => {

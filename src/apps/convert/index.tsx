@@ -7,6 +7,7 @@ import {
   CircleAlert,
   Clapperboard,
   Download,
+  FileText,
   Film,
   FolderOpen,
   Image,
@@ -25,6 +26,7 @@ import {
   convertActions,
   formatBytes,
   formatClock,
+  needsTools,
   parseClock,
   secondsLeft,
   startConvert,
@@ -55,6 +57,8 @@ function KindIcon({ kind, size = 16 }: { kind: Kind | null | undefined; size?: n
       return <Image size={size} />;
     case "animation":
       return <Clapperboard size={size} />;
+    case "document":
+      return <FileText size={size} />;
     default:
       return <ArrowRightLeft size={size} />;
   }
@@ -294,7 +298,7 @@ function Setup({ tools, bytes }: { tools: Tools; bytes: number }) {
 }
 
 const QUALITIES: Quality[] = ["high", "balanced", "small"];
-const GROUPS: Kind[] = ["video", "audio", "image", "animation"];
+const GROUPS: Kind[] = ["video", "audio", "image", "animation", "document"];
 
 function Summary({ staged }: { staged: Staged }) {
   const { t } = useTranslation();
@@ -304,10 +308,11 @@ function Summary({ staged }: { staged: Staged }) {
   const one = files.length === 1 ? files[0] : null;
   let detail: string;
   if (!staged.files) detail = t("convert.looking");
-  else if (one && !ok.length) detail = t("convert.unsupported");
+  else if (one && !ok.length) detail = one.error === "protected" ? t("convert.protected") : t("convert.unsupported");
   else if (one) {
     const m = one.media;
     detail = [
+      m.pages ? t("convert.pages", { count: m.pages }) : null,
       m.width && m.height ? `${m.width}×${m.height}` : null,
       m.duration ? formatClock(m.duration) : null,
       formatBytes(one.bytes),
@@ -443,7 +448,9 @@ function AdvancedPanel({ staged, target }: { staged: Staged; target: Target }) {
   const original = t("convert.original");
   const auto = t("convert.auto");
   const ok = usable(staged.files ?? []);
-  const timed = ok.some((f) => f.media.kind !== "image");
+  const timed = ok.some((f) => f.media.kind === "video" || f.media.kind === "audio" || f.media.kind === "animation");
+  // A PDF has no pixel size of its own: unset means Duri's default.
+  const fromPdf = ok.some((f) => f.media.kind === "document");
   const hasAudio = ok.some((f) => f.media.hasAudio);
   const fields: React.ReactNode[] = [];
 
@@ -486,7 +493,7 @@ function AdvancedPanel({ staged, target }: { staged: Staged; target: Target }) {
   if (target.output === "image") {
     fields.push(
       <Choice key="w" label={t("convert.width")} values={[undefined, 3840, 2560, 1920, 1280, 1024, 800, 512, 256]} value={orig(a.maxWidth)}
-        format={(v) => (v ? `${v} px` : original)} onChange={(v) => set({ maxWidth: v })} />,
+        format={(v) => (v ? `${v} px` : fromPdf ? auto : original)} onChange={(v) => set({ maxWidth: v })} />,
     );
   }
   if (timed && target.output !== "image") {
@@ -507,6 +514,8 @@ function Chooser({ staged }: { staged: Staged }) {
   const target = targets.find((x) => x.id === staged.target) ?? null;
   const ok = usable(files ?? []);
   const nothing = staged.files !== null && targets.length === 0;
+  // Pictures → PDF has nothing to tune.
+  const tunable = !!target && target.output !== "document";
 
   return (
     <div className={styles.chooser}>
@@ -516,14 +525,16 @@ function Chooser({ staged }: { staged: Staged }) {
           <p className={styles.note}>{t("convert.looking")}</p>
         ) : nothing ? (
           <p className={styles.note}>{ok.length ? t("convert.noCommon") : t("convert.unsupportedHint")}</p>
-        ) : staged.showAdvanced && target ? (
+        ) : staged.showAdvanced && tunable && target ? (
           <AdvancedPanel staged={staged} target={target} />
         ) : (
           <TargetChips targets={targets} selected={staged.target} />
         )}
       </div>
       <div className={styles.footer}>
-        {target?.lossless ? (
+        {target?.output === "document" ? (
+          <span className={styles.lossless}>{t("convert.onePdf", { count: ok.length })}</span>
+        ) : target?.lossless ? (
           <span className={styles.lossless}>{t("convert.lossless")}</span>
         ) : (
           <div className={styles.segmented} role="radiogroup" aria-label={t("convert.quality")}>
@@ -551,7 +562,7 @@ function Chooser({ staged }: { staged: Staged }) {
             variant={staged.showAdvanced ? "filled" : "tinted"}
             tone={staged.showAdvanced ? ACCENT : GREY}
             pressed={staged.showAdvanced}
-            disabled={!target}
+            disabled={!tunable}
             onClick={convertActions.toggleAdvanced}
           >
             <SlidersHorizontal size={15} />
@@ -693,7 +704,12 @@ function Expanded() {
   const snap = useConvert();
   const staged = useStaged();
   if (staged) {
-    return snap.tools.state === "ready" ? <Chooser staged={staged} /> : <Setup tools={snap.tools} bytes={snap.packageBytes} />;
+    // PDFs are looked at and converted without ffmpeg; ask for it only when a file needs it.
+    return snap.tools.state !== "ready" && needsTools(staged.files) ? (
+      <Setup tools={snap.tools} bytes={snap.packageBytes} />
+    ) : (
+      <Chooser staged={staged} />
+    );
   }
   if (snap.jobs.length) return <Jobs jobs={snap.jobs} />;
   return snap.tools.state === "downloading" ? (

@@ -370,7 +370,7 @@
     "ready_other": "{{count}} Dosya Hazır",
     "pickFormat": "Biçim seçmek için tıkla",
     "dropHint": "Dosyaları Adaya Sürükle",
-    "emptyText": "Videolar, şarkılar ve görseller seçtiğin biçime dönüşür. Yeni dosya asıl dosyanın yanına kaydedilir; hiçbir şeyin üzerine yazılmaz.",
+    "emptyText": "Videolar, şarkılar, görseller ve PDF'ler seçtiğin biçime dönüşür. Yeni dosya asıl dosyanın yanına kaydedilir; hiçbir şeyin üzerine yazılmaz.",
     "dropMore": "Başka dosyaları da dönüştürmek için adaya bırak.",
     "toolsReady": "ffmpeg 9.0 kurulu ·",
     "toolsMissing": "Duri ilk seferde ffmpeg'i indirir ({{size}}).",
@@ -384,8 +384,11 @@
     "notNow": "Şimdi Değil",
     "retry": "Tekrar Dene",
     "looking": "Dosyalara bakılıyor…",
-    "unsupported": "Video, şarkı ya da görsel değil",
-    "unsupportedHint": "Bunların hiçbiri dönüştürülemiyor. Video, şarkı ya da görsel dene.",
+    "unsupported": "Video, şarkı, görsel ya da PDF değil",
+    "protected": "Bu PDF parola istiyor",
+    "pages_one": "{{count}} sayfa",
+    "pages_other": "{{count}} sayfa",
+    "unsupportedHint": "Bunların hiçbiri dönüştürülemiyor. Video, şarkı, görsel ya da PDF dene.",
     "noCommon": "Bu dosyaların ortak bir biçimi yok. Aynı türden dosyaları birlikte bırak.",
     "skipped_one": "{{count}} tanesi dönüştürülemez",
     "skipped_other": "{{count}} tanesi dönüştürülemez",
@@ -397,7 +400,9 @@
       "image_one": "{{count}} görsel",
       "image_other": "{{count}} görsel",
       "animation_one": "{{count}} GIF",
-      "animation_other": "{{count}} GIF"
+      "animation_other": "{{count}} GIF",
+      "document_one": "{{count}} PDF",
+      "document_other": "{{count}} PDF"
     },
     "clearFiles": "Dosyaları Temizle",
     "format": "Biçim",
@@ -405,7 +410,8 @@
       "video": "Video",
       "audio": "Ses",
       "image": "Görsel",
-      "animation": "GIF"
+      "animation": "GIF",
+      "document": "Belge"
     },
     "quality": "Kalite",
     "qualities": {
@@ -414,6 +420,8 @@
       "small": "Küçük"
     },
     "lossless": "Kayıpsız: kalite seçimi yok",
+    "onePdf_one": "Kayıpsız · tek sayfa",
+    "onePdf_other": "Kayıpsız · tek PDF'te {{count}} sayfa",
     "advanced": "Gelişmiş",
     "convert": "Dönüştür",
     "previous": "Önceki {{name}}",
