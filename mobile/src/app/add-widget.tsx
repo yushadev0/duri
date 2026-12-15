@@ -26,6 +26,8 @@ export default function AddWidget() {
   };
   return (
     <Screen>
+      {/* The sheet's title bar reaches a little over the content. */}
+      <View style={s.top} />
       <Section title={t("deck.buttons")} footer={t("deck.buttonsHint")}>
         {buttons?.length ? (
           buttons.map((b, i) => {
@@ -77,5 +79,6 @@ export default function AddWidget() {
 const s = StyleSheet.create({
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
   image: { width: 26, height: 26 },
+  top: { height: 50 },
   close: { margin: 16 },
 });
