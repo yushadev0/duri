@@ -67,7 +67,7 @@ export default function Idle() {
     <View style={s.fill}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEnabled={pages.length > 1}>
         {pages.map((p) => (
-          <Pressable key={p} style={{ width }} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
+          <Pressable key={p} style={[s.page, { width }]} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
             <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
               {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} night={settings.night} />}
             </View>
@@ -211,6 +211,8 @@ function Transport({ bottom }: { bottom: number }) {
 
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: island.bg },
+  // Clipped, or the drift would let a strip of the next page show at the edge.
+  page: { overflow: "hidden" },
   desk: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 24 },
   widgets: { marginTop: 36, gap: 28 },
   widgetsRow: { flexDirection: "row", alignItems: "center" },

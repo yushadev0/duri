@@ -98,8 +98,8 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
     <View style={s.fill}>
       {blurred && (
         <>
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} blurRadius={60} resizeMode="cover" />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.62)" }]} />
+          <Image source={{ uri: cover }} style={s.behind} blurRadius={60} resizeMode="cover" />
+          <View style={[s.behind, { backgroundColor: "rgba(0,0,0,0.62)" }]} />
         </>
       )}
       {stage}
@@ -178,6 +178,8 @@ function CoverLook({ state, cover, accent, reduceMotion, note }: { state: MusicS
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
+  // Past the edges, so Idle's drift (10 points each way) never uncovers them.
+  behind: { position: "absolute", top: -12, right: -12, bottom: -12, left: -12 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, padding: 32 },
   row: { flexDirection: "row", gap: 56 },
   empty: { color: island.fg2, fontSize: 20, fontWeight: "500" },

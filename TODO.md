@@ -22,7 +22,8 @@
 
 
 - [ ] Lyrics, not yet tried live: songs Spotify reports 5 to 6 s short (Çilekeş - Akrep, Pilli Bebek - Berrak, Şebnem Ferah - Utangaç) now match a longer LRCLIB record, on the phone and the island; check that the lines stay in time
-- [ ] Duri Mobile, phase 1 leftovers: a free widget grid (drag, resize, pages); Android not tried yet
+- [ ] Duri Mobile, phase 1 leftovers: a free widget grid (drag, resize, pages)
+- [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well
 
 ## Suggestions (from Claude, to discuss)
 
