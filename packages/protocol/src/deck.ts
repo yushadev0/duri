@@ -79,6 +79,8 @@ export interface DeckButton {
   image: string | null;
   /** Several steps: it may take a while, and a second press stops it. */
   macro?: boolean;
+  /** How long a macro's waits are together: about as long as it takes. */
+  waitMs?: number;
 }
 
 /** The icon to draw; an unknown name (a newer Duri) gets the plain one. */

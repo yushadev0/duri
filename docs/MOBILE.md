@@ -227,7 +227,7 @@ Button kinds:
 | Duri (later) | Start a timer, open the island's Notes, paste a clipboard item… |
 | Volume | Sets the PC's master volume |
 | Sound output | Switches to one output |
-| Macro | Up to 30 of the above in order, with waits; it ends at the first that fails, and a second press stops it |
+| Macro | Up to 30 of the above in order, with waits; it ends at the first that fails, and a second press stops it. Meanwhile the tile fills from the bottom, by the length of its waits |
 
 Buttons are made in Settings › Duri Mobile › Deck Buttons (`src/settings/DeckButtons.tsx`), kept in
 the database and run by `src-tauri/src/remote/deck.rs`. Every paired device sees the same buttons and

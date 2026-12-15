@@ -12,7 +12,7 @@ import { router } from "expo-router";
 import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Alert, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, Animated, Easing, Image, Linking, StyleSheet, Text, View } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { language } from "@/i18n";
@@ -517,6 +517,9 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
   /** A macro has been going for a moment. */
   const [running, setRunning] = useState(false);
   const going = useRef(false);
+  /** How far a macro is, filling the tile from the bottom. */
+  const filled = useRef(new Animated.Value(0)).current;
+  const waitMs = button?.waitMs ?? 0;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -542,11 +545,14 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
     }
     const slow = button?.macro ? setTimeout(() => setRunning(true), RUNNING_MS) : undefined;
     going.current = !!button?.macro;
+    // By the clock: its waits are nearly all of the time it takes.
+    if (waitMs) Animated.timing(filled, { toValue: 1, duration: waitMs, easing: Easing.linear, useNativeDriver: true }).start();
     call("deck.press", { id })
       .finally(() => {
         clearTimeout(slow);
         going.current = false;
         setRunning(false);
+        if (waitMs) Animated.timing(filled, { toValue: 0, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       })
       .then(() => show("done", DONE_MS))
       .catch((e: Error) => {
@@ -569,8 +575,17 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
       label={name}
       hint={running ? t("deck.stopMacro") : undefined}
       onPress={button && live ? press : undefined}
-      style={[wide ? s.wideButton : s.center, s.padSides, !(button && live) && s.dim, (running || result === "done") && { backgroundColor: color + "40" }]}
+      style={[wide ? s.wideButton : s.center, s.padSides, !(button && live) && s.dim, ((running && !waitMs) || result === "done") && { backgroundColor: color + "40" }]}
     >
+      {waitMs > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: color + "59", transform: [{ translateY: filled.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] },
+          ]}
+        />
+      )}
       {button?.icon === "app" && button.image && !failed && !running ? (
         <Image source={{ uri: button.image }} style={{ width: side, height: side }} resizeMode="contain" />
       ) : (

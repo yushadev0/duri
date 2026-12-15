@@ -102,6 +102,17 @@ pub struct Face<'a> {
     /// Takes a while, and a second press stops it.
     #[serde(rename = "macro")]
     steps: bool,
+    /// How long its waits are together: the phone shows how far it is.
+    #[serde(rename = "waitMs")]
+    wait_ms: u32,
+}
+
+fn waits(action: &Action) -> u32 {
+    match action {
+        Action::Wait { ms } => *ms,
+        Action::Macro { steps } => steps.iter().map(waits).sum(),
+        _ => 0,
+    }
 }
 
 fn faces(buttons: &[Button]) -> Vec<Face<'_>> {
@@ -114,6 +125,7 @@ fn faces(buttons: &[Button]) -> Vec<Face<'_>> {
             color: &b.color,
             image: b.image.as_deref().filter(|_| b.icon == "app"),
             steps: matches!(b.action, Action::Macro { .. }),
+            wait_ms: waits(&b.action),
         })
         .collect()
 }
@@ -767,7 +779,7 @@ mod tests {
         let wait = |ms| Action::Wait { ms };
         let ok = made(vec![Action::Url { url: "a.b".into() }, wait(100), Action::Volume { level: 40 }]).unwrap();
         assert!(matches!(&ok.action, Action::Macro { steps } if steps[0] == Action::Url { url: "https://a.b".into() }));
-        assert!(serde_json::to_string(&faces(&[ok])).unwrap().contains(r#""macro":true"#));
+        assert!(serde_json::to_string(&faces(&[ok])).unwrap().contains(r#""macro":true,"waitMs":100"#));
         for bad in [vec![], vec![wait(5)], vec![Action::Macro { steps: vec![wait(100)] }], vec![Action::Keys { keys: "".into() }], vec![wait(100); MAX_STEPS + 1]] {
             assert!(made(bad).is_err());
         }
