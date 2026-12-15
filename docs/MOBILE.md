@@ -171,8 +171,10 @@ The app's one home screen: a grid of **widgets and buttons**, side by side, on p
 Everything the app does is a tile here. Settings is the gear beside the moon, outside the grid, so it
 can't be removed and works while the PC is off.
 
-Columns follow the space available (about 3 on an iPhone in portrait, 5–6 on an iPad in landscape).
-Each device keeps its own layout, one for portrait and one for landscape.
+Columns follow the window: 3 on a phone and 4 on a tablet in portrait, twice as many in landscape.
+Each device keeps its own layout, one for portrait and one for landscape. Until one is edited it
+follows the other, turned: the lower rows go beside the upper ones, so groups stay together. A tile
+stays where it is put, gaps included; only tiles in its way move.
 
 Widgets come in small (1×1), medium (2×1) and large (2×2). A size shows more, not just bigger: a 1×1
 date is the day and month, a 2×2 date can hold the whole month.
@@ -203,7 +205,7 @@ Button kinds:
 | Folder | A page of more buttons |
 
 A tile shows the PC's state where it has one (the mute tile is lit while muted, the music tile
-shows the cover). Long press enters edit mode: tiles wiggle, can be dragged, resized from a corner and
+shows the cover). Long press enters edit mode: the empty grid shows, tiles wiggle, can be dragged, resized from a corner and
 removed, a `+` sheet adds new ones from a list grouped by kind, and Done leaves it.
 
 ### Sound and Music
@@ -282,7 +284,7 @@ looks are the only continuous motion.
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
-| **2. Deck** (one home screen without tabs: built; next the widget grid, then the buttons) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
+| **2. Deck** (built: one home screen without tabs, and the widget grid; next the buttons) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 

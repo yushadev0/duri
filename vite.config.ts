@@ -7,9 +7,9 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
-  // Desktop and shared packages; mobile/ has its own tests (jest-expo).
+  // Desktop, shared packages, and the parts of mobile/ that are plain functions.
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.ts", "mobile/src/**/*.test.ts"],
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

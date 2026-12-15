@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { setTheme, THEMES, useTheme } from "@/appearance";
 import { ChoiceRow, Dot, Row, Section, Separator } from "@/components/ui";
 import { Screen } from "@/components/Screen";
+import { startEditing } from "@/deck/store";
 import { IdleSettingsSection } from "@/idle/IdleSettingsSection";
 import { useLink } from "@/link/LinkProvider";
 import { accents, island, useColors } from "@/theme";
@@ -90,6 +91,19 @@ export default function SettingsScreen() {
           </>
         )}
       </Section>
+
+      {pc && (
+        <Section title={t("deck.title")} footer={t("deck.editHint")}>
+          <Row
+            title={t("deck.edit")}
+            tone={c.brand}
+            onPress={() => {
+              startEditing();
+              router.back();
+            }}
+          />
+        </Section>
+      )}
 
       <Section title={t("appearance.title")}>
         <ChoiceRow title={t("appearance.theme")} value={theme} options={THEMES.map((v) => ({ value: v, label: t(`appearance.${v}`) }))} onChange={setTheme} />

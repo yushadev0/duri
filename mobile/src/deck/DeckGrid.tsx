@@ -1,0 +1,560 @@
+/**
+ * The Deck's grid on screen: pages swiped sideways, tiles at the places
+ * grid.ts gives them. Long press to edit: the empty grid shows, and tiles
+ * wiggle, can be dragged (to the edge for another page), resized from their
+ * corner and removed.
+ *
+ * All tiles are children of one wide canvas, not of their pages, so one can
+ * be dragged across pages without being remounted. Plain React Native
+ * (PanResponder and Animated), no native module.
+ */
+import * as Haptics from "expo-haptics";
+import { Minus, MoveDiagonal2 } from "lucide-react-native";
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useTranslation } from "react-i18next";
+import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type LayoutChangeEvent } from "react-native";
+import { useReduceMotion } from "@/idle/MusicPage";
+import { useLink } from "@/link/LinkProvider";
+import { accents, island, type, useColors } from "@/theme";
+import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
+import { arrived, layoutFor, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
+import { DeckContext, Widget } from "./widgets";
+
+/** A touch this long lifts a tile; a quicker move swipes the page. */
+const LIFT_MS = 130;
+/** Dragging this near a side for this long turns the page. */
+const EDGE = 36;
+const EDGE_MS = 550;
+const SPRING = { useNativeDriver: true, speed: 18, bounciness: 5 } as const;
+/** Width and height are layout, which the native driver can't animate. */
+const SIZE_SPRING = { useNativeDriver: false, speed: 16, bounciness: 6 } as const;
+const FADE_MS = 180;
+
+export function DeckGrid() {
+  const { t } = useTranslation();
+  const c = useColors();
+  const deck = useDeck();
+  const { editing } = deck;
+  const { pc, status } = useLink();
+  const window = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const [box, setBox] = useState({ w: 0, h: 0, x: 0 });
+  const [page, setPage] = useState(0);
+  /** The layout while a tile is dragged or resized; saved when the finger lifts. */
+  const [draft, setDraft] = useState<Page[] | null>(null);
+  const [held, setHeld] = useState<string | null>(null);
+  const [still, setStill] = useState(false);
+
+  // From the measured box, so on a turned device everything changes at once.
+  const orientation: Orientation = box.w > box.h ? "landscape" : "portrait";
+  const columns = columnsFor(Math.min(window.width, window.height), Math.max(window.width, window.height));
+  const cols = columns[orientation];
+  const grid = useMemo(() => gridFor(box.w, box.h, cols), [box.w, box.h, cols]);
+  const { pages: stored, from } = layoutFor(deck.layouts, orientation);
+  const fromCols = columns[from];
+  const pages = useMemo(() => {
+    const fit = draft || from === orientation ? paginate(draft ?? stored, grid) : turn(stored, fromCols, grid);
+    // An empty page at the end, to drop a tile on.
+    if (editing && (!fit.length || fit[fit.length - 1].length)) fit.push([]);
+    return fit;
+  }, [draft, stored, from, fromCols, orientation, grid, editing]);
+  const count = Math.max(1, pages.length);
+  // In reading order, for screen readers; kept while a tile is held, as a view that changes places loses its touch.
+  const order = useRef<string[]>([]);
+  if (!held) order.current = pages.flatMap((p) => [...p].sort(readingOrder).map((i) => i.id));
+  const tiles = pages
+    .flatMap((p, on) =>
+      p.map((item) => ({ item, x: on * box.w + grid.left + item.col * (grid.cell + GAP), y: grid.top + item.row * (grid.cell + GAP) })),
+    )
+    .sort((a, b) => order.current.indexOf(a.item.id) - order.current.indexOf(b.item.id));
+  const landing = tiles.find((p) => p.item.id === held);
+
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollX = useRef(0);
+  const follow = useRef<(() => void) | null>(null);
+  const edge = useRef<{ side: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  /** The layout as it was when the tile was picked up. */
+  const before = useRef<Page[]>([]);
+  /** The cell the dragged tile is over. */
+  const over = useRef<{ page: number; col: number; row: number } | null>(null);
+  // Gestures outlive renders: they read the latest values here.
+  const now = useRef({ pages, grid, box, count, orientation, changed: false });
+  now.current = { pages, grid, box, count, orientation, changed: !!draft };
+
+  const goTo = useCallback((to: number, animated = true) => {
+    scroll.current?.scrollTo({ x: to * now.current.box.w, animated });
+    setPage(to);
+  }, []);
+
+  // A new widget may be on another page. Wait for the sheet to close.
+  useEffect(() => {
+    if (deck.goTo === null) return;
+    const to = deck.goTo;
+    const timer = setTimeout(() => {
+      arrived();
+      goTo(to);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [deck.goTo, goTo]);
+
+  // Another width, or the page on screen is gone: go to one that exists.
+  const width = useRef(0);
+  useEffect(() => {
+    if (!box.w || (width.current === box.w && page < count)) return;
+    width.current = box.w;
+    // After the canvas has its new width.
+    const timer = setTimeout(() => goTo(Math.min(page, count - 1), false), 0);
+    return () => clearTimeout(timer);
+  }, [box.w, count, page, goTo]);
+
+  // Where + adds to.
+  useEffect(() => {
+    if (editing) setTarget({ orientation, pages: pages.filter((p, i) => p.length || i < pages.length - 1), page, grid });
+  }, [editing, orientation, pages, page, grid]);
+
+  const clearEdge = useCallback(() => {
+    if (edge.current) clearTimeout(edge.current.timer);
+    edge.current = null;
+  }, []);
+  useEffect(() => clearEdge, [clearEdge]);
+
+  const actions = useMemo<TileActions>(() => {
+    const update = (next: Page[]) => {
+      if (next === now.current.pages) return;
+      now.current.pages = next;
+      now.current.changed = true;
+      setDraft(next);
+      Haptics.selectionAsync().catch(() => {});
+    };
+    const save = (next: Page[]) => {
+      savePages(now.current.orientation, paginate(next, now.current.grid));
+      setDraft(null);
+    };
+    return {
+      scrollX: () => scrollX.current,
+      hold(id, onScroll) {
+        const { pages } = now.current;
+        const item = find(pages, id);
+        before.current = pages;
+        over.current = item ? { page: pageOf(pages, id), col: item.col, row: item.row } : null;
+        follow.current = onScroll ?? null;
+        setHeld(id);
+      },
+      drag(id, x, y, finger) {
+        const { box, count, grid } = now.current;
+        const item = find(before.current, id);
+        if (!item) return;
+        const on = Math.min(count - 1, Math.max(0, Math.round(scrollX.current / box.w)));
+        const was = over.current;
+        const cell = cellAt(item.size, x - on * box.w, y, grid, was?.page === on ? was : null);
+        if (!was || was.page !== on || was.col !== cell.col || was.row !== cell.row) {
+          over.current = { page: on, ...cell };
+          // Always from the layout as it was: tiles pushed aside on the way go back.
+          update(put(before.current, id, over.current, grid));
+        }
+        const at = finger - box.x;
+        const side = at < EDGE ? -1 : at > box.w - EDGE ? 1 : 0;
+        if (side === (edge.current?.side ?? 0)) return;
+        clearEdge();
+        if (side && on + side >= 0 && on + side < count) {
+          edge.current = {
+            side,
+            timer: setTimeout(() => {
+              edge.current = null;
+              goTo(on + side);
+            }, EDGE_MS),
+          };
+        }
+      },
+      drop() {
+        clearEdge();
+        follow.current = null;
+        setHeld(null);
+        if (now.current.changed) save(now.current.pages);
+      },
+      resizeTo(id, size) {
+        const item = find(now.current.pages, id);
+        if (item && item.size !== size) update(resize(before.current, id, size, now.current.grid));
+      },
+      set(id, size) {
+        Haptics.selectionAsync().catch(() => {});
+        save(resize(now.current.pages, id, size, now.current.grid));
+      },
+      remove(id) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        save(remove(now.current.pages, id));
+      },
+      shift(id, by) {
+        save(step(now.current.pages, id, by, now.current.grid));
+      },
+    };
+  }, [clearEdge, goTo]);
+
+  const context = useMemo(
+    () => ({
+      edit() {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        startEditing();
+      },
+      hold: setStill,
+    }),
+    [],
+  );
+
+  const host = useRef<ComponentRef<typeof View>>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    host.current?.measureInWindow((x) => setBox((b) => (b.w === w && b.h === h && b.x === x ? b : { w, h, x })));
+  };
+
+  return (
+    <DeckContext.Provider value={context}>
+      <View ref={host} style={s.fill} onLayout={onLayout} collapsable={false}>
+        {deck.ready && box.w > 0 && (
+          <ScrollView
+            ref={scroll}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            scrollEnabled={!held && !still && count > 1}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              scrollX.current = e.nativeEvent.contentOffset.x;
+              follow.current?.();
+            }}
+            onMomentumScrollEnd={(e) => setPage(Math.min(count - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / box.w))))}
+            contentContainerStyle={{ width: box.w * count, height: box.h }}
+          >
+            <Pressable style={StyleSheet.absoluteFill} onLongPress={editing ? undefined : context.edit} accessible={false} />
+            {editing && <Ghosts pages={count} grid={grid} width={box.w} color={c.fill} edge={c.separator} />}
+            {landing && <View pointerEvents="none" style={[s.landing, tileSize(landing.item.size, grid.cell), { left: landing.x, top: landing.y, borderColor: c.brand }]} />}
+            {tiles.map((p) => (
+              <Tile
+                key={p.item.id}
+                item={p.item}
+                x={p.x}
+                y={p.y}
+                grid={grid}
+                editing={editing}
+                lifted={held === p.item.id}
+                reduceMotion={reduceMotion}
+                // On the dark appearance's black page the tiles need an edge.
+                color={c.dark ? "#1c1c1e" : island.bg}
+                actions={actions}
+              />
+            ))}
+          </ScrollView>
+        )}
+        {deck.ready && !editing && !tiles.length && (
+          <View style={[StyleSheet.absoluteFill, s.empty]} pointerEvents="none">
+            <Text style={[type.body, s.emptyText, { color: c.secondaryLabel }]}>{t("deck.empty")}</Text>
+          </View>
+        )}
+      </View>
+      {/* A fixed height, so the grid's rows don't change when the PC comes and goes. */}
+      <View style={s.foot}>
+        {pc && status.state === "offline" && (
+          <View style={s.offline}>
+            <View style={s.offlineDot} />
+            <Text style={[type.footnote, { color: c.secondaryLabel }]} maxFontSizeMultiplier={1.3}>
+              {t("idle.offline")}
+            </Text>
+          </View>
+        )}
+        {count > 1 && (
+          <View
+            style={s.dots}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t("deck.page", { page: page + 1, count })}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={(e) => goTo(Math.min(count - 1, Math.max(0, page + (e.nativeEvent.actionName === "increment" ? 1 : -1))))}
+          >
+            {pages.map((_, i) => (
+              <View key={i} style={[s.dot, { backgroundColor: c.label, opacity: i === page ? 0.9 : 0.25 }]} />
+            ))}
+          </View>
+        )}
+      </View>
+    </DeckContext.Provider>
+  );
+}
+
+/** The empty grid, behind the tiles while editing: every place one can go. */
+const Ghosts = memo(function Ghosts({ pages, grid, width, color, edge }: { pages: number; grid: Grid; width: number; color: ColorValue; edge: ColorValue }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(opacity, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+  }, [opacity]);
+  const cells = grid.rows * grid.cols;
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {Array.from({ length: pages * cells }, (_, i) => (
+        <View
+          key={i}
+          style={[
+            s.ghost,
+            {
+              left: Math.floor(i / cells) * width + grid.left + (i % grid.cols) * (grid.cell + GAP),
+              top: grid.top + (Math.floor(i / grid.cols) % grid.rows) * (grid.cell + GAP),
+              width: grid.cell,
+              height: grid.cell,
+              backgroundColor: color,
+              borderColor: edge,
+            },
+          ]}
+        />
+      ))}
+    </Animated.View>
+  );
+});
+
+interface TileActions {
+  scrollX(): number;
+  /** A tile is held; `onScroll` runs as the pages move under it. */
+  hold(id: string, onScroll?: () => void): void;
+  /** Its centre on the canvas, and the finger's x on the screen. */
+  drag(id: string, x: number, y: number, finger: number): void;
+  drop(): void;
+  resizeTo(id: string, size: Size): void;
+  set(id: string, size: Size): void;
+  remove(id: string): void;
+  /** One cell earlier or later, for screen readers. */
+  shift(id: string, by: 1 | -1): void;
+}
+
+interface TileProps {
+  item: Item;
+  x: number;
+  y: number;
+  grid: Grid;
+  editing: boolean;
+  lifted: boolean;
+  reduceMotion: boolean;
+  color: string;
+  actions: TileActions;
+}
+
+const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotion, color, actions }: TileProps) {
+  const { t } = useTranslation();
+  const { edit } = useContext(DeckContext);
+  const { id, kind, size } = item;
+  const { width, height } = tileSize(size, grid.cell);
+  const pos = useRef(new Animated.ValueXY({ x, y })).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const wiggle = useRef(new Animated.Value(0)).current;
+  /** Width and height on screen: under the finger while resizing, else springing to the tile's size. */
+  const frame = useRef(new Animated.ValueXY({ x: width, y: height })).current;
+  const fade = useRef(new Animated.Value(1)).current;
+  const dragging = useRef(false);
+  const sizing = useRef(false);
+  const latest = useRef({ x, y, width, height, size, cell: grid.cell, reduceMotion });
+  latest.current = { x, y, width, height, size, cell: grid.cell, reduceMotion };
+
+  const settle = useCallback(() => {
+    const to = latest.current;
+    if (to.reduceMotion) pos.setValue({ x: to.x, y: to.y });
+    else Animated.spring(pos, { toValue: { x: to.x, y: to.y }, ...SPRING }).start();
+  }, [pos]);
+
+  const settleFrame = useCallback(() => {
+    const to = latest.current;
+    if (to.reduceMotion) frame.setValue({ x: to.width, y: to.height });
+    else Animated.spring(frame, { toValue: { x: to.width, y: to.height }, ...SIZE_SPRING }).start();
+  }, [frame]);
+
+  // Another grid (a turned device) places tiles at once; other moves glide.
+  const placedOn = useRef(grid);
+  useEffect(() => {
+    if (dragging.current) return;
+    if (placedOn.current !== grid) {
+      placedOn.current = grid;
+      pos.setValue({ x, y });
+      frame.setValue({ x: latest.current.width, y: latest.current.height });
+    } else settle();
+  }, [x, y, grid, pos, frame, settle]);
+
+  // Another size: the frame springs to it, and what it shows fades in.
+  const shown = useRef(size);
+  useLayoutEffect(() => {
+    if (shown.current === size) return;
+    shown.current = size;
+    if (!sizing.current) settleFrame();
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+  }, [size, fade, settleFrame]);
+
+  useEffect(() => {
+    if (!editing || reduceMotion || lifted) return;
+    const swing = (toValue: number, duration: number) => Animated.timing(wiggle, { toValue, duration, useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([swing(1, 110), swing(-1, 220), swing(0, 110)]));
+    // Not all in step.
+    const timer = setTimeout(() => loop.start(), Math.random() * 260);
+    return () => {
+      clearTimeout(timer);
+      loop.stop();
+      wiggle.setValue(0);
+    };
+  }, [editing, reduceMotion, lifted, wiggle]);
+
+  const mover = useMemo(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let from = { x: 0, y: 0, scroll: 0 };
+    let finger = { dx: 0, dy: 0, x: 0 };
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+    };
+    const follow = () => {
+      // The pages may scroll under the finger.
+      const at = { x: from.x + finger.dx + actions.scrollX() - from.scroll, y: from.y + finger.dy };
+      pos.setValue(at);
+      actions.drag(id, at.x + latest.current.width / 2, at.y + latest.current.height / 2, finger.x);
+    };
+    const end = () => {
+      cancel();
+      if (!dragging.current) return;
+      dragging.current = false;
+      Animated.spring(scale, { toValue: 1, ...SPRING }).start();
+      actions.drop();
+      settle();
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      // Until it lifts, the scroll view may take the touch and swipe the page.
+      onPanResponderTerminationRequest: () => !dragging.current,
+      onShouldBlockNativeResponder: () => false,
+      onPanResponderGrant: (e) => {
+        finger = { dx: 0, dy: 0, x: e.nativeEvent.pageX };
+        timer = setTimeout(() => {
+          timer = null;
+          dragging.current = true;
+          from = { x: latest.current.x - finger.dx, y: latest.current.y - finger.dy, scroll: actions.scrollX() };
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          Animated.spring(scale, { toValue: 1.06, ...SPRING }).start();
+          actions.hold(id, follow);
+        }, LIFT_MS);
+      },
+      onPanResponderMove: (e, g) => {
+        finger = { dx: g.dx, dy: g.dy, x: e.nativeEvent.pageX };
+        if (dragging.current) follow();
+        else if (Math.hypot(g.dx, g.dy) > 10) cancel();
+      },
+      onPanResponderRelease: end,
+      onPanResponderTerminate: end,
+    });
+  }, [actions, id, pos, scale, settle]);
+
+  const corner = useMemo(() => {
+    let from = { width: 0, height: 0 };
+    let moved = false;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        from = { width: latest.current.width, height: latest.current.height };
+        moved = false;
+        sizing.current = true;
+        actions.hold(id);
+      },
+      onPanResponderMove: (_, g) => {
+        moved ||= Math.hypot(g.dx, g.dy) > 8;
+        if (!moved) return;
+        // The corner stays under the finger, from a little under 1×1 to a little over 2×2.
+        const { cell } = latest.current;
+        const within = (v: number) => Math.min(tileSize("2x2", cell).width * 1.06, Math.max(cell * 0.92, v));
+        const to = { x: within(from.width + g.dx), y: within(from.height + g.dy) };
+        frame.setValue(to);
+        actions.resizeTo(id, nearestSize(to.x, to.y, cell));
+      },
+      onPanResponderRelease: () => {
+        sizing.current = false;
+        settleFrame();
+        actions.drop();
+        // A tap steps through the sizes.
+        if (!moved) actions.set(id, nextSize(latest.current.size));
+      },
+      onPanResponderTerminate: () => {
+        sizing.current = false;
+        settleFrame();
+        actions.drop();
+      },
+    });
+  }, [actions, id, frame, settleFrame]);
+
+  const name = t(`deck.widgets.${kind}`);
+  const rotate = wiggle.interpolate({ inputRange: [-1, 1], outputRange: size === "1x1" ? ["-1.4deg", "1.4deg"] : ["-0.7deg", "0.7deg"] });
+  return (
+    <Animated.View style={[s.tile, { zIndex: lifted ? 2 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
+      {/* Its own view: one view can't mix native and layout animations. */}
+      <Animated.View style={{ width: frame.x, height: frame.y }}>
+        <Pressable
+          onLongPress={edit}
+          accessible={false}
+          style={[s.card, { backgroundColor: color }]}
+          pointerEvents={editing ? "none" : "auto"}
+          accessibilityElementsHidden={editing}
+          importantForAccessibility={editing ? "no-hide-descendants" : "auto"}
+        >
+          {/* At its full size, in the middle: the frame uncovers it. */}
+          <Animated.View style={{ width, height, opacity: fade }}>
+            <Widget kind={kind} size={size} width={width} height={height} />
+          </Animated.View>
+        </Pressable>
+        {editing && (
+          <>
+            <View
+              {...mover.panHandlers}
+              style={StyleSheet.absoluteFill}
+              accessible
+              accessibilityLabel={t("deck.tile", { name, size: size.replace("x", "×") })}
+              accessibilityActions={[
+                { name: "earlier", label: t("deck.earlier") },
+                { name: "later", label: t("deck.later") },
+                { name: "size", label: t("deck.resize") },
+                { name: "remove", label: t("deck.remove", { name }) },
+              ]}
+              onAccessibilityAction={(e) => {
+                const action = e.nativeEvent.actionName;
+                if (action === "earlier") actions.shift(id, -1);
+                else if (action === "later") actions.shift(id, 1);
+                else if (action === "size") actions.set(id, nextSize(size));
+                else if (action === "remove") actions.remove(id);
+              }}
+            />
+            <Pressable onPress={() => actions.remove(id)} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
+              <View style={s.badge}>
+                <Minus size={16} strokeWidth={3} color="#000" />
+              </View>
+            </Pressable>
+            <View {...corner.panHandlers} style={[s.handle, s.resizeAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <View style={s.badge}>
+                <MoveDiagonal2 size={15} strokeWidth={2.5} color="#000" />
+              </View>
+            </View>
+          </>
+        )}
+      </Animated.View>
+    </Animated.View>
+  );
+});
+
+const s = StyleSheet.create({
+  fill: { flex: 1 },
+  tile: { position: "absolute", left: 0, top: 0 },
+  card: { flex: 1, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  ghost: { position: "absolute", borderRadius: 22, borderWidth: 1 },
+  landing: { position: "absolute", borderRadius: 22, borderWidth: 2 },
+  // 44 pt to touch, inside the tile (Android doesn't deliver touches outside a view).
+  handle: { position: "absolute", width: 44, height: 44, padding: 4 },
+  removeAt: { left: 0, top: 0, alignItems: "flex-start", justifyContent: "flex-start" },
+  resizeAt: { right: 0, bottom: 0, alignItems: "flex-end", justifyContent: "flex-end" },
+  badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#e5e5ea", alignItems: "center", justifyContent: "center" },
+  empty: { alignItems: "center", justifyContent: "center", padding: 40 },
+  emptyText: { textAlign: "center" },
+  foot: { height: 32, justifyContent: "center" },
+  dots: { alignSelf: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  offline: { position: "absolute", left: 20, top: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 6 },
+  offlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accents.stop },
+});

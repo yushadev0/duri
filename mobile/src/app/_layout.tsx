@@ -52,6 +52,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" options={{ headerShown: false, title: t("deck.title") }} />
             <Stack.Screen name="music" options={{ title: t("music.title"), headerTransparent: true }} />
             <Stack.Screen name="settings" options={{ title: t("pc.title") }} />
+            <Stack.Screen name="add-widget" options={{ presentation: "modal", title: t("deck.add") }} />
             <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
             {/* Idle is the island at full size: always dark, nothing else on screen. */}
             <Stack.Screen

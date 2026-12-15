@@ -1,7 +1,7 @@
 /**
- * The Weather widget's data: the phone's approximate location, rounded to
+ * The weather, for Idle and the Deck: the phone's approximate location, rounded to
  * about 10 km before it leaves the device, sent to Open-Meteo (free, no
- * account, no key). Refreshed every half hour while Idle shows.
+ * account, no key). Refreshed every half hour while shown.
  */
 import { getLocales } from "expo-localization";
 import * as Location from "expo-location";
@@ -16,6 +16,8 @@ export interface Weather {
   place: string | null;
   unit: "°C" | "°F";
   at: number;
+  /** Today and the next days; `date` is YYYY-MM-DD there. */
+  days: { date: string; high: number; low: number; code: number }[];
 }
 
 const REFRESH = 30 * 60_000;
@@ -29,10 +31,15 @@ export type WeatherState = { kind: "off" } | { kind: "needsPermission" } | { kin
 /** Asks for location only when the person turns the widget on. */
 export async function askForLocation(): Promise<boolean> {
   const r = await Location.requestForegroundPermissionsAsync();
+  if (r.granted) wakers.forEach((wake) => wake());
   return r.granted;
 }
 
 let cache: Weather | null = null;
+/** One request for everything that shows the weather. */
+let loading: Promise<Weather> | null = null;
+/** Everything showing the weather, to try again once location is allowed. */
+const wakers = new Set<() => void>();
 
 async function load(): Promise<Weather> {
   const position =
@@ -43,8 +50,8 @@ async function load(): Promise<Weather> {
   const lon = Math.round(position.coords.longitude * 10) / 10;
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min` +
-    `&timezone=auto&forecast_days=1${fahrenheit ? "&temperature_unit=fahrenheit" : ""}`;
+    `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code` +
+    `&timezone=auto&forecast_days=5${fahrenheit ? "&temperature_unit=fahrenheit" : ""}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`weather ${res.status}`);
   const data = await res.json();
@@ -65,6 +72,12 @@ async function load(): Promise<Weather> {
     place,
     unit: fahrenheit ? "°F" : "°C",
     at: Date.now(),
+    days: (data.daily.time as string[]).map((date, i) => ({
+      date,
+      high: Math.round(data.daily.temperature_2m_max[i]),
+      low: Math.round(data.daily.temperature_2m_min[i]),
+      code: data.daily.weather_code[i],
+    })),
   };
 }
 
@@ -87,7 +100,8 @@ export function useWeather(enabled: boolean): WeatherState {
         return;
       }
       try {
-        cache = await load();
+        loading ??= load().finally(() => (loading = null));
+        cache = await loading;
         if (live) setState({ kind: "ready", weather: cache });
         timer = setTimeout(run, REFRESH);
       } catch {
@@ -96,8 +110,14 @@ export function useWeather(enabled: boolean): WeatherState {
       }
     };
     run();
+    const wake = () => {
+      clearTimeout(timer);
+      run();
+    };
+    wakers.add(wake);
     return () => {
       live = false;
+      wakers.delete(wake);
       clearTimeout(timer);
     };
   }, [enabled]);

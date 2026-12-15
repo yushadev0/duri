@@ -4,9 +4,35 @@
     "unpairedTitle": "Pair Duri with Your PC",
     "unpairedText": "On your PC, open Duri's Settings › Duri Mobile, turn it on and choose Pair a Device. Then scan the code here.",
     "pair": "Pair with a PC",
-    "emptyTitle": "Your Deck Goes Here",
-    "emptyText": "Buttons for your apps, shortcuts and macros arrive in a coming update.",
-    "idle": "Idle"
+    "idle": "Idle",
+    "add": "Add a Widget",
+    "addHint": "It goes on the page you're on, if there's room. Drag its corner to resize it.",
+    "done": "Done",
+    "edit": "Edit the Deck",
+    "editHint": "Or hold your finger on the Deck.",
+    "empty": "The Deck is empty. Hold your finger here to add widgets.",
+    "page": "Page {{page}} of {{count}}",
+    "tile": "{{name}}, {{size}}",
+    "earlier": "Move earlier",
+    "later": "Move later",
+    "resize": "Change size",
+    "remove": "Remove {{name}}",
+    "allow": "Location",
+    "allowLocation": "Allow location",
+    "widgets": {
+      "clock": "Clock",
+      "date": "Date",
+      "weather": "Weather",
+      "music": "Music",
+      "volume": "Volume"
+    },
+    "about": {
+      "clock": "Digital or analog, by size",
+      "date": "Today, or the whole month at the largest size",
+      "weather": "Now, and the next days at the largest size",
+      "music": "What's playing on the PC, with controls",
+      "volume": "The PC's volume and mute"
+    }
   },
   "music": {
     "title": "Music",

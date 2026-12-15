@@ -20,19 +20,21 @@ interface Props {
   accessibilityLabel: string;
   /** What a screen reader says for the value ("40 percent", "1:23 of 3:45"). */
   accessibilityValue: string;
+  /** The finger went down (true) or up: a scroll view around it can hold still. */
+  onActive?(on: boolean): void;
   /** Step for accessibility swipes, 0–1. */
   step?: number;
 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-export function Slider({ value, onChange, onCommit, height = 8, fill, track, disabled, accessibilityLabel, accessibilityValue, step = 0.05 }: Props) {
+export function Slider({ value, onChange, onCommit, onActive, height = 8, fill, track, disabled, accessibilityLabel, accessibilityValue, step = 0.05 }: Props) {
   const width = useRef(1);
   const start = useRef(0);
   const [drag, setDrag] = useState<number | null>(null);
   // Handlers read the latest props through a ref: the responder is made once.
-  const props = useRef({ onChange, onCommit, disabled });
-  props.current = { onChange, onCommit, disabled };
+  const props = useRef({ onChange, onCommit, onActive, disabled });
+  props.current = { onChange, onCommit, onActive, disabled };
 
   const responder = useRef(
     PanResponder.create({
@@ -40,6 +42,7 @@ export function Slider({ value, onChange, onCommit, height = 8, fill, track, dis
       onMoveShouldSetPanResponder: () => !props.current.disabled,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
+        props.current.onActive?.(true);
         start.current = e.nativeEvent.locationX;
         const v = clamp(start.current / width.current);
         setDrag(v);
@@ -53,9 +56,13 @@ export function Slider({ value, onChange, onCommit, height = 8, fill, track, dis
       onPanResponderRelease: (_, g) => {
         const v = clamp((start.current + g.dx) / width.current);
         setDrag(null);
+        props.current.onActive?.(false);
         props.current.onCommit(v);
       },
-      onPanResponderTerminate: () => setDrag(null),
+      onPanResponderTerminate: () => {
+        setDrag(null);
+        props.current.onActive?.(false);
+      },
     }),
   ).current;
 

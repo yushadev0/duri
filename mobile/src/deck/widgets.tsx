@@ -1,0 +1,503 @@
+/**
+ * The Deck's widgets. Each comes in 1×1, 2×1 and 2×2, and a larger one shows
+ * more. White on the island's black in both appearances.
+ *
+ * Text grows with the system's setting up to a point: a tile's size is fixed.
+ */
+import * as Haptics from "expo-haptics";
+import { getCalendars } from "expo-localization";
+import { router } from "expo-router";
+import { CalendarDays, Clock, Cloud, MapPinOff, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { createContext, useContext, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from "react-native";
+import { Slider } from "@/components/Slider";
+import { useVolume, volumeIcon } from "@/components/VolumeControl";
+import { language } from "@/i18n";
+import { askForLocation, condition, useWeather } from "@/idle/weather";
+import { AnalogClock, DigitalClock, useNow, weatherIcon } from "@/idle/widgets";
+import { useLink } from "@/link/LinkProvider";
+import { useTopic } from "@/link/topics";
+import { accents, island, type } from "@/theme";
+import { monthWeeks, type Size, type WidgetKind } from "./grid";
+
+/** What a widget needs from the grid around it. */
+export const DeckContext = createContext<{
+  /** Long press anywhere on a tile. */
+  edit(): void;
+  /** Keeps the pages still while a slider is dragged. */
+  hold(on: boolean): void;
+}>({ edit: () => {}, hold: () => {} });
+
+export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string }> = {
+  clock: { Icon: Clock, color: accents.timer },
+  date: { Icon: CalendarDays, color: accents.stop },
+  weather: { Icon: Cloud, color: accents.clipboard },
+  music: { Icon: Music, color: accents.music },
+  volume: { Icon: Volume2, color: island.fg },
+};
+
+interface Props {
+  size: Size;
+  width: number;
+  height: number;
+}
+
+export function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
+  switch (kind) {
+    case "clock":
+      return <ClockWidget {...props} />;
+    case "date":
+      return <DateWidget {...props} />;
+    case "weather":
+      return <Weather {...props} />;
+    case "music":
+      return <MusicWidget {...props} />;
+    case "volume":
+      return <VolumeWidget {...props} />;
+  }
+}
+
+const T = (props: TextProps) => <Text maxFontSizeMultiplier={1.2} {...props} />;
+
+/** A button that also starts editing on a long press, as the tile around it does. */
+function Tap({
+  label,
+  hint,
+  disabled,
+  hidden,
+  onPress,
+  style,
+  children,
+}: {
+  label?: string;
+  hint?: string;
+  disabled?: boolean;
+  /** Another button already says the same to a screen reader. */
+  hidden?: boolean;
+  onPress?(): void;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const { edit } = useContext(DeckContext);
+  return (
+    <Pressable
+      onPress={disabled ? undefined : onPress}
+      onLongPress={edit}
+      accessible={!hidden}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [style, disabled ? s.disabled : pressed && onPress ? s.pressed : null]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+function ClockWidget({ size, width, height }: Props) {
+  const seconds = size === "2x2";
+  const now = useNow(seconds ? 1000 : 60_000);
+  return (
+    <View style={[s.center, s.padSides]}>
+      {size === "2x1" ? (
+        <DigitalClock now={now} seconds={false} size={Math.round(Math.min(height * 0.5, width * 0.28))} />
+      ) : (
+        <AnalogClock now={now} seconds={seconds} size={Math.min(width, height) - 20} />
+      )}
+    </View>
+  );
+}
+
+const firstWeekday = getCalendars()[0]?.firstWeekday ?? 2;
+const dates = {
+  short: new Intl.DateTimeFormat(language, { weekday: "short" }),
+  weekday: new Intl.DateTimeFormat(language, { weekday: "long" }),
+  narrow: new Intl.DateTimeFormat(language, { weekday: "narrow" }),
+  month: new Intl.DateTimeFormat(language, { month: "long" }),
+  monthYear: new Intl.DateTimeFormat(language, { month: "long", year: "numeric" }),
+  full: new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+};
+/** The weekdays' initials, from the first day of the week here (1 November 2026 is a Sunday). */
+const initials = Array.from({ length: 7 }, (_, i) => dates.narrow.format(new Date(2026, 10, 1 + ((firstWeekday - 1 + i) % 7))));
+/** "Pazartesi" in red capitals: the locale's own, so Turkish i becomes İ. */
+const capitals = (text: string) => text.toLocaleUpperCase(language);
+
+function DateWidget({ size, width, height }: Props) {
+  const now = useNow(60_000);
+  const label = dates.full.format(now);
+  if (size === "2x2") {
+    const weeks = monthWeeks(now.getFullYear(), now.getMonth(), firstWeekday);
+    const row = Math.floor((height - 24 - 24) / 7);
+    const font = Math.min(18, Math.round(row * 0.55));
+    return (
+      <View style={s.pad} accessible accessibilityLabel={label}>
+        <Text allowFontScaling={false} style={[s.red, s.monthTitle]} numberOfLines={1}>
+          {capitals(dates.monthYear.format(now))}
+        </Text>
+        <View style={[s.week, { height: row }]}>
+          {initials.map((d, i) => (
+            <View key={i} style={s.dayBox}>
+              <Text allowFontScaling={false} style={[s.initial, { fontSize: Math.max(11, font - 2) }]}>
+                {d}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {weeks.map((week, i) => (
+          <View key={i} style={[s.week, { height: row }]}>
+            {week.map((day, j) => {
+              const today = day === now.getDate();
+              return (
+                <View key={j} style={s.dayBox}>
+                  {today && <View style={[s.today, { width: row, height: row, borderRadius: row / 2 }]} />}
+                  <Text allowFontScaling={false} style={[s.day, { fontSize: font }, today && s.todayText]}>
+                    {day ?? ""}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    );
+  }
+  const day = (
+    <Text allowFontScaling={false} style={[s.bigDay, { fontSize: Math.round(height * 0.4), lineHeight: Math.round(height * 0.46) }]}>
+      {now.getDate()}
+    </Text>
+  );
+  if (size === "2x1") {
+    return (
+      <View style={[s.pad, s.row]} accessible accessibilityLabel={label}>
+        {day}
+        <View style={s.grow}>
+          <T style={s.red} numberOfLines={1} adjustsFontSizeToFit>
+            {capitals(dates.weekday.format(now))}
+          </T>
+          <T style={s.title} numberOfLines={1} adjustsFontSizeToFit>
+            {dates.month.format(now)}
+          </T>
+          <T style={s.sub}>{now.getFullYear()}</T>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={[s.center, s.tight]} accessible accessibilityLabel={label}>
+      <T style={s.red} numberOfLines={1}>
+        {capitals(dates.short.format(now))}
+      </T>
+      {day}
+      <T style={[s.sub, { maxWidth: width - 16 }]} numberOfLines={1} adjustsFontSizeToFit>
+        {dates.month.format(now)}
+      </T>
+    </View>
+  );
+}
+
+function Weather({ size, height }: Props) {
+  const { t } = useTranslation();
+  const state = useWeather(true);
+
+  if (state.kind !== "ready") {
+    const off = state.kind === "needsPermission" || state.kind === "denied";
+    const text = off ? t(size === "1x1" ? "deck.allow" : "deck.allowLocation") : t(state.kind === "error" ? "idle.weatherError" : "idle.weatherLoading");
+    // Asked from the tile itself, when the person taps it.
+    const allow = async () => {
+      if (await askForLocation().catch(() => false)) return;
+      Alert.alert(t("idleSettings.locationTitle"), t("idleSettings.locationText"), [
+        { text: t("pc.cancel"), style: "cancel" },
+        { text: t("pair.openSettings"), onPress: () => Linking.openSettings() },
+      ]);
+    };
+    const Icon = off ? MapPinOff : Cloud;
+    return (
+      <Tap label={off ? t("deck.allowLocation") : text} onPress={off ? allow : undefined} style={[s.center, s.padSides]}>
+        <Icon size={26} color={off ? accents.clipboard : island.fg2} />
+        <T style={[s.sub, s.textCenter]} numberOfLines={2}>
+          {text}
+        </T>
+      </Tap>
+    );
+  }
+
+  const w = state.weather;
+  const now = weatherIcon(w.code, w.isDay);
+  const cond = t(`idle.weather.${condition(w.code)}`);
+  const highLow = t("idle.highLow", { high: w.high, low: w.low });
+  const label = `${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${cond}, ${highLow}`;
+  if (size === "1x1") {
+    return (
+      <View style={s.center} accessible accessibilityLabel={label}>
+        <now.Icon size={Math.round(height * 0.32)} color={now.color} />
+        <T style={s.temperature}>{w.temperature}°</T>
+      </View>
+    );
+  }
+  const head = (
+    <View style={s.row}>
+      <now.Icon size={40} color={now.color} />
+      <T style={[s.temperature, s.temperatureBig]}>{w.temperature}°</T>
+      <View style={s.grow}>
+        <T style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {cond}
+        </T>
+        <T style={s.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {highLow}
+        </T>
+        {w.place && (
+          <T style={s.sub} numberOfLines={1}>
+            {w.place}
+          </T>
+        )}
+      </View>
+    </View>
+  );
+  if (size === "2x1") {
+    return (
+      <View style={[s.pad, s.middle]} accessible accessibilityLabel={label}>
+        {head}
+      </View>
+    );
+  }
+  return (
+    <View style={[s.pad, s.spread]} accessible accessibilityLabel={label}>
+      {head}
+      <View style={s.days}>
+        {w.days.slice(1, 5).map((d) => {
+          const next = weatherIcon(d.code, true);
+          return (
+            <View key={d.date} style={s.forecast}>
+              {/* Noon, so the date doesn't slip a day in any time zone. */}
+              <T style={s.sub}>{dates.short.format(new Date(`${d.date}T12:00:00`))}</T>
+              <next.Icon size={24} color={next.color} />
+              <T style={s.title}>{d.high}°</T>
+              <T style={s.sub}>{d.low}°</T>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function MusicWidget({ size, width, height }: Props) {
+  const { t } = useTranslation();
+  const { call, status } = useLink();
+  const state = useTopic("music.state");
+  const artwork = useTopic("music.artwork");
+  const live = status.state === "connected";
+  const playing = !!state?.available && !!state.title;
+  const mine = playing && artwork?.trackKey === state.trackKey;
+  const cover = mine ? artwork.dataUrl : null;
+  const accent = mine ? artwork.accent : accents.music;
+  const open = () => router.push("/music");
+  const label = playing ? t("idle.nowPlaying", { title: state.title, artist: state.artist }) : t("music.nothingTitle");
+  const dim = !live && s.dim;
+
+  if (size === "1x1") {
+    return (
+      <Tap label={label} hint={t("music.open")} onPress={open} style={[s.center, dim]}>
+        {cover ? <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} /> : <Music size={Math.round(height * 0.36)} color={accent} />}
+      </Tap>
+    );
+  }
+
+  const big = size === "2x2";
+  const control = (name: string, command: "toggle" | "next" | "prev", enabled: boolean, Icon: LucideIcon, iconSize: number) => (
+    <Tap
+      label={name}
+      disabled={!enabled || !live}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        call("music.control", { command }).catch(() => {});
+      }}
+      style={[s.control, big && s.controlBig]}
+    >
+      <Icon size={iconSize} color={island.fg} fill={island.fg} />
+    </Tap>
+  );
+  const controls = playing && (
+    <View style={[s.controls, big && s.controlsBig]}>
+      {control(t("music.previous"), "prev", state.canPrev, SkipBack, big ? 26 : 20)}
+      {control(state.playing ? t("music.pause") : t("music.play"), "toggle", state.canToggle, state.playing ? Pause : Play, big ? 34 : 28)}
+      {control(t("music.next"), "next", state.canNext, SkipForward, big ? 26 : 20)}
+    </View>
+  );
+  const names = (
+    <>
+      <T style={s.title} numberOfLines={playing ? 1 : 2}>
+        {playing ? state.title : t("music.nothingTitle")}
+      </T>
+      {playing && !!state.artist && (
+        <T style={[s.sub, { color: big && cover ? island.fg : accent }]} numberOfLines={1}>
+          {state.artist}
+        </T>
+      )}
+    </>
+  );
+
+  if (big) {
+    return (
+      <View style={[s.fill, dim]}>
+        {cover && (
+          <>
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} />
+            {/* White on this foot is at least 5.7:1, even over a white cover. */}
+            <View style={s.foot} />
+          </>
+        )}
+        <Tap label={label} hint={t("music.open")} onPress={open} style={s.bigSong}>
+          {!cover && (
+            <View style={s.bigIcon}>
+              <Music size={Math.round(height * 0.24)} color={accent} />
+            </View>
+          )}
+          <View style={s.bigNames}>{names}</View>
+        </Tap>
+        {controls}
+      </View>
+    );
+  }
+  const side = Math.min(height - 24, Math.round(width * 0.36));
+  return (
+    <View style={[s.pad, s.row, dim]}>
+      <Tap label={label} hint={t("music.open")} onPress={open}>
+        {cover ? (
+          <Image source={{ uri: cover }} style={{ width: side, height: side, borderRadius: 12 }} />
+        ) : (
+          <View style={[s.noCover, { width: side, height: side }]}>
+            <Music size={Math.round(side * 0.4)} color={accent} />
+          </View>
+        )}
+      </Tap>
+      <View style={s.grow}>
+        <Tap hidden onPress={open}>
+          {names}
+        </Tap>
+        {controls}
+      </View>
+    </View>
+  );
+}
+
+function VolumeWidget({ size }: Props) {
+  const { t } = useTranslation();
+  const { hold } = useContext(DeckContext);
+  const v = useVolume();
+  const Icon = volumeIcon(v.percent, v.muted);
+  const known = !!v.volume?.available;
+  const value = !known ? "–" : v.muted ? t("sound.muted") : `${v.percent}%`;
+  const spoken = !known ? t("sound.unavailable") : v.muted ? t("sound.muted") : t("sound.percent", { value: v.percent });
+  const muteLabel = `${v.muted ? t("sound.unmute") : t("sound.mute")}, ${spoken}`;
+  const mute = v.live ? v.toggleMute : undefined;
+  const dim = !v.live && s.dim;
+  const tint = v.muted ? island.fg2 : island.fg;
+
+  if (size === "1x1") {
+    return (
+      <Tap label={muteLabel} onPress={mute} style={[s.center, s.padSides, dim]}>
+        <Icon size={34} color={tint} />
+        <T style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </T>
+      </Tap>
+    );
+  }
+  const big = size === "2x2";
+  const slider = (
+    <Slider
+      value={v.level}
+      onChange={v.onChange}
+      onCommit={v.onCommit}
+      onActive={hold}
+      height={big ? 52 : 36}
+      fill={v.muted ? island.fg3 : island.fg}
+      track={island.fill}
+      disabled={!v.live}
+      accessibilityLabel={t("sound.volume")}
+      accessibilityValue={spoken}
+    />
+  );
+  if (!big) {
+    return (
+      <View style={[s.pad, s.middle, dim]}>
+        <View style={s.row}>
+          <Tap label={muteLabel} onPress={mute} style={s.mute}>
+            <Icon size={24} color={tint} />
+          </Tap>
+          <T style={[s.sub, s.grow]} numberOfLines={1}>
+            {t("sound.volume")}
+          </T>
+          <T style={s.value}>{value}</T>
+        </View>
+        {slider}
+      </View>
+    );
+  }
+  return (
+    <View style={[s.pad, s.spread, dim]}>
+      <View style={s.row}>
+        <Icon size={26} color={tint} />
+        <T style={[s.title, s.grow]} numberOfLines={1}>
+          {t("sound.volume")}
+        </T>
+        <T style={[s.value, !v.muted && s.valueBig]}>{value}</T>
+      </View>
+      {slider}
+      <Tap label={muteLabel} onPress={mute} style={[s.muteWide, v.muted && s.muteOn]}>
+        <VolumeX size={20} color={v.muted ? island.bg : island.fg} />
+        <T style={[s.title, v.muted && s.muteOnText]}>{v.muted ? t("sound.unmute") : t("sound.mute")}</T>
+      </Tap>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  fill: { flex: 1 },
+  dim: { opacity: 0.5 },
+  disabled: { opacity: 0.35 },
+  pressed: { opacity: 0.6 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  tight: { gap: 0 },
+  textCenter: { textAlign: "center" },
+  pad: { flex: 1, padding: 12 },
+  padSides: { paddingHorizontal: 8 },
+  middle: { justifyContent: "center" },
+  spread: { justifyContent: "space-between" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, minWidth: 0 },
+  title: { ...type.subhead, fontWeight: "600", color: island.fg },
+  sub: { ...type.footnote, color: island.fg2 },
+  red: { ...type.footnote, fontWeight: "700", color: accents.stop },
+  monthTitle: { height: 24, paddingHorizontal: 4 },
+  bigDay: { color: island.fg, fontWeight: "500", fontVariant: ["tabular-nums"] },
+  week: { flexDirection: "row" },
+  dayBox: { flex: 1, alignItems: "center", justifyContent: "center" },
+  initial: { color: island.fg2, fontWeight: "600" },
+  day: { color: island.fg, fontVariant: ["tabular-nums"] },
+  today: { position: "absolute", backgroundColor: accents.stop },
+  todayText: { color: "#000", fontWeight: "700" },
+  temperature: { color: island.fg, fontSize: 26, fontWeight: "500", fontVariant: ["tabular-nums"] },
+  temperatureBig: { fontSize: 36 },
+  days: { flexDirection: "row" },
+  forecast: { flex: 1, alignItems: "center", gap: 4 },
+  noCover: { borderRadius: 12, backgroundColor: "#2c2c2e", alignItems: "center", justifyContent: "center" },
+  controls: { flexDirection: "row", justifyContent: "space-between" },
+  controlsBig: { justifyContent: "space-evenly", height: 56, paddingBottom: 6 },
+  control: { minWidth: 36, height: 44, alignItems: "center", justifyContent: "center" },
+  controlBig: { minWidth: 56, height: 50 },
+  // The names and the controls: 56 + about 48.
+  foot: { position: "absolute", left: 0, right: 0, bottom: 0, height: 112, backgroundColor: "rgba(0,0,0,0.6)" },
+  bigSong: { flex: 1, justifyContent: "flex-end" },
+  bigIcon: { flex: 1, alignItems: "center", justifyContent: "center" },
+  bigNames: { paddingHorizontal: 14, paddingBottom: 4 },
+  value: { ...type.headline, color: island.fg, fontVariant: ["tabular-nums"] },
+  valueBig: { fontSize: 30 },
+  mute: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  muteWide: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: 14, backgroundColor: island.fill },
+  muteOn: { backgroundColor: island.fg },
+  muteOnText: { color: island.bg },
+});

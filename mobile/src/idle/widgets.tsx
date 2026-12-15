@@ -106,6 +106,12 @@ const ICONS = {
   storm: [CloudLightning, CloudLightning],
 } as const;
 
+/** The icon for a WMO code, and its colour: yellow for the sun, else white. */
+export function weatherIcon(code: number, isDay: boolean) {
+  const cond = condition(code);
+  return { Icon: ICONS[cond][isDay ? 0 : 1], color: isDay && (cond === "clear" || cond === "partly") ? accents.notes : island.fg };
+}
+
 export function WeatherWidget({ state }: { state: WeatherState }) {
   const { t } = useTranslation();
   if (state.kind === "off") return null;
@@ -119,17 +125,15 @@ export function WeatherWidget({ state }: { state: WeatherState }) {
     );
   }
   const w = state.weather;
-  const cond = condition(w.code);
-  const Icon = ICONS[cond][w.isDay ? 0 : 1];
-  const sunny = w.isDay && (cond === "clear" || cond === "partly");
-  const label = t(`idle.weather.${cond}`);
+  const { Icon, color } = weatherIcon(w.code, w.isDay);
+  const label = t(`idle.weather.${condition(w.code)}`);
   return (
     <View
       style={s.widget}
       accessible
       accessibilityLabel={`${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${label}, ${t("idle.highLow", { high: w.high, low: w.low })}`}
     >
-      <Icon size={34} color={sunny ? accents.notes : island.fg} />
+      <Icon size={34} color={color} />
       <View>
         <Text style={s.temperature}>{w.temperature}°</Text>
         <Text style={s.widgetSub} numberOfLines={1}>
