@@ -5,7 +5,7 @@
 //! topic. Calls go through an allowlist to the same functions the island's
 //! commands use. A method that isn't here doesn't exist for the phone.
 
-use crate::apps::{lyrics, mixer, music, volume};
+use crate::apps::{lyrics, mixer, music, sessions, volume};
 use crate::db::Db;
 use std::sync::Arc;
 use serde_json::{Value, json};
@@ -21,9 +21,10 @@ pub const TOPICS: &[(&str, &str)] = &[
 
 /// Topics with no Duri event behind them: produced only while a phone listens.
 /// `audio.level` is the output meter, ~30 values a second; `system.stats`
-/// is how busy the PC is, one a second; the other two are the volume mixer's
-/// apps and outputs, when they change.
-pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS];
+/// is how busy the PC is, one a second; then the volume mixer's apps
+/// and outputs, when they change, and Claude Code's permission prompts: that
+/// a phone asks for them is how Duri knows one would show them.
+pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS, sessions::PROMPTS];
 
 pub fn is_topic(topic: &str) -> bool {
     TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
@@ -38,7 +39,7 @@ pub trait Bridge: Send + Sync {
     fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>>;
     /// Calls that may take a while; the server runs them off the connection's thread.
     fn slow(&self, method: &str) -> bool {
-        matches!(method, "music.lyrics" | "deck.press" | "audio.icon")
+        matches!(method, "music.lyrics" | "deck.press" | "audio.icon" | "claude.answer")
     }
 }
 
@@ -58,6 +59,7 @@ impl Bridge for AppBridge {
             "audio.level" => crate::apps::meter::set_remote(&self.0, on),
             super::stats::TOPIC => super::stats::set_remote(&self.0, on),
             mixer::APPS | mixer::OUTPUTS => mixer::set_remote(&self.0, topic, on),
+            sessions::PROMPTS => sessions::set_remote(on),
             _ => {}
         }
     }
@@ -78,6 +80,7 @@ impl Bridge for AppBridge {
             "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
             super::stats::TOPIC => super::stats::last(),
             mixer::APPS | mixer::OUTPUTS => mixer::last(topic),
+            sessions::PROMPTS => serde_json::to_value(sessions::prompts(app)?).ok(),
             "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
             _ => None,
         }
@@ -142,6 +145,11 @@ impl Bridge for AppBridge {
             },
             "audio.icon" => match arg("id") {
                 Value::String(id) => to_value(Ok(mixer::icon(&id))),
+                _ => Err("badArgs".into()),
+            },
+            // By the prompt's own id: an answer can't land on the next one.
+            "claude.answer" => match (arg("id").as_str(), arg("answer").as_str()) {
+                (Some(id), Some(answer)) => done(sessions::answer_from_phone(app, id, answer)),
                 _ => Err("badArgs".into()),
             },
             "volume.toggleMute" => done(volume::volume_toggle_mute(app.try_state()?)),

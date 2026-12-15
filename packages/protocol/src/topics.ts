@@ -60,6 +60,28 @@ export interface AudioOutput {
   current: boolean;
 }
 
+/** A Claude Code permission prompt. Mirrors `Prompt` and `Ask` in src-tauri/src/apps. */
+export interface ClaudePrompt {
+  id: string;
+  /** The project folder's name. */
+  project: string;
+  /** Unix ms, by the PC's clock. */
+  askedAt: number;
+  /** "Bash", "Edit", "mcp__server__tool"… */
+  tool: string;
+  /** Claude's own words on what it is for. */
+  reason: string | null;
+  file: string | null;
+  /** The command, the file's new text, the link or the plan. */
+  body: string;
+  /** `body` is a diff: every line starts with "-", "+" or a space. */
+  diff: boolean;
+  /** Everything else the tool was given, "name: value" by line. */
+  rest: string | null;
+  /** Too long: some of it isn't here. */
+  cut: boolean;
+}
+
 /** Mirrors `Stats` in src-tauri/src/remote/stats.rs. Sizes in bytes, speeds in bytes per second. */
 export interface SystemStats {
   /** 0–100 */
@@ -91,6 +113,8 @@ export interface Topics {
   /** Apps with sound, those heard lately first; only while subscribed. */
   "audio.apps": MixerApp[];
   "audio.outputs": AudioOutput[];
+  /** Waiting for an answer, the oldest first. Subscribed by whoever would show them. */
+  "claude.prompts": ClaudePrompt[];
 }
 
 export type Topic = keyof Topics;
@@ -99,7 +123,7 @@ export type Topic = keyof Topics;
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons"];
 
 /** Subscribed only while something on screen needs them. */
-export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs"];
+export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "claude.prompts"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
@@ -117,6 +141,8 @@ export interface Methods {
   "audio.setOutput": { args: { id: string }; result: null };
   /** An app's icon as a PNG data URL. */
   "audio.icon": { args: { id: string }; result: string | null };
+  /** "terminal" leaves it to Claude Code's own prompt. Fails with "gone" when it was answered already. */
+  "claude.answer": { args: { id: string; answer: "allow" | "deny" | "terminal" }; result: null };
   /** Runs a button. Fails with "notFound", "missing" (its file is gone), "failed" or "blocked". */
   "deck.press": { args: { id: string }; result: null };
 }

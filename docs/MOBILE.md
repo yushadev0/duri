@@ -127,12 +127,13 @@ Topics and methods live in `packages/protocol/src/topics.ts` (types) and
 | `volume` | `volume://changed` | |
 | `deck.buttons` | `deck://buttons` | Id, name, icon and colour of each button; never what it does |
 | `audio.apps`, `audio.outputs` | `apps/mixer.rs` | On demand, when they change: the volume mixer's apps (by a hash of the program's path, never the path) and the outputs |
+| `claude.prompts` | `apps/sessions.rs` | On demand, while the app is on screen: permission prompts waiting. Being subscribed also tells Duri a phone would show them when the island is hidden |
 | `system.stats` | `remote/stats.rs` | On demand, once a second: CPU, GPU, RAM, network, disk, from the counters behind the taskbar clock's tokens |
 | `audio.level` | the output meter (`apps/meter.rs`) | On demand: the meter runs only while a phone subscribes (or Idle Mode on the PC is open); ~30 values a second |
 
 Methods: `pc.info`, `music.lyrics {artist, title, album, durationMs}` (the island's LRCLIB lookup
 and cache; run off the connection's thread, since it may go to the internet), `music.control {command}`, `music.seek {positionMs}`, `music.select
-{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`, `audio.setLevel {id, level}`, `audio.setMuted {id, muted}`, `audio.setOutput {id}`, `audio.icon {id}`, `deck.press {id}` (off the connection's thread). Anything else gets `unknownMethod`; bad
+{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`, `audio.setLevel {id, level}`, `audio.setMuted {id, muted}`, `audio.setOutput {id}`, `audio.icon {id}`, `claude.answer {id, answer}`, `deck.press {id}` (off the connection's thread). Anything else gets `unknownMethod`; bad
 arguments get `badArgs`. On `sub` the PC sends each topic's current value first, under the same
 lock as live events, so a snapshot never lands after a newer event. `bye` tells the phone
 whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing (`removed`).
@@ -150,7 +151,7 @@ when the app comes to the foreground or the network changes).
 
 iOS suspends the app soon after it leaves the screen, and the socket goes with it. Duri Mobile
 works while it is open, which is what a desk clock is. Notifications while the phone is locked
-(say, a Claude permission prompt) would need Apple's push service and a server: not planned.
+(say, a Claude permission prompt, which shows only while the app is open) would need Apple's push service and a server: not planned.
 `expo-keep-awake` keeps the screen on while Idle shows.
 
 ## Features
@@ -193,6 +194,13 @@ date is the day and month, a 2×2 date can hold the whole month.
 | System | CPU, GPU and RAM in one tile; network and disk too at 2×2 |
 | Processor, Graphics, Memory, Network, Disk | One each, with the last minute as a graph from 2×1 on |
 | Duri (later) | Timers, Claude sessions, a conversion or download in progress |
+
+**Claude permission prompts.** With Settings › Apps › Answer Permission Prompts in Duri on, a prompt
+drops in over whatever the phone shows, Idle included (`claude/PermissionLayer.tsx`; on iOS in a
+`FullWindowOverlay`, above native modals), with Allow, Deny and Answer on the PC. It shows everything
+the tool was given (`apps/ask.rs`), not the island's one line: text past 20,000 characters is cut and
+says so, and characters that don't show are written out. The buttons wait 0.7 s, so a tap meant for
+what was underneath doesn't answer. First answer wins, here or on the island.
 
 **Settings on the back.** A widget with something to set has a badge in edit mode; tapped, the tile
 turns over and grows into a card in the middle of the screen (`deck/FlipCard.tsx`). The clock has its
@@ -305,7 +313,7 @@ looks are the only continuous motion.
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons; next mDNS) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
-| **3. Power tools** (system widgets, app volumes and output built) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
+| **3. Power tools** (system widgets, app volumes and output, Claude permission prompts built) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 
 Each phase is tested on all four devices: iPhone, iPad, Android phone, Android tablet, in both

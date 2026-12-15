@@ -2,6 +2,7 @@
 //! work and `#[tauri::command]`s, and talks to the UI through events named
 //! `<app>://<event>`. Register new commands in `lib.rs`.
 
+mod ask;
 pub mod bluetooth;
 pub mod clipboard;
 pub mod convert;

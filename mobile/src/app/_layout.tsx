@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, View } from "react-native";
 import { useIdleSettings } from "@/idle/settings";
+import { PermissionLayer } from "@/claude/PermissionLayer";
 import { LinkProvider } from "@/link/LinkProvider";
 import { useColors } from "@/theme";
 
@@ -68,6 +69,7 @@ export default function RootLayout() {
             />
           </Stack>
         </ThemeProvider>
+        <PermissionLayer />
       </LinkProvider>
     </View>
   );

@@ -236,7 +236,7 @@
     "hideInFullscreen": "Tam Ekranda Gizle",
     "hideInFullscreenHint": "Önde tam ekran bir uygulama, oyun ya da video varken adayı gizler. Ses ve kilit tuşu göstergeleri yine görünür.",
     "claudePermissions": "İzin İsteklerini Duri'de Yanıtla",
-    "claudePermissionsHint": "Claude Code'un isteklerine adadan izin ver ya da reddet. Yanıtlanmayanlar 2 dakika sonra terminale döner.",
+    "claudePermissionsHint": "Claude Code'un isteklerine adadan ya da Duri Mobile açıkken telefonundan izin ver veya reddet. Yanıtlanmayanlar 2 dakika sonra terminale döner.",
     "shortcuts": "Klavye Kısayolları",
     "shortcutsHint": "Bir kısayola tıkla ve yeni tuşlara bas. Backspace kısayolu kapatır.",
     "shortcutIsland": "Adayı Aç",

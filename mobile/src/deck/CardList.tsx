@@ -7,22 +7,24 @@
  * React Native nor the react-native-screens in our builds offers. So on iOS
  * this is a plain view, moved by the finger when the list is longer.
  */
+import { ChevronDown } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, Platform, ScrollView, StyleSheet, View } from "react-native";
 
 /** How far a flick carries on, in ms of its speed. */
 const GLIDE = 220;
 
-export function CardList({ children }: { children: ReactNode }) {
-  if (Platform.OS === "ios") return <PlainList>{children}</PlainList>;
+/** Fills its box; with `max`, as tall as what is in it up to that, and it says when there is more below. */
+export function CardList({ children, max }: { children: ReactNode; max?: number }) {
+  if (Platform.OS === "ios") return <PlainList max={max}>{children}</PlainList>;
   return (
-    <ScrollView style={s.fill} keyboardShouldPersistTaps="handled" indicatorStyle="white">
+    <ScrollView style={max ? { maxHeight: max, flexGrow: 0 } : s.fill} persistentScrollbar={!!max} nestedScrollEnabled keyboardShouldPersistTaps="handled" indicatorStyle="white">
       {children}
     </ScrollView>
   );
 }
 
-function PlainList({ children }: { children: ReactNode }) {
+function PlainList({ children, max }: { children: ReactNode; max?: number }) {
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
   const y = useRef(new Animated.Value(0)).current;
@@ -32,6 +34,8 @@ function PlainList({ children }: { children: ReactNode }) {
   const end = Math.min(0, box - content);
   const limit = useRef(end);
   limit.current = end;
+  const [below, setBelow] = useState(true);
+  const more = !!max && end < 0 && below;
 
   // A taller card (the keyboard closed) leaves no gap under the list.
   useEffect(() => {
@@ -45,6 +49,7 @@ function PlainList({ children }: { children: ReactNode }) {
     const within = (v: number) => Math.min(0, Math.max(limit.current, v));
     const glide = (to: number) => {
       at.current = within(to);
+      setBelow(at.current > limit.current + 4);
       Animated.timing(y, { toValue: at.current, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
     };
     return PanResponder.create({
@@ -58,6 +63,7 @@ function PlainList({ children }: { children: ReactNode }) {
         const to = from + g.dy;
         const inside = within(to);
         at.current = inside;
+        setBelow(inside > limit.current + 4);
         y.setValue(inside + (to - inside) / 3);
       },
       onPanResponderRelease: (_, g) => glide(from + g.dy + g.vy * GLIDE),
@@ -66,11 +72,16 @@ function PlainList({ children }: { children: ReactNode }) {
   }, [y]);
 
   return (
-    <View style={[s.fill, s.clip]} onLayout={(e) => setBox(e.nativeEvent.layout.height)} {...pan.panHandlers}>
+    <View style={[max ? { height: Math.min(content, max) } : s.fill, s.clip]} onLayout={(e) => setBox(e.nativeEvent.layout.height)} {...pan.panHandlers}>
       {/* Out of the flow, so it keeps its own height. */}
       <Animated.View style={[s.content, { transform: [{ translateY: y }] }]} onLayout={(e) => setContent(e.nativeEvent.layout.height)}>
         {children}
       </Animated.View>
+      {more && (
+        <View style={s.more} pointerEvents="none">
+          <ChevronDown size={16} color="#000000" strokeWidth={3} />
+        </View>
+      )}
     </View>
   );
 }
@@ -78,5 +89,6 @@ function PlainList({ children }: { children: ReactNode }) {
 const s = StyleSheet.create({
   fill: { flex: 1 },
   clip: { overflow: "hidden" },
+  more: { position: "absolute", bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#ffffff" },
   content: { position: "absolute", left: 0, right: 0, top: 0 },
 });

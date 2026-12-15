@@ -10,11 +10,13 @@
 //!   `/duri/claude-permission` and waits. The island shows Allow / Deny; the
 //!   answer goes back as the hook's JSON output. With no answer, a hidden
 //!   island, or "Answer in Terminal", the hook prints nothing and Claude Code
-//!   asks in the terminal as usual.
+//!   asks in the terminal as usual. Paired phones get the same prompts, with
+//!   everything the tool was given ([`ask`]), as the topic [`PROMPTS`].
 //!
 //! The state logic lives in [`Book`] as plain functions so it can be tested
 //! without either tool installed.
 
+use super::ask::{self, Ask};
 use crate::time::now_ms;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -23,6 +25,7 @@ use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -35,6 +38,10 @@ const PERMISSION_PATH: &str = "/duri/claude-permission";
 /// How long a permission prompt waits for an answer in the island before
 /// Claude Code falls back to asking in the terminal.
 const PERMISSION_WAIT_MS: i64 = 120_000;
+/// The prompts waiting for an answer, for paired phones (on demand).
+pub const PROMPTS: &str = "claude.prompts";
+/// A phone is connected and would show a prompt.
+static PHONE: AtomicBool = AtomicBool::new(false);
 const LIST_PATH: &str = "/duri/sessions";
 const MAX_BODY: usize = 1 << 20;
 /// Sessions with no news for this long are dropped.
@@ -89,6 +96,20 @@ pub struct Permission {
     /// "Bash · npm test"
     pub detail: String,
     pub asked_at: i64,
+    /// All of it, for the phone; the island shows `detail`.
+    #[serde(skip)]
+    pub ask: Ask,
+}
+
+/// A permission prompt as phones get it. Mirrors `ClaudePrompt` in packages/protocol.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Prompt {
+    id: String,
+    project: String,
+    asked_at: i64,
+    #[serde(flatten)]
+    ask: Ask,
 }
 
 /// How the person answered a permission prompt from the island.
@@ -101,11 +122,13 @@ pub enum Answer {
 }
 
 /// The hook's output for an answer; `None` prints nothing (terminal prompt).
-pub fn permission_output(answer: Answer) -> Option<String> {
-    let decision = match answer {
-        Answer::Allow => json!({ "behavior": "allow" }),
-        Answer::Deny => json!({ "behavior": "deny", "message": "Denied from Duri." }),
-        Answer::Terminal => return None,
+/// `input` is given back with an Allow for the tools that need it.
+pub fn permission_output(answer: Answer, input: Option<&Value>) -> Option<String> {
+    let decision = match (answer, input) {
+        (Answer::Allow, Some(input)) => json!({ "behavior": "allow", "updatedInput": input }),
+        (Answer::Allow, None) => json!({ "behavior": "allow" }),
+        (Answer::Deny, _) => json!({ "behavior": "deny", "message": "Denied from Duri." }),
+        (Answer::Terminal, _) => return None,
     };
     Some(json!({ "hookSpecificOutput": { "hookEventName": "PermissionRequest", "decision": decision } }).to_string())
 }
@@ -279,11 +302,24 @@ impl Book {
         let Some(id) = ev.get("session_id").and_then(Value::as_str) else { return false };
         let cwd = ev.get("cwd").and_then(Value::as_str).unwrap_or("");
         let tool = ev.get("tool_name").and_then(Value::as_str).unwrap_or("Tool");
-        let detail = describe_tool(tool, ev.get("tool_input").unwrap_or(&Value::Null));
+        let input = ev.get("tool_input").unwrap_or(&Value::Null);
+        let detail = describe_tool(tool, input);
         let s = self.upsert(id, Agent::Claude, cwd, at);
         Self::set(s, Status::Waiting, Some(detail.clone()), at);
-        s.permission = Some(Permission { id: perm_id.to_string(), detail, asked_at: at });
+        s.permission = Some(Permission { id: perm_id.to_string(), detail, asked_at: at, ask: ask::of(tool, input) });
         true
+    }
+
+    /// Prompts waiting for an answer, the oldest first.
+    pub fn prompts(&self) -> Vec<Prompt> {
+        let mut v: Vec<Prompt> = self
+            .sessions
+            .values()
+            .filter_map(|s| s.permission.as_ref().map(|p| (s, p)))
+            .map(|(s, p)| Prompt { id: p.id.clone(), project: s.project.clone(), asked_at: p.asked_at, ask: p.ask.clone() })
+            .collect();
+        v.sort_by(|a, b| a.asked_at.cmp(&b.asked_at).then_with(|| a.id.cmp(&b.id)));
+        v
     }
 
     /// Clears the prompt `perm_id` after it was answered. Returns whether it was found.
@@ -478,7 +514,14 @@ pub fn install_hooks(settings: &mut Value) -> Result<(), String> {
 
 /// Permission prompts waiting for an answer: the open HTTP request of each
 /// hook, answered once the person decides (or the wait runs out).
-type Pending = HashMap<String, (tiny_http::Request, i64)>;
+type Pending = HashMap<String, Waiting>;
+
+struct Waiting {
+    request: tiny_http::Request,
+    at: i64,
+    /// What an Allow has to give back, for the tools that need it.
+    input: Option<Value>,
+}
 
 pub struct Sessions {
     book: Mutex<Book>,
@@ -492,11 +535,40 @@ fn emit(app: &AppHandle, book: &Book) {
 }
 
 fn with_book(app: &AppHandle, f: impl FnOnce(&mut Book) -> bool) {
-    let state = app.state::<Sessions>();
-    let Ok(mut book) = state.book.lock() else { return };
-    if f(&mut book) {
+    {
+        let state = app.state::<Sessions>();
+        let Ok(mut book) = state.book.lock() else { return };
+        if !f(&mut book) {
+            return;
+        }
         emit(app, &book);
     }
+    tell_phones(app);
+}
+
+/// Sends phones the prompts when they changed. Outside the book's lock: the
+/// connections' lock is taken here, and a connection subscribing takes the book's.
+fn tell_phones(app: &AppHandle) {
+    static SENT: Mutex<Vec<Prompt>> = Mutex::new(Vec::new());
+    // Held to the end, so the last one sent is the latest.
+    let Ok(mut sent) = SENT.lock() else { return };
+    let Some(now) = prompts(app) else { return };
+    if *sent == now {
+        return;
+    }
+    if let Ok(json) = serde_json::to_string(&now) {
+        crate::remote::publish(app, PROMPTS, &json);
+    }
+    *sent = now;
+}
+
+pub fn prompts(app: &AppHandle) -> Option<Vec<Prompt>> {
+    Some(app.try_state::<Sessions>()?.book.lock().ok()?.prompts())
+}
+
+/// Whether a phone is there to show prompts.
+pub fn set_remote(on: bool) {
+    PHONE.store(on, Ordering::SeqCst);
 }
 
 pub fn init(app: &AppHandle) {
@@ -541,15 +613,15 @@ fn spawn_server(app: AppHandle) {
                     let mut body = Vec::new();
                     let _ = req.as_reader().take(MAX_BODY as u64).read_to_end(&mut body);
                     let ev = serde_json::from_slice::<Value>(&body).ok();
-                    // Nobody can see the island: let Claude ask in the terminal.
-                    let visible = app.state::<crate::island_window::IslandState>().is_visible();
-                    let Some(ev) = ev.filter(|_| visible) else {
+                    // Nobody would see it, or Allow and Deny don't answer it: let Claude ask in the terminal.
+                    let visible = app.state::<crate::island_window::IslandState>().is_visible() || PHONE.load(Ordering::SeqCst);
+                    let Some(ev) = ev.filter(|ev| visible && ask::answerable(ev)) else {
                         let _ = req.respond(tiny_http::Response::empty(204));
                         continue;
                     };
                     let id = uuid::Uuid::new_v4().to_string();
                     if let Ok(mut p) = app.state::<Sessions>().pending.lock() {
-                        p.insert(id.clone(), (req, now_ms()));
+                        p.insert(id.clone(), Waiting { request: req, at: now_ms(), input: ask::give_back(&ev) });
                     }
                     with_book(&app, |b| b.request_permission(&ev, &id, now_ms()));
                     continue;
@@ -568,11 +640,13 @@ fn spawn_server(app: AppHandle) {
         .expect("failed to spawn sessions server");
 }
 
-/// Sends the answer to a waiting hook and updates the session.
-pub fn answer_permission(app: &AppHandle, perm_id: &str, answer: Answer) {
+/// Sends the answer to a waiting hook and updates the session. False when
+/// nothing waits for it any more.
+pub fn answer_permission(app: &AppHandle, perm_id: &str, answer: Answer) -> bool {
     let request = app.state::<Sessions>().pending.lock().ok().and_then(|mut p| p.remove(perm_id));
-    if let Some((req, _)) = request {
-        let _ = match permission_output(answer) {
+    let waited = request.is_some();
+    if let Some(Waiting { request: req, input, .. }) = request {
+        let _ = match permission_output(answer, input.as_ref()) {
             Some(body) => {
                 let header = tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap();
                 req.respond(tiny_http::Response::from_string(body).with_header(header))
@@ -581,6 +655,7 @@ pub fn answer_permission(app: &AppHandle, perm_id: &str, answer: Answer) {
         };
     }
     with_book(app, |b| b.resolve_permission(perm_id, answer, now_ms()));
+    waited
 }
 
 /// Hands prompts nobody answered back to the terminal.
@@ -594,7 +669,7 @@ fn spawn_permission_timeouts(app: AppHandle) {
                 .state::<Sessions>()
                 .pending
                 .lock()
-                .map(|p| p.iter().filter(|(_, (_, at))| now - at > PERMISSION_WAIT_MS).map(|(id, _)| id.clone()).collect())
+                .map(|p| p.iter().filter(|(_, w)| now - w.at > PERMISSION_WAIT_MS).map(|(id, _)| id.clone()).collect())
                 .unwrap_or_default();
             for id in expired {
                 answer_permission(&app, &id, Answer::Terminal);
@@ -721,14 +796,22 @@ pub struct HookStatus {
 /// Answers a permission prompt shown in the island: "allow", "deny" or "terminal".
 #[tauri::command]
 pub fn session_permission(app: AppHandle, id: String, answer: String) -> Result<(), String> {
-    let answer = match answer.as_str() {
+    answer_text(&app, &id, &answer).map(|_| ())
+}
+
+/// The same from a phone, which is told when it was too late ("gone").
+pub fn answer_from_phone(app: &AppHandle, id: &str, answer: &str) -> Result<(), String> {
+    if answer_text(app, id, answer)? { Ok(()) } else { Err("gone".into()) }
+}
+
+fn answer_text(app: &AppHandle, id: &str, answer: &str) -> Result<bool, String> {
+    let answer = match answer {
         "allow" => Answer::Allow,
         "deny" => Answer::Deny,
         "terminal" => Answer::Terminal,
         other => return Err(format!("unknown answer: {other}")),
     };
-    answer_permission(&app, &id, answer);
-    Ok(())
+    Ok(answer_permission(app, id, answer))
 }
 
 /// Turns answering permission prompts from the island on or off.
@@ -913,6 +996,22 @@ mod tests {
     }
 
     #[test]
+    fn phones_get_all_of_a_prompt_and_the_island_its_summary() {
+        let mut b = Book::default();
+        let long = format!("echo {}", "x".repeat(200));
+        for (id, at) in [("s2", 20), ("s1", 10)] {
+            let ev = json!({ "session_id": id, "cwd": "/p/app", "tool_name": "Bash", "tool_input": { "command": long } });
+            b.request_permission(&ev, &format!("p-{id}"), at);
+        }
+        let v = serde_json::to_value(b.prompts()).unwrap();
+        assert_eq!(v[0]["id"], "p-s1");
+        assert_eq!((&v[0]["project"], &v[0]["tool"], &v[0]["body"]), (&json!("app"), &json!("Bash"), &json!(long)));
+        assert!(!serde_json::to_string(&b.list()).unwrap().contains(&long));
+        b.resolve_permission("p-s1", Answer::Allow, 30);
+        assert_eq!(b.prompts().len(), 1);
+    }
+
+    #[test]
     fn stale_permission_prompt_clears_when_claude_moves_on() {
         let mut b = Book::default();
         let ev = json!({ "session_id": "s1", "tool_name": "Edit" });
@@ -925,13 +1024,16 @@ mod tests {
 
     #[test]
     fn permission_output_matches_claude_code() {
-        let allow: Value = serde_json::from_str(&permission_output(Answer::Allow).unwrap()).unwrap();
+        let allow: Value = serde_json::from_str(&permission_output(Answer::Allow, None).unwrap()).unwrap();
         assert_eq!(allow["hookSpecificOutput"]["hookEventName"], "PermissionRequest");
         assert_eq!(allow["hookSpecificOutput"]["decision"]["behavior"], "allow");
-        let deny: Value = serde_json::from_str(&permission_output(Answer::Deny).unwrap()).unwrap();
+        let deny: Value = serde_json::from_str(&permission_output(Answer::Deny, None).unwrap()).unwrap();
         assert_eq!(deny["hookSpecificOutput"]["decision"]["behavior"], "deny");
         assert!(deny["hookSpecificOutput"]["decision"]["message"].is_string());
-        assert_eq!(permission_output(Answer::Terminal), None);
+        assert_eq!(permission_output(Answer::Terminal, None), None);
+        let plan = json!({ "plan": "Do it" });
+        let allow: Value = serde_json::from_str(&permission_output(Answer::Allow, Some(&plan)).unwrap()).unwrap();
+        assert_eq!(allow["hookSpecificOutput"]["decision"]["updatedInput"], plan);
     }
 
     #[test]

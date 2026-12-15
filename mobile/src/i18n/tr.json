@@ -244,5 +244,18 @@
     "locationText": "Bulunduğun yerin hava durumunu göstermek için Ayarlar'dan Duri'nin konumunu kullanmasına izin ver.",
     "network": "Ağ",
     "reactive": "Reaktif"
+  },
+  "claude": {
+    "command": "Claude bir komut çalıştırmak istiyor",
+    "file": "Claude bir dosyayı değiştirmek istiyor",
+    "web": "Claude bir sayfa açmak istiyor",
+    "plan": "Claude bir plan hazırladı",
+    "tool": "Claude {{tool}} aracını kullanmak istiyor",
+    "count": "1 / {{total}}",
+    "cut": "Tamamı gösterilemeyecek kadar uzun. İzin vermeden önce kalanına bilgisayarda bak.",
+    "allow": "İzin Ver",
+    "deny": "Reddet",
+    "terminal": "Bilgisayarda Yanıtla",
+    "failed": "Yanıt bilgisayara ulaşmadı. Tekrar dene."
   }
 }
