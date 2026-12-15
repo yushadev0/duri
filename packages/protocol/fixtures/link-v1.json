@@ -1,4 +1,5 @@
 {
+  "_note": "Test data only, not real keys: the secrets are simple counting sequences made up for the tests. Real keys are random, made on each device, and never in this repository.",
   "pcSecret": "01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da",
   "pcEphemeralSecret": "020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4db",
   "phoneSecret": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dc",
