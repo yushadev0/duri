@@ -202,11 +202,15 @@ function Synced({ state, timeline, fontSize, accent, reduceMotion }: { state: Mu
   const pos = usePosition(state, timeline.wordTimed ? 80 : 200);
   const idx = indexAt(timeline.lines, pos);
   const [viewport, setViewport] = useState(0);
+  // Where each line is. Never cleared: onLayout only fires for a line whose
+  // layout changed, so a cleared place might never be reported again and the
+  // list would stop following the song.
   const tops = useRef<{ y: number; h: number }[]>([]);
   const [measured, setMeasured] = useState(0);
   const translate = useRef(new Animated.Value(0)).current;
   const offset = useMemo(() => Animated.multiply(translate, 1), [translate]);
-  const first = useRef(true);
+  /** The lyrics the list was last placed for. */
+  const placed = useRef<Timeline | null>(null);
   const current = useRef(idx);
   current.current = idx;
   // Stable, so lines that didn't change skip rendering (Line is memoized).
@@ -220,19 +224,15 @@ function Synced({ state, timeline, fontSize, accent, reduceMotion }: { state: Mu
     const at = tops.current[Math.max(0, idx)];
     if (!at || !viewport) return;
     const y = viewport * ANCHOR - (at.y + at.h / 2);
-    // The first placement (and every one under Reduce Motion) jumps.
-    if (first.current || reduceMotion) {
-      first.current = false;
+    // The first placement of a song (and every one under Reduce Motion) jumps.
+    const jump = placed.current !== timeline || reduceMotion;
+    placed.current = timeline;
+    if (jump) {
       translate.setValue(y);
       return;
     }
     Animated.timing(translate, { toValue: y, duration: GLIDE_MS, easing: EASE, useNativeDriver: true }).start();
-  }, [idx, viewport, measured, reduceMotion, translate]);
-
-  useEffect(() => {
-    first.current = true;
-    tops.current = [];
-  }, [timeline]);
+  }, [idx, viewport, measured, timeline, reduceMotion, translate]);
 
   return (
     <View style={s.viewport} onLayout={(e: LayoutChangeEvent) => setViewport(e.nativeEvent.layout.height)}>
