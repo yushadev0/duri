@@ -225,7 +225,9 @@ Button kinds:
 | Mouse | A click or the wheel, where the pointer is |
 | Media | Play/pause, next, previous, stop, mute, volume |
 | Duri (later) | Start a timer, open the island's Notes, paste a clipboard item… |
-| Macro (phase 3) | A sequence of the above with waits |
+| Volume | Sets the PC's master volume |
+| Sound output | Switches to one output |
+| Macro | Up to 30 of the above in order, with waits; it ends at the first that fails, and a second press stops it |
 
 Buttons are made in Settings › Duri Mobile › Deck Buttons (`src/settings/DeckButtons.tsx`), kept in
 the database and run by `src-tauri/src/remote/deck.rs`. Every paired device sees the same buttons and
@@ -239,8 +241,8 @@ removed, a `+` sheet adds new ones from a list grouped by kind, and Done leaves 
 ### Sound and Music
 
 Music shows the same now-playing as the island, with the cover's tint, seek, the player switcher
-and the master volume under the transport. It opens from the Deck's Music widget. Output
-device and per-app volume come in phase 3 (Windows audio sessions).
+and the master volume under the transport. It opens from the Deck's Music widget. The output
+and each app's volume are on the Deck's Volume and App Volumes widgets.
 
 ### Safety rules
 
@@ -313,7 +315,7 @@ looks are the only continuous motion.
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons; next mDNS) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
-| **3. Power tools** (system widgets, app volumes and output, Claude permission prompts built) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
+| **3. Power tools** (done) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 
 Each phase is tested on all four devices: iPhone, iPad, Android phone, Android tablet, in both

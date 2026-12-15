@@ -9,7 +9,7 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Image, Linking, StyleSheet, Text, View } from "react-native";
@@ -505,13 +505,18 @@ export function useDeckButton(id?: string) {
 /** A short flash when the PC did it, the reason for a moment when it couldn't. */
 const DONE_MS = 260;
 const FAILED_MS = 3000;
-const REASONS = ["notFound", "missing", "blocked", "offline"];
+const REASONS = ["notFound", "missing", "noOutput", "blocked", "offline"];
+/** A macro still going after this shows that a tap stops it. */
+const RUNNING_MS = 300;
 
 function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
   const { t } = useTranslation();
   const { call, status } = useLink();
   const button = useDeckButton(id);
   const [result, setResult] = useState<"done" | (string & {}) | null>(null);
+  /** A macro has been going for a moment. */
+  const [running, setRunning] = useState(false);
+  const going = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -530,9 +535,22 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
     if (!id) return;
     // On the press, not on the answer: it should feel like a key.
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Pressed again, a macro stops; the first press gets the answer.
+    if (going.current) {
+      call("deck.press", { id }).catch(() => {});
+      return;
+    }
+    const slow = button?.macro ? setTimeout(() => setRunning(true), RUNNING_MS) : undefined;
+    going.current = !!button?.macro;
     call("deck.press", { id })
+      .finally(() => {
+        clearTimeout(slow);
+        going.current = false;
+        setRunning(false);
+      })
       .then(() => show("done", DONE_MS))
       .catch((e: Error) => {
+        if (e.message === "stopped") return;
         const reason = t(`deck.failed.${REASONS.includes(e.message) ? e.message : "other"}`);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         AccessibilityInfo.announceForAccessibility(reason);
@@ -543,16 +561,17 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
   const failed = result !== null && result !== "done";
   const name = button?.name ?? (button === null ? t("deck.deleted") : "…");
   const color = button ? deckColor(button.color) : island.fg3;
-  const Icon = failed ? CircleAlert : DECK_ICON_VIEWS[deckIcon(button?.icon ?? "")];
+  const Icon = failed ? CircleAlert : running ? Square : DECK_ICON_VIEWS[deckIcon(button?.icon ?? "")];
   const wide = size === "2x1";
   const side = Math.round(height * (size === "2x2" ? 0.36 : wide ? 0.44 : 0.4));
   return (
     <Tap
       label={name}
+      hint={running ? t("deck.stopMacro") : undefined}
       onPress={button && live ? press : undefined}
-      style={[wide ? s.wideButton : s.center, s.padSides, !(button && live) && s.dim, result === "done" && { backgroundColor: color + "40" }]}
+      style={[wide ? s.wideButton : s.center, s.padSides, !(button && live) && s.dim, (running || result === "done") && { backgroundColor: color + "40" }]}
     >
-      {button?.icon === "app" && button.image && !failed ? (
+      {button?.icon === "app" && button.image && !failed && !running ? (
         <Image source={{ uri: button.image }} style={{ width: side, height: side }} resizeMode="contain" />
       ) : (
         <Icon size={Math.round(side * 0.85)} color={failed ? accents.stop : color} />

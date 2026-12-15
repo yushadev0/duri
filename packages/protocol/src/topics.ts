@@ -143,7 +143,10 @@ export interface Methods {
   "audio.icon": { args: { id: string }; result: string | null };
   /** "terminal" leaves it to Claude Code's own prompt. Fails with "gone" when it was answered already. */
   "claude.answer": { args: { id: string; answer: "allow" | "deny" | "terminal" }; result: null };
-  /** Runs a button. Fails with "notFound", "missing" (its file is gone), "failed" or "blocked". */
+  /**
+   * Runs a button. A macro answers when it has finished; pressed again meanwhile, it stops.
+   * Fails with "notFound", "missing" (its file is gone), "noOutput", "blocked", "stopped" or "failed".
+   */
   "deck.press": { args: { id: string }; result: null };
 }
 

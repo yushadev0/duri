@@ -77,6 +77,8 @@ export interface DeckButton {
   color: string;
   /** PNG data URL. */
   image: string | null;
+  /** Several steps: it may take a while, and a second press stops it. */
+  macro?: boolean;
 }
 
 /** The icon to draw; an unknown name (a newer Duri) gets the plain one. */

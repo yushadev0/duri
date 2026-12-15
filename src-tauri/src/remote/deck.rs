@@ -6,7 +6,9 @@
 
 use crate::db::Db;
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 
 /// Duri's event behind the `deck.buttons` topic.
@@ -15,6 +17,9 @@ const NS: &str = "remote";
 const KEY: &str = "deckButtons";
 const MAX_BUTTONS: usize = 200;
 const MAX_TEXT: usize = 2000;
+const MAX_STEPS: usize = 30;
+/// A wait between a macro's steps, in ms.
+const WAIT: std::ops::RangeInclusive<u32> = 100..=60_000;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -45,7 +50,12 @@ pub enum MediaKey {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Action {
     /// An installed app, by its id in Windows' Apps folder.
-    App { id: String },
+    App {
+        id: String,
+        /// For Settings to show.
+        #[serde(default)]
+        name: String,
+    },
     /// A file, folder or program on this PC.
     File { path: String },
     /// A website, or any link Windows knows (`spotify:`, `steam://`…).
@@ -55,6 +65,14 @@ pub enum Action {
     Text { text: String },
     Mouse { input: MouseInput },
     Media { key: MediaKey },
+    /// The master volume, in percent.
+    Volume { level: u8 },
+    /// Where the PC plays sound; the name is for Settings to show.
+    Output { id: String, name: String },
+    /// Only between a macro's steps.
+    Wait { ms: u32 },
+    /// The others in a row, until one fails.
+    Macro { steps: Vec<Action> },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -81,12 +99,22 @@ pub struct Face<'a> {
     icon: &'a str,
     color: &'a str,
     image: Option<&'a str>,
+    /// Takes a while, and a second press stops it.
+    #[serde(rename = "macro")]
+    steps: bool,
 }
 
 fn faces(buttons: &[Button]) -> Vec<Face<'_>> {
     buttons
         .iter()
-        .map(|b| Face { id: &b.id, name: &b.name, icon: &b.icon, color: &b.color, image: b.image.as_deref().filter(|_| b.icon == "app") })
+        .map(|b| Face {
+            id: &b.id,
+            name: &b.name,
+            icon: &b.icon,
+            color: &b.color,
+            image: b.image.as_deref().filter(|_| b.icon == "app"),
+            steps: matches!(b.action, Action::Macro { .. }),
+        })
         .collect()
 }
 
@@ -118,8 +146,12 @@ fn check(mut b: Button) -> Result<Button, String> {
     if b.name.is_empty() {
         return Err("name".into());
     }
-    let ok = match &mut b.action {
-        Action::App { id } => !id.is_empty(),
+    if check_action(&mut b.action, false) { Ok(b) } else { Err("action".into()) }
+}
+
+fn check_action(action: &mut Action, in_macro: bool) -> bool {
+    match action {
+        Action::App { id, .. } => !id.is_empty(),
         Action::File { path } => {
             *path = path.trim().trim_matches('"').to_string();
             !path.is_empty()
@@ -137,8 +169,11 @@ fn check(mut b: Button) -> Result<Button, String> {
             !text.is_empty()
         }
         Action::Mouse { .. } | Action::Media { .. } => true,
-    };
-    if ok { Ok(b) } else { Err("action".into()) }
+        Action::Volume { level } => *level <= 100,
+        Action::Output { id, .. } => !id.is_empty(),
+        Action::Wait { ms } => in_macro && WAIT.contains(ms),
+        Action::Macro { steps } => !in_macro && !steps.is_empty() && steps.len() <= MAX_STEPS && steps.iter_mut().all(|s| check_action(s, true)),
+    }
 }
 
 /// Settings changes come one at a time; this keeps read-then-write whole.
@@ -156,13 +191,53 @@ fn edit(app: &AppHandle, db: &Db, change: impl FnOnce(&mut Vec<Button>) -> Resul
 /// Runs a button. Blocks while it types, so never on a connection's thread.
 pub fn press(db: &Db, id: &str) -> Result<(), String> {
     let button = load(db).into_iter().find(|b| b.id == id).ok_or("notFound")?;
-    run(&button.action)
+    let Action::Macro { steps } = &button.action else { return run(&button.action) };
+    let stop = {
+        let mut running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, stop)) = running.iter().find(|(i, _)| i == id) {
+            stop.store(true, Ordering::SeqCst);
+            return Ok(());
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        running.push((id.to_string(), stop.clone()));
+        stop
+    };
+    let result = play(steps, &stop, run);
+    RUNNING.lock().unwrap_or_else(|e| e.into_inner()).retain(|(i, _)| i != id);
+    result
+}
+
+/// Macros under way, by their button, and how to stop each.
+static RUNNING: Mutex<Vec<(String, Arc<AtomicBool>)>> = Mutex::new(Vec::new());
+
+/// A macro's steps in order. It ends at the first that fails: what follows,
+/// text or keys say, would land somewhere else. Fails with "stopped" when
+/// pressed again meanwhile.
+fn play(steps: &[Action], stop: &AtomicBool, mut run: impl FnMut(&Action) -> Result<(), String>) -> Result<(), String> {
+    for step in steps {
+        let wait = if let Action::Wait { ms } = step { *ms } else { 0 };
+        let until = Instant::now() + Duration::from_millis(wait as u64);
+        loop {
+            if stop.load(Ordering::SeqCst) {
+                return Err("stopped".into());
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            std::thread::sleep(left.min(Duration::from_millis(50)));
+        }
+        if wait == 0 {
+            run(step)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
 fn run(action: &Action) -> Result<(), String> {
     match action {
-        Action::App { id } => shell::open(&format!("shell:AppsFolder\\{id}"), None),
+        Action::App { id, .. } => shell::open(&format!("shell:AppsFolder\\{id}"), None),
         Action::File { path } => {
             let p = std::path::Path::new(path);
             if !p.exists() {
@@ -175,6 +250,16 @@ fn run(action: &Action) -> Result<(), String> {
         Action::Text { text } => input::text(text),
         Action::Mouse { input } => input::mouse(*input),
         Action::Media { key } => input::media(*key),
+        Action::Volume { level } => crate::apps::volume::set_now(*level as f32 / 100.0).map_err(|e| {
+            log::warn!("deck button couldn't set the volume: {e}");
+            "failed".into()
+        }),
+        Action::Output { id, .. } => crate::apps::mixer::choose_now(id).map_err(|e| {
+            log::warn!("deck button couldn't change the output: {e}");
+            "noOutput".into()
+        }),
+        // Only `play` knows these.
+        Action::Wait { .. } | Action::Macro { .. } => Err("badArgs".into()),
     }
 }
 
@@ -579,6 +664,15 @@ pub async fn deck_apps() -> Result<Vec<InstalledApp>, String> {
     Ok(Vec::new())
 }
 
+/// The sound outputs connected now.
+#[tauri::command]
+pub async fn deck_outputs() -> Result<Vec<crate::apps::mixer::Output>, String> {
+    #[cfg(windows)]
+    return off_thread(crate::apps::mixer::outputs_now).await;
+    #[cfg(not(windows))]
+    Ok(Vec::new())
+}
+
 /// The icon for an app's id or a file's path.
 #[tauri::command]
 pub async fn deck_icon(app_id: Option<String>, path: Option<String>) -> Result<Option<String>, String> {
@@ -630,6 +724,56 @@ mod tests {
         db.set_json(NS, KEY, &vec![button(Action::Url { url: "https://example.com".into() })]).unwrap();
         assert_eq!(press(&db, "https://example.com"), Err("notFound".into()));
         assert_eq!(press(&db, r"C:\Windows\notepad.exe"), Err("notFound".into()));
+    }
+
+    #[test]
+    fn macros_run_in_order_and_end_at_a_failure() {
+        let text = |t: &str| Action::Text { text: t.into() };
+        let steps = [text("a"), Action::Wait { ms: 100 }, text("b"), text("bad"), text("c")];
+        let mut ran: Vec<String> = Vec::new();
+        let began = Instant::now();
+        let result = play(&steps, &AtomicBool::new(false), |a| {
+            let Action::Text { text } = a else { panic!("{a:?}") };
+            ran.push(text.clone());
+            if text == "bad" { Err("failed".into()) } else { Ok(()) }
+        });
+        assert_eq!(ran, ["a", "b", "bad"]);
+        assert_eq!(result, Err("failed".into()));
+        assert!(began.elapsed() >= Duration::from_millis(100));
+    }
+
+    #[test]
+    fn a_second_press_stops_a_macro() {
+        let db = Arc::new(Db::open_in_memory().unwrap());
+        let long = Button { id: "long".into(), ..button(Action::Macro { steps: vec![Action::Wait { ms: 60_000 }] }) };
+        db.set_json(NS, KEY, &vec![long]).unwrap();
+        let first = std::thread::spawn({
+            let db = db.clone();
+            move || press(&db, "long")
+        });
+        let running = || RUNNING.lock().unwrap().iter().any(|(id, _)| id == "long");
+        while !running() {
+            assert!(!first.is_finished());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert_eq!(press(&db, "long"), Ok(()));
+        assert_eq!(first.join().unwrap(), Err("stopped".into()));
+        assert!(!running());
+    }
+
+    #[test]
+    fn macros_are_checked() {
+        let made = |steps| check(button(Action::Macro { steps }));
+        let wait = |ms| Action::Wait { ms };
+        let ok = made(vec![Action::Url { url: "a.b".into() }, wait(100), Action::Volume { level: 40 }]).unwrap();
+        assert!(matches!(&ok.action, Action::Macro { steps } if steps[0] == Action::Url { url: "https://a.b".into() }));
+        assert!(serde_json::to_string(&faces(&[ok])).unwrap().contains(r#""macro":true"#));
+        for bad in [vec![], vec![wait(5)], vec![Action::Macro { steps: vec![wait(100)] }], vec![Action::Keys { keys: "".into() }], vec![wait(100); MAX_STEPS + 1]] {
+            assert!(made(bad).is_err());
+        }
+        assert!(check(button(wait(100))).is_err());
+        // Buttons from before an app kept its name.
+        assert_eq!(serde_json::from_str::<Action>(r#"{"kind":"app","id":"x"}"#).unwrap(), Action::App { id: "x".into(), name: "".into() });
     }
 
     #[test]

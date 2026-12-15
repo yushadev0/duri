@@ -82,6 +82,19 @@ pub fn device_changed() {
     DEVICE_CHANGED.store(true, Ordering::SeqCst);
 }
 
+/// Sets the master volume from any thread, on the output that is current now.
+#[cfg(windows)]
+pub fn set_now(level: f32) -> Result<(), String> {
+    audio::init_com();
+    let set = || {
+        let ep = audio::endpoint()?;
+        audio::set_level(&ep, level.clamp(0.0, 1.0))?;
+        // Turning it up should be heard.
+        if level > 0.0 { audio::set_mute(&ep, false) } else { Ok(()) }
+    };
+    set().map_err(|e: windows::core::Error| e.to_string())
+}
+
 /// Turns volume-key interception on or off (installs the hook the first time).
 pub fn set_replace_flyout(on: bool) {
     REPLACE_FLYOUT.store(on, Ordering::SeqCst);

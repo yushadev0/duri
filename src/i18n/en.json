@@ -323,7 +323,7 @@
       "title": "Deck Buttons",
       "newTitle": "New Button",
       "editTitle": "Edit Button",
-      "newHint": "Open an app or a website, or press keys on this PC from your phone.",
+      "newHint": "Open an app or a website, press keys, or do several things in a row on this PC from your phone.",
       "new": "New Button",
       "edit": "Edit",
       "save": "Save",
@@ -339,7 +339,11 @@
         "keys": "Press keys",
         "text": "Type text",
         "mouse": "Mouse",
-        "media": "Media"
+        "media": "Media",
+        "volume": "Set the volume",
+        "output": "Switch the sound output",
+        "wait": "Wait",
+        "macro": "Several steps (macro)"
       },
       "app": "App",
       "appHint": "Pick one from this PC.",
@@ -414,6 +418,28 @@
         "action": "Say what the button does first.",
         "full": "That's the most buttons Duri keeps. Delete one first.",
         "other": "Couldn't save the button. Try again."
+      },
+      "volume": "Volume",
+      "volumeHint": "The PC's master volume, from 0 to 100.",
+      "volumeTo": "Volume {{level}}%",
+      "percent": "{{level}}%",
+      "output": "Output",
+      "outputHint": "Headphones that aren't connected don't show up here.",
+      "choose": "Choose…",
+      "wait": "How Long",
+      "waitHint": "Gives an app time to open before the next step.",
+      "waitUnit": "s",
+      "seconds": "{{seconds}} s",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "macro": {
+        "title": "Steps",
+        "hint": "They run from top to bottom and stop if one doesn't work. Add a wait between opening an app and typing into it. On the phone, tapping the button again stops it.",
+        "add": "Add Step…",
+        "up": "Move up",
+        "down": "Move down",
+        "remove": "Remove",
+        "unfinished": "Not finished"
       }
     }
   },

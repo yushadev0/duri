@@ -57,7 +57,8 @@
       "missing": "File not found",
       "blocked": "Windows blocked it",
       "offline": "PC offline",
-      "other": "Didn't work"
+      "other": "Didn't work",
+      "noOutput": "That output isn't connected"
     },
     "system": {
       "cpu": "CPU",
@@ -106,7 +107,8 @@
       "hint": "Chooses another output",
       "note": "Changes where the PC plays sound.",
       "offline": "The outputs show up when the PC is connected."
-    }
+    },
+    "stopMacro": "Stops it"
   },
   "music": {
     "title": "Music",

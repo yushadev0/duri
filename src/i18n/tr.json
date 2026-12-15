@@ -323,7 +323,7 @@
       "title": "Panel Düğmeleri",
       "newTitle": "Yeni Düğme",
       "editTitle": "Düğmeyi Düzenle",
-      "newHint": "Telefonundan bu bilgisayarda uygulama ya da site aç, tuşlara bas.",
+      "newHint": "Telefonundan bu bilgisayarda uygulama ya da site aç, tuşlara bas veya birkaç işi art arda yap.",
       "new": "Yeni Düğme",
       "edit": "Düzenle",
       "save": "Kaydet",
@@ -339,7 +339,11 @@
         "keys": "Tuşlara bas",
         "text": "Metin yaz",
         "mouse": "Fare",
-        "media": "Medya"
+        "media": "Medya",
+        "volume": "Sesi ayarla",
+        "output": "Ses çıkışını değiştir",
+        "wait": "Bekle",
+        "macro": "Birkaç adım (makro)"
       },
       "app": "Uygulama",
       "appHint": "Bu bilgisayardakilerden seç.",
@@ -414,6 +418,28 @@
         "action": "Önce düğmenin ne yapacağını seç.",
         "full": "Duri'nin tutabildiği en fazla düğme bu kadar. Önce birini sil.",
         "other": "Düğme kaydedilemedi. Tekrar dene."
+      },
+      "volume": "Ses",
+      "volumeHint": "Bilgisayarın ana sesi, 0 ile 100 arası.",
+      "volumeTo": "Ses %{{level}}",
+      "percent": "%{{level}}",
+      "output": "Çıkış",
+      "outputHint": "Bağlı olmayan kulaklıklar burada görünmez.",
+      "choose": "Seç…",
+      "wait": "Ne Kadar",
+      "waitHint": "Sonraki adımdan önce uygulamaya açılması için zaman verir.",
+      "waitUnit": "sn",
+      "seconds": "{{seconds}} sn",
+      "steps_one": "{{count}} adım",
+      "steps_other": "{{count}} adım",
+      "macro": {
+        "title": "Adımlar",
+        "hint": "Yukarıdan aşağıya çalışır, biri olmazsa durur. Bir uygulamayı açmakla içine yazmak arasına bekleme koy. Telefonda düğmeye yeniden dokunmak makroyu durdurur.",
+        "add": "Adım Ekle…",
+        "up": "Yukarı taşı",
+        "down": "Aşağı taşı",
+        "remove": "Kaldır",
+        "unfinished": "Tamamlanmadı"
       }
     }
   },

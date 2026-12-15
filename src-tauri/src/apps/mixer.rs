@@ -109,6 +109,22 @@ pub fn send(cmd: Cmd) -> Result<(), String> {
     s.tx.as_ref().and_then(|tx| tx.send(cmd).ok()).ok_or_else(|| "failed".into())
 }
 
+/// The outputs, for a one-time look. On a thread of its own: it starts COM.
+#[cfg(windows)]
+pub fn outputs_now() -> Vec<Output> {
+    win::init_com();
+    win::Mixer::new().map(|m| m.outputs()).unwrap_or_default()
+}
+
+/// Switches the output without the mixer running.
+#[cfg(windows)]
+pub fn choose_now(id: &str) -> Result<(), String> {
+    win::init_com();
+    win::Mixer::new().map_err(|e| e.to_string())?.choose(id)?;
+    crate::apps::volume::device_changed();
+    Ok(())
+}
+
 /// An app's icon as a PNG data URL, for an id the mixer has shown.
 pub fn icon(id: &str) -> Option<String> {
     let path = PATHS.lock().ok()?.as_ref()?.get(id)?.clone();
@@ -366,10 +382,14 @@ mod win {
         json
     }
 
-    pub fn work(app: AppHandle, rx: Receiver<Cmd>) {
+    pub fn init_com() {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
+    }
+
+    pub fn work(app: AppHandle, rx: Receiver<Cmd>) {
+        init_com();
         match Mixer::new() {
             Ok(mut mixer) => watch(&app, &rx, &mut mixer),
             Err(e) => {

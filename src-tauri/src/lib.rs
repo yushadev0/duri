@@ -121,6 +121,7 @@ pub fn run() {
             remote::remote_remove,
             remote::deck::deck_buttons,
             remote::deck::deck_button_save,
+            remote::deck::deck_outputs,
             remote::deck::deck_button_delete,
             remote::deck::deck_apps,
             remote::deck::deck_icon,
