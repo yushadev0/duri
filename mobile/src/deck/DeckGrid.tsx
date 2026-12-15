@@ -20,7 +20,8 @@ import { accents, island, type, useColors } from "@/theme";
 import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
 import { hasSettings } from "./options";
 import { arrived, layoutFor, openSettings, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
-import { DeckContext, Tile as TileContent, useDeckButton, WIDGET_ICONS } from "./widgets";
+import { DeckContext } from "./context";
+import { Tile as TileContent, useDeckButton, WIDGET_ICONS } from "./widgets";
 
 /** A touch this long lifts a tile; a quicker move swipes the page. */
 const LIFT_MS = 130;
@@ -85,8 +86,8 @@ export function DeckGrid() {
   /** The cell the dragged tile is over. */
   const over = useRef<{ page: number; col: number; row: number } | null>(null);
   // Gestures outlive renders: they read the latest values here.
-  const now = useRef({ pages, grid, box, count, orientation, changed: false });
-  now.current = { pages, grid, box, count, orientation, changed: !!draft };
+  const now = useRef({ pages, grid, box, count, orientation, tiles, changed: false });
+  now.current = { pages, grid, box, count, orientation, tiles, changed: !!draft };
 
   const goTo = useCallback((to: number, animated = true) => {
     scroll.current?.scrollTo({ x: to * now.current.box.w, animated });
@@ -209,8 +210,14 @@ export function DeckGrid() {
         startEditing();
       },
       hold: setStill,
+      settings(id: string) {
+        const tile = now.current.tiles.find((p) => p.item.id === id);
+        if (!tile) return;
+        const { width, height } = tileSize(tile.item.size, now.current.grid.cell);
+        actions.open(id, tile.x, tile.y, width, height);
+      },
     }),
-    [],
+    [actions],
   );
 
   const host = useRef<ComponentRef<typeof View>>(null);

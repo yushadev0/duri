@@ -49,7 +49,7 @@ pub fn matches(id: &str, exe: &str) -> bool {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use windows::core::{BOOL, PWSTR};
     use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
     use windows::Win32::System::Threading::{
@@ -66,7 +66,8 @@ mod win {
         pub exe: String,
     }
 
-    fn exe_of(pid: u32) -> Option<String> {
+    /// The program file behind a process.
+    pub fn exe_of(pid: u32) -> Option<String> {
         unsafe {
             let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
             let mut buf = [0u16; 1024];

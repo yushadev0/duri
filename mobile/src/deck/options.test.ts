@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { difference, orderDrives, readCities, readOptions, timeIn } from "./options";
+import { difference, orderApps, orderDrives, readCities, readOptions, timeIn } from "./options";
 
 const tokyo = { name: "Tokyo", latitude: 35.69, longitude: 139.69, zone: "Asia/Tokyo" };
 
@@ -8,6 +8,8 @@ describe("stored options", () => {
     expect(readOptions("clock", { look: "analog", city: tokyo, drive: "D:" })).toEqual({ look: "analog", city: tokyo });
     expect(readOptions("weather", { look: "analog", city: tokyo })).toEqual({ city: tokyo });
     expect(readOptions("disk", { drive: "D:", city: tokyo })).toEqual({ drive: "D:" });
+    expect(readOptions("mixer", { app: { id: "a1", name: "Spotify", path: "x" } })).toEqual({ app: { id: "a1", name: "Spotify" } });
+    expect(readOptions("mixer", { app: { id: 5, name: "x" } })).toBeUndefined();
     expect(readOptions("music", { drive: "D:" })).toBeUndefined();
   });
 
@@ -63,4 +65,11 @@ it("puts the chosen drive first, also when it is gone", () => {
   expect(orderDrives([c], "E:")).toEqual([{ name: "E:", drive: null }, { name: "C:", drive: c }]);
   expect(orderDrives([d])).toEqual([{ name: "D:", drive: d }]);
   expect(orderDrives([])).toEqual([]);
+});
+
+it("puts the chosen app first, also when it is closed", () => {
+  const [a, b] = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
+  expect(orderApps([a, b]).map((x) => x.id)).toEqual(["a", "b"]);
+  expect(orderApps([a, b], { id: "b", name: "Old B" })).toEqual([{ ...b, app: b }, { ...a, app: a }]);
+  expect(orderApps([a], { id: "z", name: "Z" })[0]).toEqual({ id: "z", name: "Z", app: null });
 });

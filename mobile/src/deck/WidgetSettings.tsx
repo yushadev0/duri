@@ -1,6 +1,6 @@
 /**
  * What is on the back of a widget: the clock's look and city, the weather's
- * city, the disk's drive. White on black in both appearances, like the tile
+ * city, the disk's drive, the mixer's app, and for the volume, the PC's output. White on black in both appearances, like the tile
  * it is the back of. Changes apply at once; the card turns back with Done.
  */
 import * as Haptics from "expo-haptics";
@@ -13,10 +13,11 @@ import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
-import { bytes } from "./format";
+import { bytes, splitOutput } from "./format";
 import { CardList } from "./CardList";
 import type { Item } from "./grid";
-import { orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
+import { AppIcon, useAppName, useWanted } from "./mixer";
+import { orderApps, orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
 import { setOptions } from "./store";
 
 const SEARCH_AFTER = 300;
@@ -24,7 +25,7 @@ const SEARCH_AFTER = 300;
 /** Larger than on a tile: the card has the room, and scrolls. */
 const SCALE = 1.5;
 
-function Choice({ title, detail, on, onPress }: { title: string; detail?: string; on: boolean; onPress(): void }) {
+function Choice({ title, detail, leading, on, onPress }: { title: string; detail?: string; leading?: ReactNode; on: boolean; onPress(): void }) {
   return (
     <Pressable
       onPress={() => {
@@ -36,6 +37,7 @@ function Choice({ title, detail, on, onPress }: { title: string; detail?: string
       accessibilityState={{ checked: on }}
       style={({ pressed }) => [s.choice, pressed && s.pressed]}
     >
+      {leading}
       <View style={s.grow}>
         <Text style={s.title} maxFontSizeMultiplier={SCALE}>
           {title}
@@ -194,6 +196,44 @@ function Drives({ drive, onChange }: { drive?: string; onChange(drive?: string):
   );
 }
 
+/** The PC's outputs. Choosing one changes it on the PC, as in Windows' own settings. */
+function Outputs() {
+  const { t } = useTranslation();
+  const { call } = useLink();
+  const outputs = useWanted("audio.outputs");
+  return (
+    <CardList>
+      {outputs?.map((o) => {
+        const { name, device } = splitOutput(o.name);
+        return <Choice key={o.id} title={name} detail={device} on={o.current} onPress={() => void call("audio.setOutput", { id: o.id }).catch(() => {})} />;
+      })}
+      <Note>{t(!outputs ? "deck.output.offline" : outputs.length ? "deck.output.note" : "sound.unavailable")}</Note>
+    </CardList>
+  );
+}
+
+function Apps({ app, onChange }: { app: Options["app"]; onChange(app: Options["app"]): void }) {
+  const { t } = useTranslation();
+  const nameOf = useAppName();
+  const apps = useWanted("audio.apps");
+  return (
+    <CardList>
+      <Choice title={t("deck.options.auto")} detail={t("deck.mixer.auto")} on={!app} onPress={() => onChange(undefined)} />
+      {orderApps(apps ?? [], app).map((a) => (
+        <Choice
+          key={a.id}
+          leading={<AppIcon id={a.id} size={28} />}
+          title={nameOf(a)}
+          detail={a.app ? undefined : t("deck.mixer.closed")}
+          on={a.id === app?.id}
+          onPress={() => onChange({ id: a.id, name: a.name })}
+        />
+      ))}
+      <Note>{t("deck.mixer.note")}</Note>
+    </CardList>
+  );
+}
+
 export function WidgetSettings({ item }: { item: Item }) {
   const { t } = useTranslation();
   const options = item.options ?? {};
@@ -218,6 +258,10 @@ export function WidgetSettings({ item }: { item: Item }) {
       );
     case "disk":
       return <Drives drive={options.drive} onChange={(drive) => change({ drive })} />;
+    case "volume":
+      return <Outputs />;
+    case "mixer":
+      return <Apps app={options.app} onChange={(app) => change({ app })} />;
     default:
       return null;
   }

@@ -41,6 +41,25 @@ export interface VolumeState {
   muted: boolean;
 }
 
+/** One app in the PC's volume mixer. Mirrors src-tauri/src/apps/mixer.rs. */
+export interface MixerApp {
+  /** Stays the same for an app; "system" is Windows' own sounds, which come without a name. */
+  id: string;
+  name: string;
+  /** 0–1, of the master volume. */
+  level: number;
+  muted: boolean;
+  /** Has a stream open now. */
+  playing: boolean;
+}
+
+export interface AudioOutput {
+  id: string;
+  /** "Speakers (Realtek(R) Audio)" */
+  name: string;
+  current: boolean;
+}
+
 /** Mirrors `Stats` in src-tauri/src/remote/stats.rs. Sizes in bytes, speeds in bytes per second. */
 export interface SystemStats {
   /** 0–100 */
@@ -69,6 +88,9 @@ export interface Topics {
   "audio.level": number;
   /** Once a second; only while subscribed (the PC measures for it). */
   "system.stats": SystemStats;
+  /** Apps with sound, those heard lately first; only while subscribed. */
+  "audio.apps": MixerApp[];
+  "audio.outputs": AudioOutput[];
 }
 
 export type Topic = keyof Topics;
@@ -77,7 +99,7 @@ export type Topic = keyof Topics;
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons"];
 
 /** Subscribed only while something on screen needs them. */
-export const ON_DEMAND: Topic[] = ["audio.level", "system.stats"];
+export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
@@ -89,6 +111,12 @@ export interface Methods {
   "music.lyrics": { args: { artist: string; title: string; album: string; durationMs: number }; result: LyricsRecord };
   "volume.set": { args: { level: number }; result: null };
   "volume.toggleMute": { args: undefined; result: null };
+  /** These three need `audio.apps` or `audio.outputs` subscribed: the mixer runs only then. */
+  "audio.setLevel": { args: { id: string; level: number }; result: null };
+  "audio.setMuted": { args: { id: string; muted: boolean }; result: null };
+  "audio.setOutput": { args: { id: string }; result: null };
+  /** An app's icon as a PNG data URL. */
+  "audio.icon": { args: { id: string }; result: string | null };
   /** Runs a button. Fails with "notFound", "missing" (its file is gone), "failed" or "blocked". */
   "deck.press": { args: { id: string }; result: null };
 }

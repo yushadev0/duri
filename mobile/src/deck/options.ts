@@ -17,11 +17,14 @@ export interface Options {
   city?: City;
   /** Disk: the drive shown first, "D:". Without it, Windows' own. */
   drive?: string;
+  /** App volumes: the app shown first. Without it, the one heard last. The name is for while it's closed. */
+  app?: { id: string; name: string };
 }
 
-/** The widgets with something to set. */
-export type SettingsKind = "clock" | "weather" | "disk";
-export const hasSettings = (kind: string): kind is SettingsKind => kind === "clock" || kind === "weather" || kind === "disk";
+/** The widgets with something on their back. The volume's is the PC's output, not an option of the tile. */
+const SETTINGS_KINDS = ["clock", "weather", "disk", "volume", "mixer"] as const;
+export type SettingsKind = (typeof SETTINGS_KINDS)[number];
+export const hasSettings = (kind: string): kind is SettingsKind => (SETTINGS_KINDS as readonly string[]).includes(kind);
 
 const record = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
 
@@ -40,6 +43,8 @@ export function readOptions(kind: string, raw: unknown): Options | undefined {
   const city = kind === "clock" || kind === "weather" ? readCity(r.city) : null;
   if (city) out.city = city;
   if (kind === "disk" && typeof r.drive === "string" && r.drive) out.drive = r.drive;
+  const app = record(r.app);
+  if (kind === "mixer" && typeof app.id === "string" && app.id && typeof app.name === "string") out.app = { id: app.id, name: app.name };
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -103,4 +108,12 @@ export function orderDrives<D extends { name: string }>(drives: D[], chosen?: st
   const rest = drives.filter((d) => d.name !== first).map((drive) => ({ name: drive.name, drive }));
   const found = drives.find((d) => d.name === first);
   return found || chosen ? [{ name: first, drive: found ?? null }, ...rest] : rest;
+}
+
+/** The apps in the order a tile shows them: the chosen one first, even when it is closed (null). */
+export function orderApps<A extends { id: string; name: string }>(apps: A[], chosen?: { id: string; name: string }): { id: string; name: string; app: A | null }[] {
+  const all = apps.map((app) => ({ id: app.id, name: app.name, app }));
+  if (!chosen) return all;
+  const found = all.find((a) => a.id === chosen.id);
+  return [found ?? { ...chosen, app: null }, ...all.filter((a) => a !== found)];
 }

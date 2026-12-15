@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytes, graphPath, rate } from "./format";
+import { bytes, graphPath, rate, splitOutput } from "./format";
 
 const KB = 1024;
 
@@ -30,4 +30,9 @@ describe("graphPath", () => {
     expect(graphPath([500, -5], 100, 10, 10, 2)?.line).toBe("M0.0 0.0L10.0 10.0");
     expect(graphPath([5], 100, 10, 10, 2)).toBeNull();
   });
+});
+
+it("splits an output's name", () => {
+  expect(splitOutput("Hoparlör (Realtek(R) Audio)")).toEqual({ name: "Hoparlör", device: "Realtek(R) Audio" });
+  expect(splitOutput("HDMI")).toEqual({ name: "HDMI", device: "" });
 });

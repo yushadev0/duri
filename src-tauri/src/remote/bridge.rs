@@ -5,7 +5,7 @@
 //! topic. Calls go through an allowlist to the same functions the island's
 //! commands use. A method that isn't here doesn't exist for the phone.
 
-use crate::apps::{lyrics, music, volume};
+use crate::apps::{lyrics, mixer, music, volume};
 use crate::db::Db;
 use std::sync::Arc;
 use serde_json::{Value, json};
@@ -21,8 +21,9 @@ pub const TOPICS: &[(&str, &str)] = &[
 
 /// Topics with no Duri event behind them: produced only while a phone listens.
 /// `audio.level` is the output meter, ~30 values a second; `system.stats`
-/// is how busy the PC is, one a second.
-pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC];
+/// is how busy the PC is, one a second; the other two are the volume mixer's
+/// apps and outputs, when they change.
+pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS];
 
 pub fn is_topic(topic: &str) -> bool {
     TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
@@ -37,7 +38,7 @@ pub trait Bridge: Send + Sync {
     fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>>;
     /// Calls that may take a while; the server runs them off the connection's thread.
     fn slow(&self, method: &str) -> bool {
-        matches!(method, "music.lyrics" | "deck.press")
+        matches!(method, "music.lyrics" | "deck.press" | "audio.icon")
     }
 }
 
@@ -56,6 +57,7 @@ impl Bridge for AppBridge {
         match topic {
             "audio.level" => crate::apps::meter::set_remote(&self.0, on),
             super::stats::TOPIC => super::stats::set_remote(&self.0, on),
+            mixer::APPS | mixer::OUTPUTS => mixer::set_remote(&self.0, topic, on),
             _ => {}
         }
     }
@@ -75,6 +77,7 @@ impl Bridge for AppBridge {
             }
             "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
             super::stats::TOPIC => super::stats::last(),
+            mixer::APPS | mixer::OUTPUTS => mixer::last(topic),
             "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
             _ => None,
         }
@@ -123,6 +126,22 @@ impl Bridge for AppBridge {
             "volume.get" => to_value(volume::volume_get(app.try_state()?)),
             "volume.set" => match arg("level").as_f64() {
                 Some(level) if level.is_finite() => done(volume::volume_set(app.try_state()?, level.clamp(0.0, 1.0) as f32)),
+                _ => Err("badArgs".into()),
+            },
+            "audio.setLevel" => match (arg("id"), arg("level").as_f64()) {
+                (Value::String(id), Some(level)) if level.is_finite() => done(mixer::send(mixer::Cmd::Level(id, level.clamp(0.0, 1.0) as f32))),
+                _ => Err("badArgs".into()),
+            },
+            "audio.setMuted" => match (arg("id"), arg("muted")) {
+                (Value::String(id), Value::Bool(muted)) => done(mixer::send(mixer::Cmd::Mute(id, muted))),
+                _ => Err("badArgs".into()),
+            },
+            "audio.setOutput" => match arg("id") {
+                Value::String(id) => done(mixer::send(mixer::Cmd::Output(id))),
+                _ => Err("badArgs".into()),
+            },
+            "audio.icon" => match arg("id") {
+                Value::String(id) => to_value(Ok(mixer::icon(&id))),
                 _ => Err("badArgs".into()),
             },
             "volume.toggleMute" => done(volume::volume_toggle_mute(app.try_state()?)),

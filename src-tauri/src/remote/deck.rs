@@ -374,7 +374,7 @@ mod input {
 }
 
 #[cfg(windows)]
-mod shell {
+pub(crate) mod shell {
     use super::InstalledApp;
     use base64::Engine;
     use windows::Win32::Foundation::{HWND, SIZE};

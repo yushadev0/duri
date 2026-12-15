@@ -76,9 +76,15 @@ pub fn exe_stem(path: &str) -> String {
     file.strip_suffix(".exe").or_else(|| file.strip_suffix(".EXE")).unwrap_or(file).to_string()
 }
 
+/// A program's name as people know it: its file's description, or the file's name.
+#[cfg(windows)]
+pub(crate) fn app_name(path: &str) -> String {
+    watch::file_description(path).unwrap_or_else(|| exe_stem(path))
+}
+
 #[cfg(windows)]
 mod watch {
-    use super::{exe_stem, nonpackaged_path, packaged_name, InUse, Privacy};
+    use super::{nonpackaged_path, packaged_name, InUse, Privacy};
     use std::collections::HashMap;
     use tauri::{AppHandle, Emitter, Manager};
     use windows::core::{HSTRING, PCWSTR};
@@ -154,12 +160,12 @@ mod watch {
         if let Some(n) = cache.get(path) {
             return n.clone();
         }
-        let name = file_description(path).unwrap_or_else(|| exe_stem(path));
+        let name = super::app_name(path);
         cache.insert(path.to_string(), name.clone());
         name
     }
 
-    fn file_description(path: &str) -> Option<String> {
+    pub fn file_description(path: &str) -> Option<String> {
         let path = HSTRING::from(path);
         unsafe {
             let size = GetFileVersionInfoSizeW(&path, None);
@@ -183,7 +189,9 @@ mod watch {
                 return None;
             }
             let text = std::slice::from_raw_parts(ptr as *const u16, len as usize);
-            let text = String::from_utf16_lossy(text).trim_end_matches('\0').trim().to_string();
+            // Some files (Spotify's) give a length past the end of the text.
+            let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+            let text = String::from_utf16_lossy(&text[..end]).trim().to_string();
             (!text.is_empty()).then_some(text)
         }
     }

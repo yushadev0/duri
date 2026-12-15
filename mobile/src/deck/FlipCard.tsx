@@ -24,7 +24,7 @@ const TURN_MS = 460;
 const FADE_MS = 180;
 /** The card at most; less on a small screen or over the keyboard. */
 const WIDTH = 380;
-const HEIGHTS: Record<SettingsKind, number> = { clock: 440, weather: 380, disk: 340 };
+const HEIGHTS: Record<SettingsKind, number> = { clock: 440, weather: 380, disk: 340, volume: 340, mixer: 380 };
 const MARGIN = 16;
 
 interface Area {

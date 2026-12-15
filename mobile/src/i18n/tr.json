@@ -6,7 +6,7 @@
     "pair": "Bir Bilgisayarla Eşleştir",
     "idle": "Bekleme",
     "add": "Panele Ekle",
-    "addHint": "Yer varsa bulunduğun sayfaya eklenir. Düzenlerken boyutunu değiştirmek için köşesinden sürükle. Şehrini ya da diskini seçmek için saat, hava durumu ve disk widget'larına dokun.",
+    "addHint": "Yer varsa bulunduğun sayfaya eklenir. Düzenlerken boyutunu değiştirmek için köşesinden sürükle. Ayar simgesi olan widget'lar dokununca arkasını döner.",
     "done": "Bitti",
     "edit": "Paneli Düzenle",
     "editHint": "Ya da Panel'e parmağını basılı tut.",
@@ -30,20 +30,22 @@
       "gpu": "Ekran Kartı",
       "ram": "Bellek",
       "network": "Ağ",
-      "disk": "Disk"
+      "disk": "Disk",
+      "mixer": "Uygulama Sesleri"
     },
     "about": {
       "clock": "Boyutuna göre dijital ya da analog",
       "date": "Bugün; en büyük boyutta bütün ay",
       "weather": "Şu an; en büyük boyutta sonraki günler de",
       "music": "Bilgisayarda çalan şarkı ve düğmeleri",
-      "volume": "Bilgisayarın sesi ve sessize alma",
+      "volume": "Bilgisayarın sesi, sessize alma ve ses çıkışı",
       "system": "İşlemci, ekran kartı ve bellek bir arada; en büyük boyutta ağ ve disk de",
       "cpu": "Ne kadar meşgul, son bir dakikasıyla",
       "gpu": "Ne kadar meşgul, son bir dakikasıyla",
       "ram": "Kullanılan bellek, son bir dakikasıyla",
       "network": "İndirme ve yükleme hızı",
-      "disk": "Boş alan, okuma ve yazma"
+      "disk": "Boş alan, okuma ve yazma",
+      "mixer": "Her uygulamanın kendi sesi ve sessize alması"
     },
     "buttons": "Düğmeler",
     "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
@@ -90,6 +92,20 @@
       "driveGone": "Bulunamadı",
       "driveHint": "En büyük boyutta diğer diskler bunun altında görünür.",
       "drivesOffline": "Diskler bilgisayar bağlanınca görünür."
+    },
+    "mixer": {
+      "system": "Sistem Sesleri",
+      "closed": "Kapalı",
+      "none": "Ses çıkaran uygulama yok",
+      "auto": "En son ses çıkaran uygulama",
+      "note": "Seçtiğin uygulama en başta görünür. En büyük boyutta sığdığı kadar uygulama gösterilir."
+    },
+    "output": {
+      "title": "Ses çıkışı",
+      "label": "Ses çıkışı: {{name}}",
+      "hint": "Başka bir çıkış seçer",
+      "note": "Bilgisayarın sesi nereden vereceğini değiştirir.",
+      "offline": "Çıkışlar bilgisayar bağlanınca görünür."
     }
   },
   "music": {

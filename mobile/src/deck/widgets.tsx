@@ -9,10 +9,10 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { Activity, CalendarDays, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Alert, Image, Linking, StyleSheet, Text, View } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { language } from "@/i18n";
@@ -21,19 +21,15 @@ import { AnalogClock, DigitalClock, useNow, weatherIcon } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
+import { DeckContext } from "./context";
+import { splitOutput } from "./format";
 import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
 import { DECK_ICON_VIEWS } from "./icons";
+import { MIXER_COLOR, MixerWidget, useWanted } from "./mixer";
 import { difference, timeIn, type Options } from "./options";
 import { SYSTEM_COLORS, SystemWidget } from "./system";
 import { T } from "./T";
-
-/** What a widget needs from the grid around it. */
-export const DeckContext = createContext<{
-  /** Long press anywhere on a tile. */
-  edit(): void;
-  /** Keeps the pages still while a slider is dragged. */
-  hold(on: boolean): void;
-}>({ edit: () => {}, hold: () => {} });
+import { Tap } from "./Tap";
 
 export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string }> = {
   clock: { Icon: Clock, color: accents.timer },
@@ -41,6 +37,7 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   weather: { Icon: Cloud, color: accents.clipboard },
   music: { Icon: Music, color: accents.music },
   volume: { Icon: Volume2, color: island.fg },
+  mixer: { Icon: AudioLines, color: MIXER_COLOR },
   system: { Icon: Activity, color: SYSTEM_COLORS.system },
   cpu: { Icon: Cpu, color: SYSTEM_COLORS.cpu },
   gpu: { Icon: Gauge, color: SYSTEM_COLORS.gpu },
@@ -50,14 +47,16 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
 };
 
 interface Props {
+  /** The tile's. */
+  id: string;
   options?: Options;
   size: Size;
   width: number;
   height: number;
 }
 
-export function Tile({ item, ...props }: Omit<Props, "size" | "options"> & { item: Item }) {
-  return item.kind === "button" ? <ButtonTile id={item.button} size={item.size} {...props} /> : <Widget kind={item.kind} options={item.options} size={item.size} {...props} />;
+export function Tile({ item, ...props }: Omit<Props, "id" | "size" | "options"> & { item: Item }) {
+  return item.kind === "button" ? <ButtonTile button={item.button} id={item.id} size={item.size} {...props} /> : <Widget kind={item.kind} id={item.id} options={item.options} size={item.size} {...props} />;
 }
 
 function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
@@ -72,45 +71,11 @@ function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
       return <MusicWidget {...props} />;
     case "volume":
       return <VolumeWidget {...props} />;
+    case "mixer":
+      return <MixerWidget {...props} />;
     default:
       return <SystemWidget kind={kind} {...props} />;
   }
-}
-
-/** A button that also starts editing on a long press, as the tile around it does. */
-function Tap({
-  label,
-  hint,
-  disabled,
-  hidden,
-  onPress,
-  style,
-  children,
-}: {
-  label?: string;
-  hint?: string;
-  disabled?: boolean;
-  /** Another button already says the same to a screen reader. */
-  hidden?: boolean;
-  onPress?(): void;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const { edit } = useContext(DeckContext);
-  return (
-    <Pressable
-      onPress={disabled ? undefined : onPress}
-      onLongPress={edit}
-      accessible={!hidden}
-      accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [style, disabled ? s.disabled : pressed && onPress ? s.pressed : null]}
-    >
-      {children}
-    </Pressable>
-  );
 }
 
 function ClockWidget({ size, width, height, options }: Props) {
@@ -439,10 +404,19 @@ function MusicWidget({ size, width, height }: Props) {
   );
 }
 
-function VolumeWidget({ size }: Props) {
+/** Where the sound goes; tapped, the tile turns over to the list. */
+function useOutput(id: string) {
+  const { settings } = useContext(DeckContext);
+  const outputs = useWanted("audio.outputs");
+  const current = outputs?.find((o) => o.current);
+  return { name: current && splitOutput(current.name).name, choose: () => settings(id) };
+}
+
+function VolumeWidget({ id, size }: Props) {
   const { t } = useTranslation();
   const { hold } = useContext(DeckContext);
   const v = useVolume();
+  const output = useOutput(id);
   const Icon = volumeIcon(v.percent, v.muted);
   const known = !!v.volume?.available;
   const value = !known ? "–" : v.muted ? t("sound.muted") : `${v.percent}%`;
@@ -484,9 +458,12 @@ function VolumeWidget({ size }: Props) {
           <Tap label={muteLabel} onPress={mute} style={s.mute}>
             <Icon size={24} color={tint} />
           </Tap>
-          <T style={[s.sub, s.grow]} numberOfLines={1}>
-            {t("sound.volume")}
-          </T>
+          <Tap label={output.name ? t("deck.output.label", { name: output.name }) : t("sound.volume")} hint={t("deck.output.hint")} onPress={output.choose} style={s.output}>
+            <T style={[s.sub, s.shrink]} numberOfLines={1}>
+              {output.name ?? t("sound.volume")}
+            </T>
+            <ChevronsUpDown size={14} color={island.fg2} />
+          </Tap>
           <T style={s.value}>{value}</T>
         </View>
         {slider}
@@ -497,9 +474,17 @@ function VolumeWidget({ size }: Props) {
     <View style={[s.pad, s.spread, dim]}>
       <View style={s.row}>
         <Icon size={26} color={tint} />
-        <T style={[s.title, s.grow]} numberOfLines={1}>
-          {t("sound.volume")}
-        </T>
+        <Tap label={output.name ? t("deck.output.label", { name: output.name }) : t("sound.volume")} hint={t("deck.output.hint")} onPress={output.choose} style={s.outputBig}>
+          <T style={s.title} numberOfLines={1}>
+            {t("sound.volume")}
+          </T>
+          <View style={s.outputName}>
+            <T style={[s.sub, s.shrink]} numberOfLines={1}>
+              {output.name ?? t("deck.output.title")}
+            </T>
+            <ChevronsUpDown size={14} color={island.fg2} />
+          </View>
+        </Tap>
         <T style={[s.value, !v.muted && s.valueBig]}>{value}</T>
       </View>
       {slider}
@@ -522,7 +507,7 @@ const DONE_MS = 260;
 const FAILED_MS = 3000;
 const REASONS = ["notFound", "missing", "blocked", "offline"];
 
-function ButtonTile({ id, size, height }: Props & { id?: string }) {
+function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
   const { t } = useTranslation();
   const { call, status } = useLink();
   const button = useDeckButton(id);
@@ -584,8 +569,6 @@ const s = StyleSheet.create({
   wideButton: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
   buttonName: { ...type.footnote, fontWeight: "600", color: island.fg },
   dim: { opacity: 0.5 },
-  disabled: { opacity: 0.35 },
-  pressed: { opacity: 0.6 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   tight: { gap: 0 },
   city: { alignSelf: "stretch" },
@@ -624,6 +607,10 @@ const s = StyleSheet.create({
   bigNames: { paddingHorizontal: 14, paddingBottom: 4 },
   value: { ...type.headline, color: island.fg, fontVariant: ["tabular-nums"] },
   valueBig: { fontSize: 30 },
+  shrink: { flexShrink: 1 },
+  output: { flex: 1, minWidth: 0, minHeight: 40, flexDirection: "row", alignItems: "center", gap: 4 },
+  outputBig: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" },
+  outputName: { flexDirection: "row", alignItems: "center", gap: 4 },
   mute: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   muteWide: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: 14, backgroundColor: island.fill },
   muteOn: { backgroundColor: island.fg },

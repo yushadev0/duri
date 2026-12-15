@@ -9,8 +9,8 @@ import { readOptions, type Options } from "./options";
 /** How busy the PC is (system.tsx). */
 export const SYSTEM_KINDS = ["system", "cpu", "gpu", "ram", "network", "disk"] as const;
 export type SystemKind = (typeof SYSTEM_KINDS)[number];
-export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume" | SystemKind;
-export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume", ...SYSTEM_KINDS];
+export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume" | "mixer" | SystemKind;
+export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume", "mixer", ...SYSTEM_KINDS];
 
 /** "button" is one made on the PC; `Item.button` says which. */
 export type TileKind = WidgetKind | "button";

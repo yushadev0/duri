@@ -62,6 +62,8 @@ pub struct Volume {
 
 static HOOK_TX: OnceLock<Sender<Cmd>> = OnceLock::new();
 static REPLACE_FLYOUT: AtomicBool = AtomicBool::new(false);
+/// The default output was just changed: don't wait to follow it.
+static DEVICE_CHANGED: AtomicBool = AtomicBool::new(false);
 static HOOK_INSTALLED: AtomicBool = AtomicBool::new(false);
 
 pub fn init(app: &AppHandle, replace_flyout: bool) {
@@ -74,6 +76,10 @@ pub fn init(app: &AppHandle, replace_flyout: bool) {
         .spawn(move || worker(app, rx))
         .expect("failed to spawn volume thread");
     set_replace_flyout(replace_flyout);
+}
+
+pub fn device_changed() {
+    DEVICE_CHANGED.store(true, Ordering::SeqCst);
 }
 
 /// Turns volume-key interception on or off (installs the hook the first time).
@@ -131,7 +137,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         // Follow the default device when it changes (headphones plugged in…).
-        if ep.is_none() || fetched.elapsed() >= REFRESH_DEVICE {
+        if ep.is_none() || DEVICE_CHANGED.swap(false, Ordering::SeqCst) || fetched.elapsed() >= REFRESH_DEVICE {
             ep = audio::endpoint().ok();
             fetched = Instant::now();
         }

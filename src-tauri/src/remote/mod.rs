@@ -221,7 +221,7 @@ pub fn audio_level(app: &AppHandle, level: f32) {
 }
 
 /// An on-demand topic's new value (JSON), for the phones that asked for it.
-fn publish(app: &AppHandle, topic: &str, json: &str) {
+pub(crate) fn publish(app: &AppHandle, topic: &str, json: &str) {
     if let Some(state) = app.try_state::<Arc<Remote>>() {
         state.publish(topic, json);
     }

@@ -9,6 +9,7 @@ pub mod keys;
 pub mod lyrics;
 pub mod lyricsfile;
 pub mod meter;
+pub mod mixer;
 pub mod music;
 pub mod music_player;
 pub mod notes;

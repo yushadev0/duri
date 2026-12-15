@@ -28,3 +28,9 @@ export function graphPath(values: number[], max: number, width: number, height: 
   const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   return { line, area: `${line}L${width.toFixed(1)} ${height}L${x(0).toFixed(1)} ${height}Z` };
 }
+
+/** "Speakers (Realtek(R) Audio)": Windows' name for an output, as what it is and the device. */
+export function splitOutput(text: string): { name: string; device: string } {
+  const at = text.indexOf(" (");
+  return at > 0 && text.endsWith(")") ? { name: text.slice(0, at), device: text.slice(at + 2, -1) } : { name: text, device: "" };
+}

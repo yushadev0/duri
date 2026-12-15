@@ -6,7 +6,7 @@
     "pair": "Pair with a PC",
     "idle": "Idle",
     "add": "Add to the Deck",
-    "addHint": "It goes to the page you're on, if there's room. While editing, drag its corner to resize it. Tap a clock, weather or disk widget to choose its city or disk.",
+    "addHint": "It goes to the page you're on, if there's room. While editing, drag its corner to resize it. Widgets with a settings badge turn over when you tap them.",
     "done": "Done",
     "edit": "Edit the Deck",
     "editHint": "Or hold your finger on the Deck.",
@@ -30,20 +30,22 @@
       "gpu": "Graphics",
       "ram": "Memory",
       "network": "Network",
-      "disk": "Disk"
+      "disk": "Disk",
+      "mixer": "App Volumes"
     },
     "about": {
       "clock": "Digital or analog, by size",
       "date": "Today, or the whole month at the largest size",
       "weather": "Now, and the next days at the largest size",
       "music": "What's playing on the PC, with controls",
-      "volume": "The PC's volume and mute",
+      "volume": "The PC's volume, mute and sound output",
       "system": "Processor, graphics and memory in one; network and disk too at the largest size",
       "cpu": "How busy it is, with the last minute",
       "gpu": "How busy it is, with the last minute",
       "ram": "In use, with the last minute",
       "network": "Download and upload speed",
-      "disk": "Free space, reading and writing"
+      "disk": "Free space, reading and writing",
+      "mixer": "Each app's own volume and mute"
     },
     "buttons": "Buttons",
     "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
@@ -90,6 +92,20 @@
       "driveGone": "Not found",
       "driveHint": "The large size shows the other disks under this one.",
       "drivesOffline": "The disks show up when the PC is connected."
+    },
+    "mixer": {
+      "system": "System Sounds",
+      "closed": "Closed",
+      "none": "No app is playing sound",
+      "auto": "The app heard last",
+      "note": "The app you choose comes first. The large size shows as many apps as fit."
+    },
+    "output": {
+      "title": "Sound output",
+      "label": "Sound output: {{name}}",
+      "hint": "Chooses another output",
+      "note": "Changes where the PC plays sound.",
+      "offline": "The outputs show up when the PC is connected."
     }
   },
   "music": {
