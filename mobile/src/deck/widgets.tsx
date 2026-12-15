@@ -9,10 +9,10 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { CalendarDays, CircleAlert, Clock, Cloud, MapPinOff, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { Activity, CalendarDays, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { language } from "@/i18n";
@@ -23,6 +23,8 @@ import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
 import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
 import { DECK_ICON_VIEWS } from "./icons";
+import { SYSTEM_COLORS, SystemWidget } from "./system";
+import { T } from "./T";
 
 /** What a widget needs from the grid around it. */
 export const DeckContext = createContext<{
@@ -38,6 +40,12 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   weather: { Icon: Cloud, color: accents.clipboard },
   music: { Icon: Music, color: accents.music },
   volume: { Icon: Volume2, color: island.fg },
+  system: { Icon: Activity, color: SYSTEM_COLORS.system },
+  cpu: { Icon: Cpu, color: SYSTEM_COLORS.cpu },
+  gpu: { Icon: Gauge, color: SYSTEM_COLORS.gpu },
+  ram: { Icon: MemoryStick, color: SYSTEM_COLORS.ram },
+  network: { Icon: NetworkIcon, color: SYSTEM_COLORS.network },
+  disk: { Icon: HardDrive, color: SYSTEM_COLORS.disk },
 };
 
 interface Props {
@@ -62,10 +70,10 @@ function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
       return <MusicWidget {...props} />;
     case "volume":
       return <VolumeWidget {...props} />;
+    default:
+      return <SystemWidget kind={kind} {...props} />;
   }
 }
-
-const T = (props: TextProps) => <Text maxFontSizeMultiplier={1.2} {...props} />;
 
 /** A button that also starts editing on a long press, as the tile around it does. */
 function Tap({

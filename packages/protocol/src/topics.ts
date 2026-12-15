@@ -41,6 +41,23 @@ export interface VolumeState {
   muted: boolean;
 }
 
+/** Mirrors `Stats` in src-tauri/src/remote/stats.rs. Sizes in bytes, speeds in bytes per second. */
+export interface SystemStats {
+  /** 0–100 */
+  cpu: number;
+  ram: number;
+  /** null when Windows reports no GPU. */
+  gpu: number | null;
+  ramUsed: number;
+  ramTotal: number;
+  down: number;
+  up: number;
+  diskRead: number;
+  diskWrite: number;
+  /** Built-in disks, "C:" and on. */
+  drives: { name: string; free: number; total: number }[];
+}
+
 export interface Topics {
   "music.state": MusicState;
   "music.artwork": Artwork;
@@ -49,6 +66,8 @@ export interface Topics {
   "deck.buttons": DeckButton[];
   /** The PC's output peak, 0–1, about 30 a second; only while subscribed (the meter runs for it). */
   "audio.level": number;
+  /** Once a second; only while subscribed (the PC measures for it). */
+  "system.stats": SystemStats;
 }
 
 export type Topic = keyof Topics;
@@ -57,7 +76,7 @@ export type Topic = keyof Topics;
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons"];
 
 /** Subscribed only while something on screen needs them. */
-export const ON_DEMAND: Topic[] = ["audio.level"];
+export const ON_DEMAND: Topic[] = ["audio.level", "system.stats"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };

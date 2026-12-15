@@ -20,8 +20,9 @@ pub const TOPICS: &[(&str, &str)] = &[
 ];
 
 /// Topics with no Duri event behind them: produced only while a phone listens.
-/// `audio.level` is the output meter, ~30 values a second.
-pub const ON_DEMAND: &[&str] = &["audio.level"];
+/// `audio.level` is the output meter, ~30 values a second; `system.stats`
+/// is how busy the PC is, one a second.
+pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC];
 
 pub fn is_topic(topic: &str) -> bool {
     TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
@@ -52,8 +53,10 @@ fn done(r: Result<(), String>) -> Result<Value, String> {
 
 impl Bridge for AppBridge {
     fn interest(&self, topic: &str, on: bool) {
-        if topic == "audio.level" {
-            crate::apps::meter::set_remote(&self.0, on);
+        match topic {
+            "audio.level" => crate::apps::meter::set_remote(&self.0, on),
+            super::stats::TOPIC => super::stats::set_remote(&self.0, on),
+            _ => {}
         }
     }
 
@@ -71,6 +74,7 @@ impl Bridge for AppBridge {
                 Some(data)
             }
             "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
+            super::stats::TOPIC => super::stats::last(),
             "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
             _ => None,
         }

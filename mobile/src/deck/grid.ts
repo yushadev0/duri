@@ -4,8 +4,11 @@
  * was given; tiles in its way go to the nearest free one, or to the next
  * page when there is none.
  */
-export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume";
-export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume"];
+/** How busy the PC is (system.tsx). */
+export const SYSTEM_KINDS = ["system", "cpu", "gpu", "ram", "network", "disk"] as const;
+export type SystemKind = (typeof SYSTEM_KINDS)[number];
+export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume" | SystemKind;
+export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume", ...SYSTEM_KINDS];
 
 /** "button" is one made on the PC; `Item.button` says which. */
 export type TileKind = WidgetKind | "button";

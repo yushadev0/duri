@@ -24,14 +24,26 @@
       "date": "Tarih",
       "weather": "Hava Durumu",
       "music": "Müzik",
-      "volume": "Ses"
+      "volume": "Ses",
+      "system": "Sistem",
+      "cpu": "İşlemci",
+      "gpu": "Ekran Kartı",
+      "ram": "Bellek",
+      "network": "Ağ",
+      "disk": "Disk"
     },
     "about": {
       "clock": "Boyutuna göre dijital ya da analog",
       "date": "Bugün; en büyük boyutta bütün ay",
       "weather": "Şu an; en büyük boyutta sonraki günler de",
       "music": "Bilgisayarda çalan şarkı ve düğmeleri",
-      "volume": "Bilgisayarın sesi ve sessize alma"
+      "volume": "Bilgisayarın sesi ve sessize alma",
+      "system": "İşlemci, ekran kartı ve bellek bir arada; en büyük boyutta ağ ve disk de",
+      "cpu": "Ne kadar meşgul, son bir dakikasıyla",
+      "gpu": "Ne kadar meşgul, son bir dakikasıyla",
+      "ram": "Kullanılan bellek, son bir dakikasıyla",
+      "network": "İndirme ve yükleme hızı",
+      "disk": "Boş alan, okuma ve yazma"
     },
     "buttons": "Düğmeler",
     "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
@@ -44,6 +56,16 @@
       "blocked": "Windows engelledi",
       "offline": "Bilgisayar çevrimdışı",
       "other": "Olmadı"
+    },
+    "system": {
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "ram": "RAM",
+      "of": "{{used}} / {{total}}",
+      "free": "{{size}} boş",
+      "diskRead": "Okuma",
+      "diskWrite": "Yazma",
+      "spokenNetwork": "İndirme {{down}}, yükleme {{up}}"
     }
   },
   "music": {

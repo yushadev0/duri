@@ -11,6 +11,7 @@ pub mod crypto;
 pub mod deck;
 mod net;
 mod server;
+mod stats;
 mod store;
 
 use crate::db::Db;
@@ -216,8 +217,13 @@ fn hosts_of(url: &str) -> Vec<String> {
 
 /// The output meter's level, for phones subscribed to `audio.level` (see apps/meter.rs).
 pub fn audio_level(app: &AppHandle, level: f32) {
+    publish(app, "audio.level", &format!("{:.3}", level.clamp(0.0, 1.0)));
+}
+
+/// An on-demand topic's new value (JSON), for the phones that asked for it.
+fn publish(app: &AppHandle, topic: &str, json: &str) {
     if let Some(state) = app.try_state::<Arc<Remote>>() {
-        state.publish("audio.level", &format!("{:.3}", level.clamp(0.0, 1.0)));
+        state.publish(topic, json);
     }
 }
 

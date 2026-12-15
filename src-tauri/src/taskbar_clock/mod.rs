@@ -9,7 +9,7 @@
 
 #[cfg(windows)]
 mod inject;
-mod perf;
+pub(crate) mod perf;
 pub mod template;
 mod values;
 mod weather;

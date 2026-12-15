@@ -24,14 +24,26 @@
       "date": "Date",
       "weather": "Weather",
       "music": "Music",
-      "volume": "Volume"
+      "volume": "Volume",
+      "system": "System",
+      "cpu": "Processor",
+      "gpu": "Graphics",
+      "ram": "Memory",
+      "network": "Network",
+      "disk": "Disk"
     },
     "about": {
       "clock": "Digital or analog, by size",
       "date": "Today, or the whole month at the largest size",
       "weather": "Now, and the next days at the largest size",
       "music": "What's playing on the PC, with controls",
-      "volume": "The PC's volume and mute"
+      "volume": "The PC's volume and mute",
+      "system": "Processor, graphics and memory in one; network and disk too at the largest size",
+      "cpu": "How busy it is, with the last minute",
+      "gpu": "How busy it is, with the last minute",
+      "ram": "In use, with the last minute",
+      "network": "Download and upload speed",
+      "disk": "Free space, reading and writing"
     },
     "buttons": "Buttons",
     "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
@@ -44,6 +56,16 @@
       "blocked": "Windows blocked it",
       "offline": "PC offline",
       "other": "Didn't work"
+    },
+    "system": {
+      "cpu": "CPU",
+      "gpu": "GPU",
+      "ram": "RAM",
+      "of": "{{used}} of {{total}}",
+      "free": "{{size}} free",
+      "diskRead": "Read",
+      "diskWrite": "Write",
+      "spokenNetwork": "Download {{down}}, upload {{up}}"
     }
   },
   "music": {

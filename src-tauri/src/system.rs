@@ -52,11 +52,15 @@ pub(crate) mod sample {
         Some(status.dwMemoryLoad as u8)
     }
 
-    /// Physical memory in use, in GB (as Task Manager counts it).
-    pub fn memory_used_gb() -> Option<f64> {
+    /// Physical memory in use and in all, in bytes (as Task Manager counts it).
+    pub fn memory_bytes() -> Option<(u64, u64)> {
         let mut status = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
         unsafe { GlobalMemoryStatusEx(&mut status).ok()? };
-        Some(status.ullTotalPhys.saturating_sub(status.ullAvailPhys) as f64 / (1024.0 * 1024.0 * 1024.0))
+        Some((status.ullTotalPhys.saturating_sub(status.ullAvailPhys), status.ullTotalPhys))
+    }
+
+    pub fn memory_used_gb() -> Option<f64> {
+        memory_bytes().map(|(used, _)| used as f64 / (1024.0 * 1024.0 * 1024.0))
     }
 }
 

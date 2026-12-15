@@ -69,12 +69,15 @@ export function stopEditing() {
 
 export const setTarget = (target: DeckState["target"]) => set({ target });
 
+/** Widgets that show little at 1×1 start wider. */
+const WIDE: TileKind[] = ["clock", "music", "volume", "system", "network", "disk"];
+
 /** A widget, or one of the PC's buttons by its id. */
 export function addTile(kind: TileKind, button?: string) {
   const { target } = state;
   if (!target) return;
   const id = `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const size: Size = kind === "date" || kind === "weather" || kind === "button" ? "1x1" : "2x1";
+  const size: Size = WIDE.includes(kind) ? "2x1" : "1x1";
   const next = add(target.pages, { id, kind, ...(button && { button }), size }, target.page, target.grid);
   savePages(target.orientation, next.pages);
   set({ goTo: next.page });
