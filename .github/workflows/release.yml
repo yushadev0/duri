@@ -3,6 +3,10 @@ name: Release
 # Push a tag like v0.2.0 (matching the version in package.json and
 # src-tauri/Cargo.toml) to build the installers and publish a draft release
 # with latest.json for the in-app updater. Review the draft, then publish it.
+#
+# A tag with a suffix (v2.0.0-beta.1) is a pre-release: GitHub doesn't count it
+# as the latest, so nobody's Duri updates to it. No MSI, which can't have such
+# a version, and no latest.json.
 
 on:
   push:
@@ -54,6 +58,7 @@ jobs:
           releaseName: Duri v__VERSION__
           releaseBody: See the assets below to download Duri for Windows. Already installed? Duri updates itself from Settings › About.
           releaseDraft: true
-          prerelease: false
-          includeUpdaterJson: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          includeUpdaterJson: ${{ !contains(github.ref_name, '-') }}
           updaterJsonPreferNsis: true
+          args: ${{ contains(github.ref_name, '-') && '--bundles nsis' || '' }}

@@ -30,4 +30,6 @@ CI runs all of these on every push and pull request.
 2. Commit, then tag and push: `git tag v0.2.0 && git push origin main v0.2.0`.
 3. The Release workflow builds the installers and opens a **draft** release with `latest.json`. Check it, write the notes, and publish. Installed copies only see the update once the release is published.
 
+A version with a suffix (`2.0.0-beta.1`, tag `v2.0.0-beta.1`) becomes a pre-release: only the `.exe` installer, no `latest.json`, and no installed copy updates to it.
+
 Updates are signed with the updater key. The private key and its password live in the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the public key is in `tauri.conf.json`. If the private key is lost, installed copies can't verify new updates and have to be reinstalled by hand, so keep a backup of it.
