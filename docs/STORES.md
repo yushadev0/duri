@@ -3,12 +3,50 @@
 What goes into App Store Connect and Play Console, kept here so both listings and the next release
 start from the same text. Limits checked on 15 December 2026.
 
+## App Store Connect: what's left
+
+Checked on 15 December 2026, when almost everything was empty. Don't press **Add for Review** before
+all of it is done. The texts are further down this page.
+
+**Build** (TestFlight)
+- [ ] Build and submit again: build 2 was refused over its encryption key (ITMS-90592), now removed from `app.json`
+- [ ] Answer the encryption questions (see [Encryption](#encryption-apple)); say no to France
+- [ ] Try it from TestFlight on the iPhone and the iPad
+
+**iOS App › 1.0 Prepare for Submission**
+- [ ] Version: `2.0.0` (it says 1.0)
+- [ ] Screenshots: iPhone and 13-inch iPad ([Pictures](#pictures))
+- [ ] Description and keywords, English; then add Turkish from the language menu
+- [ ] Support URL: `https://github.com/yushadev0/duri/issues`; marketing URL: `https://github.com/yushadev0/duri`
+- [ ] Copyright: `2026` and the developer's name
+- [ ] Build: pick the new one
+- [ ] App Review Information: turn off **Sign-in required**, fill in the contact, paste the [notes](#notes-for-the-reviewer) with the video's link
+- [ ] Release: **Manually release this version**
+
+**App Information**
+- [ ] Subtitle: `Desk Clock & PC Deck` (Turkish: `Masa Saati ve PC Deck`). The name is `Duri`, already ours
+- [ ] Category: Utilities
+- [ ] Content Rights: the app shows third-party content (covers, lyrics); read the statement and decide
+- [ ] Age Ratings: no to everything
+
+**App Privacy**
+- [ ] Privacy policy URL (English and Turkish)
+- [ ] Get Started: Coarse Location and Search History ([Privacy forms](#privacy-forms)), then Publish
+
+**Pricing and Availability**
+- [ ] Price: free
+- [ ] Countries: all but France (encryption declaration) and China mainland (security assessment and AI content declaration)
+
+**App Compliance**
+- [ ] Digital Services Act: trader or not. A free hobby app without ads leans to "not a trader"; the decision is the developer's
+
 ## Listing
 
 | Field | Limit | English | Türkçe |
 | --- | --- | --- | --- |
-| Name (both) | 30 | Duri: Desk Clock & PC Deck | Duri: Masa Saati ve PC Deck |
-| Subtitle (Apple) | 30 | Companion for Duri on Windows | Windows'taki Duri ile çalışır |
+| Name (Apple) | 30 | Duri | Duri |
+| Subtitle (Apple) | 30 | Desk Clock & PC Deck | Masa Saati ve PC Deck |
+| Name (Play) | 30 | Duri: Desk Clock & PC Deck | Duri: Masa Saati ve PC Deck |
 | Short description (Play) | 80 | A desk clock and a deck of buttons for your PC. Needs Duri on Windows. | Masa saati ve bilgisayarın için düğmeler. Windows'ta Duri gerekir. |
 | Keywords (Apple, bytes) | 100 | stream,macro,remote,volume,mixer,music,lyrics,widget,shortcut,control,standby,monitor | makro,kumanda,ses,müzik,söz,bileşen,kısayol,kontrol,uzaktan,bilgisayar,masaüstü |
 
@@ -134,8 +172,14 @@ the questionnaire for a utility, no to everything.
 ## Encryption (Apple)
 
 The link to the PC uses its own standard encryption (X25519, HKDF, XChaCha20-Poly1305) and not only
-the system's, so `app.json` sets `ITSAppUsesNonExemptEncryption` to true; keep it there, or EAS fills in false. App Store Connect asks
-about each build: the app uses **standard algorithms instead of, or in addition to, those in Apple's
+the system's. `app.json` leaves `ITSAppUsesNonExemptEncryption` out on purpose: `false` would answer
+for us, and `true` is refused without the code Apple gives for uploaded documents (ITMS-90592).
+
+So EAS asks before each production build: "only uses standard/exempt encryption?" **No**, "are you
+sure?" **Yes** (it then changes nothing). That second question mentions yearly reports to the US
+government; whether they apply to a free app with public source is still to be looked into.
+
+App Store Connect then asks about each build: the app uses **standard algorithms instead of, or in addition to, those in Apple's
 operating system**. For that answer Apple asks for a French encryption declaration, and only if the
 app is distributed in France. Until there is one, leave France out of the App Store's countries.
 

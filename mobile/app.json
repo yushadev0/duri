@@ -15,8 +15,7 @@
         "NSLocalNetworkUsageDescription": "Duri connects to your PC over your local network to show its music and control it.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
-        },
-        "ITSAppUsesNonExemptEncryption": true
+        }
       }
     },
     "android": {
