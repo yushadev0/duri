@@ -167,10 +167,11 @@ returns to where the person was.
   - **Music:** now playing with controls; at large size or full screen, an Idle Mode look from
     `packages/idle`, lyrics included.
   - **Duri:** timers, Claude sessions, a conversion or download in progress.
-- **Night:** after a set hour or in a dark room the screen dims and turns monochrome red, as
-  StandBy does in low light.
-- **Burn-in:** content shifts a few points every few minutes; the clock never sits still for hours
-  on OLED.
+- **Night:** a switch in Settings › Idle turns the whole screen monochrome red, as StandBy does in
+  low light (`mobile/src/idle/NightTint.tsx`, blend modes over everything; Android 10 and later).
+  Later, maybe: by the hour or in a dark room.
+- **Burn-in:** content moves one physical pixel every 30 seconds, up to 10 points each way
+  (`packages/idle/src/drift.ts`), so the clock never sits still for hours on OLED.
 
 ### Deck
 
@@ -269,7 +270,7 @@ looks are the only continuous motion.
 | Phase | Contents | Done when |
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone and iPad, Android pending) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
-| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, all four Idle Mode looks built: Network and Reactive drawn with Skia from the same layout code, Lyrics animated; night mode and a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
+| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, all four Idle Mode looks built: Network and Reactive drawn with Skia from the same layout code, Lyrics animated; night mode; a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** | Grid, pages, edit mode, media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |

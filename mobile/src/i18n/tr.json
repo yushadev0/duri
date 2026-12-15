@@ -130,6 +130,8 @@
     "auto": "Otomatik",
     "cover": "Kapak",
     "lyrics": "Sözler",
+    "night": "Gece Modu",
+    "nightHint": "Bekleme'yi kırmızıya çevirir; karanlık odada gözü daha az yorar.",
     "autoStart": "Kendiliğinden Başlat",
     "never": "Asla",
     "minutes_one": "{{count}} dk",

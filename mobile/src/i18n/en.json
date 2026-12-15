@@ -130,6 +130,8 @@
     "auto": "Auto",
     "cover": "Cover",
     "lyrics": "Lyrics",
+    "night": "Night Mode",
+    "nightHint": "Turns Idle red, which is easier on the eyes in a dark room.",
     "autoStart": "Start Automatically",
     "never": "Never",
     "minutes_one": "{{count}} min",

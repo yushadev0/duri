@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
 import { ChoiceRow, Section, Separator, SwitchRow } from "@/components/ui";
 import { AUTO_START_CHOICES, MUSIC_LOOKS, updateIdleSettings, useIdleSettings } from "./settings";
+import { nightSupported } from "./NightTint";
 import { askForLocation } from "./weather";
 
 export function IdleSettingsSection() {
@@ -47,6 +48,12 @@ export function IdleSettingsSection() {
             options={MUSIC_LOOKS.map((look) => ({ value: look, label: t(`idleSettings.${look}`) }))}
             onChange={(musicLook) => updateIdleSettings({ musicLook })}
           />
+        </>
+      )}
+      {nightSupported && (
+        <>
+          <Separator />
+          <SwitchRow title={t("idleSettings.night")} detail={t("idleSettings.nightHint")} value={v.night} onChange={(night) => updateIdleSettings({ night })} />
         </>
       )}
       <Separator />

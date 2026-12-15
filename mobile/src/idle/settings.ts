@@ -18,6 +18,8 @@ export interface IdleSettings {
   /** The now-playing widget and the Music page. */
   music: boolean;
   musicLook: MusicLook;
+  /** Idle in red, for a dark room. */
+  night: boolean;
   /** Minutes without a touch before Idle starts by itself; 0 is never. */
   autoStart: number;
 }
@@ -31,6 +33,7 @@ const DEFAULTS: IdleSettings = {
   weather: false,
   music: true,
   musicLook: "auto",
+  night: false,
   autoStart: 0,
 };
 
@@ -50,6 +53,7 @@ function sanitize(raw: unknown): IdleSettings {
     weather: pick("weather", bool),
     music: pick("music", bool),
     musicLook: pick("musicLook", (x) => (MUSIC_LOOKS as unknown[]).includes(x)),
+    night: pick("night", bool),
     autoStart: pick("autoStart", (x) => (AUTO_START_CHOICES as readonly unknown[]).includes(x)),
   };
 }

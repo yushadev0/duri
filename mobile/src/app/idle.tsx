@@ -1,19 +1,21 @@
 /**
  * Idle: the island at full size on the desk. Pages, swiped: the Desk (clock,
  * date, weather, now playing) and Music (the island's Idle Mode looks).
- * Always dark, screen kept on, content drifting a few points now and then so
- * OLED screens don't keep an image. A tap shows Done and the controls for a
+ * Always dark (red in Night Mode), screen kept on, content drifting a pixel at
+ * a time so OLED screens don't keep an image. A tap shows Done and the controls for a
  * moment; they fade by themselves.
  */
+import { driftAt } from "@duri/idle";
 import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { AudioLines, Disc3, MicVocal, Pause, Play, SkipBack, SkipForward, Waypoints } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { PixelRatio, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MusicPage, useReduceMotion } from "@/idle/MusicPage";
+import { NightTint } from "@/idle/NightTint";
 import { updateIdleSettings, useIdleSettings, type MusicLook } from "@/idle/settings";
 import { useWeather } from "@/idle/weather";
 import { AnalogClock, DateLine, DigitalClock, NowPlayingWidget, WeatherWidget, useNow } from "@/idle/widgets";
@@ -21,21 +23,18 @@ import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island } from "@/theme";
 
-/** How far and how often the content drifts. */
+/** How far the content drifts each way (points), and how often it takes a one-pixel step. */
 const DRIFT = 10;
-const DRIFT_EVERY = 3 * 60_000;
+const DRIFT_EVERY = 30_000;
 /** Done and the controls fade after this long. */
 const CHROME_MS = 4000;
 
+/** From the time of day, so reopening Idle carries on instead of starting in the same place. */
 function useDrift() {
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setOffset({ x: Math.round((Math.random() * 2 - 1) * DRIFT), y: Math.round((Math.random() * 2 - 1) * DRIFT) });
-    }, DRIFT_EVERY);
-    return () => clearInterval(timer);
-  }, []);
-  return offset;
+  const now = useNow(DRIFT_EVERY);
+  const scale = PixelRatio.get();
+  const { x, y } = driftAt(Math.floor(now.getTime() / DRIFT_EVERY), Math.round(DRIFT * scale));
+  return { x: x / scale, y: y / scale };
 }
 
 export default function Idle() {
@@ -70,7 +69,7 @@ export default function Idle() {
         {pages.map((p) => (
           <Pressable key={p} style={{ width }} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
             <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} />}
+              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} night={settings.night} />}
             </View>
           </Pressable>
         ))}
@@ -96,6 +95,9 @@ export default function Idle() {
           </View>
         )}
       </View>
+
+      {/* Last, so it covers the controls too. */}
+      {settings.night && <NightTint />}
     </View>
   );
 }

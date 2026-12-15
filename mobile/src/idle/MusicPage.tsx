@@ -40,8 +40,11 @@ function useTick(ms: number, on: boolean) {
   }, [ms, on]);
 }
 
-/** `active`: the page is on screen (animations and the sound meter run only then). */
-export function MusicPage({ look, active }: { look: MusicLook; active: boolean }) {
+/**
+ * `active`: the page is on screen (animations and the sound meter run only then).
+ * `night`: black behind the cover and lyrics, not a glow in a dark room.
+ */
+export function MusicPage({ look, active, night }: { look: MusicLook; active: boolean; night: boolean }) {
   const { t } = useTranslation();
   const { want } = useLink();
   const state = useTopic("music.state");
@@ -90,7 +93,7 @@ export function MusicPage({ look, active }: { look: MusicLook; active: boolean }
     );
   }
 
-  const blurred = cover && (variant === "cover" || variant === "lyrics");
+  const blurred = cover && !night && (variant === "cover" || variant === "lyrics");
   return (
     <View style={s.fill}>
       {blurred && (
