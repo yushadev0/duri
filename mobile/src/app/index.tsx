@@ -11,13 +11,14 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from "react-native";
 import { PcGate } from "@/components/PcGate";
 import { Screen } from "@/components/Screen";
 import { DeckGrid } from "@/deck/DeckGrid";
+import { FlipLayer } from "@/deck/FlipCard";
 import { stopEditing, useDeck } from "@/deck/store";
 import { type, useColors } from "@/theme";
 
 export default function Deck() {
   const { t } = useTranslation();
   const c = useColors();
-  const { editing } = useDeck();
+  const { editing, flip } = useDeck();
 
   // Android's back leaves editing first.
   useFocusEffect(
@@ -57,18 +58,25 @@ export default function Deck() {
     </View>
   );
   return (
-    <Screen title={t("deck.title")} action={actions} scroll={false}>
-      {/* The clock and the weather work without the PC; its own tiles dim. */}
-      <PcGate has>
-        <View style={s.grid}>
-          <DeckGrid />
-        </View>
-      </PcGate>
-    </Screen>
+    <View style={s.fill}>
+      {/* Behind an open card, nothing for a screen reader to land on. */}
+      <View style={s.fill} importantForAccessibility={flip ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={!!flip}>
+        <Screen title={t("deck.title")} action={actions} scroll={false}>
+          {/* The clock and the weather work without the PC; its own tiles dim. */}
+          <PcGate has>
+            <View style={s.grid}>
+              <DeckGrid />
+            </View>
+          </PcGate>
+        </Screen>
+      </View>
+      <FlipLayer />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
+  fill: { flex: 1 },
   actions: { flexDirection: "row", gap: 12 },
   action: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   done: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },

@@ -1,0 +1,106 @@
+/**
+ * What can be set on the back of a widget (FlipCard.tsx), as plain functions:
+ * reading it from storage, and the time in another city.
+ */
+export interface City {
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** IANA time zone, "Asia/Tokyo". */
+  zone: string;
+}
+
+export interface Options {
+  /** Clock: without it, the tile's size decides. */
+  look?: "digital" | "analog";
+  /** Clock and weather: without it, here. */
+  city?: City;
+  /** Disk: the drive shown first, "D:". Without it, Windows' own. */
+  drive?: string;
+}
+
+/** The widgets with something to set. */
+export type SettingsKind = "clock" | "weather" | "disk";
+export const hasSettings = (kind: string): kind is SettingsKind => kind === "clock" || kind === "weather" || kind === "disk";
+
+const record = (v: unknown) => (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+
+function readCity(raw: unknown): City | null {
+  const { name, latitude, longitude, zone } = record(raw);
+  if (typeof name !== "string" || !name || typeof zone !== "string" || !zone) return null;
+  if (typeof latitude !== "number" || typeof longitude !== "number" || !(Math.abs(latitude) <= 90) || !(Math.abs(longitude) <= 180)) return null;
+  return { name, latitude, longitude, zone };
+}
+
+/** Stored options, keeping only what this kind of widget has; undefined when that is nothing. */
+export function readOptions(kind: string, raw: unknown): Options | undefined {
+  const r = record(raw);
+  const out: Options = {};
+  if (kind === "clock" && (r.look === "digital" || r.look === "analog")) out.look = r.look;
+  const city = kind === "clock" || kind === "weather" ? readCity(r.city) : null;
+  if (city) out.city = city;
+  if (kind === "disk" && typeof r.drive === "string" && r.drive) out.drive = r.drive;
+  return Object.keys(out).length ? out : undefined;
+}
+
+export interface FoundCity extends City {
+  /** Province or state, then country: tells apart cities with one name. */
+  region: string;
+}
+
+/** Open-Meteo's geocoding answer. Places without a time zone are left out. */
+export function readCities(json: unknown): FoundCity[] {
+  const { results } = record(json);
+  return (Array.isArray(results) ? results : []).flatMap((v: unknown) => {
+    const r = record(v);
+    const city = readCity({ ...r, zone: r.timezone });
+    if (!city) return [];
+    const region = [r.admin1, r.country].filter((p) => typeof p === "string" && p && p !== city.name).join(", ");
+    return [{ ...city, region }];
+  });
+}
+
+const clocks = new Map<string, Intl.DateTimeFormat | null>();
+
+/**
+ * A Date whose local hours, minutes and day are what clocks show in `zone`,
+ * so whatever draws the local time can draw it. Null for a zone this device
+ * doesn't know. (In the hour the device itself skips in spring, it is off by
+ * one.)
+ */
+export function timeIn(now: Date, zone: string): Date | null {
+  let clock = clocks.get(zone);
+  if (clock === undefined) {
+    try {
+      clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hour12: true });
+    } catch {
+      clock = null;
+    }
+    clocks.set(zone, clock);
+  }
+  if (!clock) return null;
+  // "12/15/2026, 3:05:09 PM"
+  const text = clock.format(now);
+  const [month, day, year, hour, minute, second] = (text.match(/\d+/g) ?? []).map(Number);
+  if (second === undefined) return null;
+  return new Date(year, month - 1, day, (hour % 12) + (/p/i.test(text) ? 12 : 0), minute, second);
+}
+
+/** How a city's time differs from here: days (-1, 0, 1) and "+6", "−3:30" (empty when the same). */
+export function difference(now: Date, there: Date): { days: number; hours: string } {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const wall = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+  const minutes = (wall(there) - wall(now)) / 60_000;
+  const away = Math.abs(minutes);
+  const rest = away % 60;
+  const hours = minutes ? `${minutes > 0 ? "+" : "−"}${Math.floor(away / 60)}${rest ? `:${String(rest).padStart(2, "0")}` : ""}` : "";
+  return { days: day(there) - day(now), hours };
+}
+
+/** The drives in the order a tile shows them: the chosen one first, even when it is gone (null), else Windows' own. */
+export function orderDrives<D extends { name: string }>(drives: D[], chosen?: string): { name: string; drive: D | null }[] {
+  const first = chosen ?? "C:";
+  const rest = drives.filter((d) => d.name !== first).map((drive) => ({ name: drive.name, drive }));
+  const found = drives.find((d) => d.name === first);
+  return found || chosen ? [{ name: first, drive: found ?? null }, ...rest] : rest;
+}

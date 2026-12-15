@@ -2,7 +2,7 @@
  * The Deck's grid on screen: pages swiped sideways, tiles at the places
  * grid.ts gives them. Long press to edit: the empty grid shows, and tiles
  * wiggle, can be dragged (to the edge for another page), resized from their
- * corner and removed.
+ * corner, removed, and tapped to set what they show (FlipCard.tsx).
  *
  * All tiles are children of one wide canvas, not of their pages, so one can
  * be dragged across pages without being remounted. Plain React Native
@@ -10,7 +10,7 @@
  */
 import { deckColor } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
-import { Minus, MoveDiagonal2 } from "lucide-react-native";
+import { Minus, MoveDiagonal2, SlidersHorizontal } from "lucide-react-native";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type LayoutChangeEvent } from "react-native";
@@ -18,11 +18,14 @@ import { useReduceMotion } from "@/idle/MusicPage";
 import { useLink } from "@/link/LinkProvider";
 import { accents, island, type, useColors } from "@/theme";
 import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
-import { arrived, layoutFor, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
+import { hasSettings } from "./options";
+import { arrived, layoutFor, openSettings, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
 import { DeckContext, Tile as TileContent, useDeckButton, WIDGET_ICONS } from "./widgets";
 
 /** A touch this long lifts a tile; a quicker move swipes the page. */
 const LIFT_MS = 130;
+/** And one this short that went nowhere is a tap, lifted or not. */
+const TAP_MS = 350;
 /** Dragging this near a side for this long turns the page. */
 const EDGE = 36;
 const EDGE_MS = 550;
@@ -180,6 +183,12 @@ export function DeckGrid() {
         const item = find(now.current.pages, id);
         if (item && item.size !== size) update(resize(before.current, id, size, now.current.grid));
       },
+      open(id, x, y, width, height) {
+        const size = find(now.current.pages, id)?.size;
+        if (!size) return;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        host.current?.measureInWindow((left, top) => openSettings({ id, size, x: left + x - scrollX.current, y: top + y, width, height }));
+      },
       set(id, size) {
         Haptics.selectionAsync().catch(() => {});
         save(resize(now.current.pages, id, size, now.current.grid));
@@ -240,6 +249,7 @@ export function DeckGrid() {
                 grid={grid}
                 editing={editing}
                 lifted={held === p.item.id}
+                away={deck.flip?.id === p.item.id}
                 reduceMotion={reduceMotion}
                 // On the dark appearance's black page the tiles need an edge.
                 color={c.dark ? "#1c1c1e" : island.bg}
@@ -320,6 +330,8 @@ interface TileActions {
   drag(id: string, x: number, y: number, finger: number): void;
   drop(): void;
   resizeTo(id: string, size: Size): void;
+  /** Turns it over, from its place and size on the canvas. */
+  open(id: string, x: number, y: number, width: number, height: number): void;
   set(id: string, size: Size): void;
   remove(id: string): void;
   /** One cell earlier or later, for screen readers. */
@@ -333,12 +345,14 @@ interface TileProps {
   grid: Grid;
   editing: boolean;
   lifted: boolean;
+  /** Turned over: FlipCard draws it meanwhile. */
+  away: boolean;
   reduceMotion: boolean;
   color: string;
   actions: TileActions;
 }
 
-const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotion, color, actions }: TileProps) {
+const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduceMotion, color, actions }: TileProps) {
   const { t } = useTranslation();
   const { edit } = useContext(DeckContext);
   const { id, kind, size } = item;
@@ -391,7 +405,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
   }, [size, fade, settleFrame]);
 
   useEffect(() => {
-    if (!editing || reduceMotion || lifted || popping) return;
+    if (!editing || reduceMotion || lifted || popping || away) return;
     const swing = (toValue: number, duration: number) => Animated.timing(wiggle, { toValue, duration, useNativeDriver: true });
     const loop = Animated.loop(Animated.sequence([swing(1, 110), swing(-1, 220), swing(0, 110)]));
     // Not all in step.
@@ -401,9 +415,17 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
       loop.stop();
       wiggle.setValue(0);
     };
-  }, [editing, reduceMotion, lifted, popping, wiggle]);
+  }, [editing, reduceMotion, lifted, popping, away, wiggle]);
+
+  const settable = hasSettings(kind);
+  const open = useCallback(() => {
+    const { x, y, width, height } = latest.current;
+    if (settable) actions.open(id, x, y, width, height);
+  }, [actions, id, settable]);
 
   const mover = useMemo(() => {
+    let began = 0;
+    let furthest = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let from = { x: 0, y: 0, scroll: 0 };
     let finger = { dx: 0, dy: 0, x: 0 };
@@ -432,6 +454,8 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
       onShouldBlockNativeResponder: () => false,
       onPanResponderGrant: (e) => {
         finger = { dx: 0, dy: 0, x: e.nativeEvent.pageX };
+        began = Date.now();
+        furthest = 0;
         timer = setTimeout(() => {
           timer = null;
           dragging.current = true;
@@ -443,13 +467,17 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
       },
       onPanResponderMove: (e, g) => {
         finger = { dx: g.dx, dy: g.dy, x: e.nativeEvent.pageX };
+        furthest = Math.max(furthest, Math.hypot(g.dx, g.dy));
         if (dragging.current) follow();
         else if (Math.hypot(g.dx, g.dy) > 10) cancel();
       },
-      onPanResponderRelease: end,
+      onPanResponderRelease: () => {
+        end();
+        if (furthest < 8 && Date.now() - began < TAP_MS) open();
+      },
       onPanResponderTerminate: end,
     });
-  }, [actions, id, pos, scale, settle]);
+  }, [actions, id, pos, scale, settle, open]);
 
   const corner = useMemo(() => {
     let from = { width: 0, height: 0 };
@@ -506,7 +534,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
       };
   const rotate = wiggle.interpolate({ inputRange: [-1, 1], outputRange: size === "1x1" ? ["-1.4deg", "1.4deg"] : ["-0.7deg", "0.7deg"] });
   return (
-    <Animated.View pointerEvents={popping ? "none" : "auto"} style={[s.tile, { zIndex: lifted ? 2 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
+    <Animated.View pointerEvents={popping ? "none" : "auto"} style={[s.tile, { zIndex: lifted ? 2 : 1, opacity: away ? 0 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
       {/* Its own view: one view can't mix native and layout animations. */}
       <Animated.View style={{ width: frame.x, height: frame.y }}>
         <Animated.View style={[s.fill, popStyle]}>
@@ -530,7 +558,9 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
                 style={StyleSheet.absoluteFill}
                 accessible
                 accessibilityLabel={t("deck.tile", { name, size: size.replace("x", "×") })}
+                accessibilityHint={settable ? t("deck.options.hint") : undefined}
                 accessibilityActions={[
+                  ...(settable ? [{ name: "activate", label: t("deck.options.open") }] : []),
                   { name: "earlier", label: t("deck.earlier") },
                   { name: "later", label: t("deck.later") },
                   { name: "size", label: t("deck.resize") },
@@ -538,12 +568,21 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
                 ]}
                 onAccessibilityAction={(e) => {
                   const action = e.nativeEvent.actionName;
-                  if (action === "earlier") actions.shift(id, -1);
+                  if (action === "activate") open();
+                  else if (action === "earlier") actions.shift(id, -1);
                   else if (action === "later") actions.shift(id, 1);
                   else if (action === "size") actions.set(id, nextSize(size));
                   else if (action === "remove") pop();
                 }}
               />
+              {/* Says the tile can be tapped; the tap is the tile's. */}
+              {settable && (
+                <View pointerEvents="none" style={[s.handle, s.settingsAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <View style={s.badge}>
+                    <SlidersHorizontal size={14} strokeWidth={2.5} color="#000" />
+                  </View>
+                </View>
+              )}
               <Pressable onPress={pop} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
                 <View style={s.badge}>
                   <Minus size={16} strokeWidth={3} color="#000" />
@@ -601,6 +640,7 @@ const s = StyleSheet.create({
   // 44 pt to touch, inside the tile (Android doesn't deliver touches outside a view).
   handle: { position: "absolute", width: 44, height: 44, padding: 4 },
   removeAt: { left: 0, top: 0, alignItems: "flex-start", justifyContent: "flex-start" },
+  settingsAt: { right: 0, top: 0, alignItems: "flex-end", justifyContent: "flex-start" },
   resizeAt: { right: 0, bottom: 0, alignItems: "flex-end", justifyContent: "flex-end" },
   badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#e5e5ea", alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", justifyContent: "center", padding: 40 },

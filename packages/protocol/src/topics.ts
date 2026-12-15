@@ -52,10 +52,11 @@ export interface SystemStats {
   ramTotal: number;
   down: number;
   up: number;
+  /** All drives together. */
   diskRead: number;
   diskWrite: number;
   /** Built-in disks, "C:" and on. */
-  drives: { name: string; free: number; total: number }[];
+  drives: { name: string; free: number; total: number; read: number; write: number }[];
 }
 
 export interface Topics {

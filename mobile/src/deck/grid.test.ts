@@ -169,6 +169,8 @@ it("reads stored pages and drops what it doesn't know", () => {
   expect(readPages(raw)).toEqual([[tile("a"), placed]]);
   const button: Item = { id: "x", kind: "button", button: "pc-id", size: "1x1", col: 0, row: 0 };
   expect(readPages([[button, { ...button, id: "y", button: undefined }]])).toEqual([[button]]);
+  const disk: Item = { id: "d", kind: "disk", options: { drive: "D:" }, size: "1x1", col: 0, row: 0 };
+  expect(readPages([[disk, { ...placed, options: { drive: "D:" } }]])).toEqual([[disk, placed]]);
   expect(readPages([])).toEqual([]);
 });
 

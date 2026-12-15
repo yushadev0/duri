@@ -6,7 +6,7 @@
     "pair": "Bir Bilgisayarla Eşleştir",
     "idle": "Bekleme",
     "add": "Panele Ekle",
-    "addHint": "Yer varsa bulunduğun sayfaya eklenir. Boyutunu değiştirmek için köşesinden sürükle.",
+    "addHint": "Yer varsa bulunduğun sayfaya eklenir. Düzenlerken boyutunu değiştirmek için köşesinden sürükle. Şehrini ya da diskini seçmek için saat, hava durumu ve disk widget'larına dokun.",
     "done": "Bitti",
     "edit": "Paneli Düzenle",
     "editHint": "Ya da Panel'e parmağını basılı tut.",
@@ -66,6 +66,30 @@
       "diskRead": "Okuma",
       "diskWrite": "Yazma",
       "spokenNetwork": "İndirme {{down}}, yükleme {{up}}"
+    },
+    "clock": {
+      "today": "Bugün",
+      "tomorrow": "Yarın",
+      "yesterday": "Dün",
+      "away": "{{day}}, {{hours}} sa",
+      "same": "Buradakiyle aynı saat"
+    },
+    "options": {
+      "open": "Ayarlar",
+      "hint": "Ayarlarını açar",
+      "search": "Şehir ara",
+      "searchError": "Aranamadı. İnternet bağlantını kontrol et.",
+      "noCity": "Bu adla bir şehir yok.",
+      "look": "Görünüm",
+      "auto": "Otomatik",
+      "digital": "Dijital",
+      "analog": "Analog",
+      "timeHere": "Buradaki Saat",
+      "myLocation": "Konumum",
+      "driveDetail": "{{total}} diskte {{free}} boş",
+      "driveGone": "Bulunamadı",
+      "driveHint": "En büyük boyutta diğer diskler bunun altında görünür.",
+      "drivesOffline": "Diskler bilgisayar bağlanınca görünür."
     }
   },
   "music": {

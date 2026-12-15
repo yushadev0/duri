@@ -5,10 +5,21 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
-import { add, DEFAULT_PAGES, prune, readPages, type Grid, type Page, type Size, type TileKind } from "./grid";
+import { add, DEFAULT_PAGES, find, prune, readPages, type Grid, type Page, type Size, type TileKind } from "./grid";
+import { readOptions, type Options } from "./options";
 
 export type Orientation = "portrait" | "landscape";
 const ORIENTATIONS: Orientation[] = ["portrait", "landscape"];
+
+/** A tile turned over: which, and where it is in the window. */
+export interface Flip {
+  id: string;
+  size: Size;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 interface DeckState {
   /** False until the saved layout has been read. */
@@ -19,10 +30,12 @@ interface DeckState {
   target: { orientation: Orientation; pages: Page[]; page: number; grid: Grid } | null;
   /** A page to scroll to, after adding a widget. */
   goTo: number | null;
+  /** The widget whose settings are open (FlipCard.tsx). */
+  flip: Flip | null;
 }
 
 const KEY = "duri.deck";
-let state: DeckState = { ready: false, layouts: {}, editing: false, target: null, goTo: null };
+let state: DeckState = { ready: false, layouts: {}, editing: false, target: null, goTo: null, flip: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<DeckState>) {
@@ -64,7 +77,30 @@ export function stopEditing() {
     const pages = state.layouts[o];
     if (pages?.some((p) => !p.length)) savePages(o, prune(pages));
   }
-  set({ editing: false, target: null });
+  set({ editing: false, target: null, flip: null });
+}
+
+export const openSettings = (flip: Flip) => set({ flip });
+export const closeSettings = () => set({ flip: null });
+
+/** A tile by its id, whichever layout it is in. */
+export const itemOf = (id: string) => ORIENTATIONS.map((o) => find(state.layouts[o] ?? [], id)).find(Boolean) ?? find(DEFAULT_PAGES, id);
+
+/** What was set on a widget's back, in both layouts: it is the same widget in each. */
+export function setOptions(id: string, options: Options) {
+  const change = (pages: Page[]) =>
+    pages.map((p) =>
+      p.map((i) => {
+        if (i.id !== id) return i;
+        const { options: _, ...rest } = i;
+        const next = readOptions(i.kind, options);
+        return next ? { ...rest, options: next } : rest;
+      }),
+    );
+  const saved = ORIENTATIONS.filter((o) => state.layouts[o]);
+  // Never edited: the default layout, made for portrait, becomes the person's own.
+  if (!saved.length) return savePages("portrait", change(DEFAULT_PAGES));
+  for (const o of saved) savePages(o, change(state.layouts[o]!));
 }
 
 export const setTarget = (target: DeckState["target"]) => set({ target });

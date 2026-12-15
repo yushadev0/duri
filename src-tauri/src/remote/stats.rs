@@ -16,6 +16,9 @@ pub struct Drive {
     /// Bytes.
     pub free: u64,
     pub total: u64,
+    /// Bytes per second.
+    pub read: u64,
+    pub write: u64,
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
@@ -32,6 +35,7 @@ pub struct Stats {
     /// Bytes per second.
     pub down: u64,
     pub up: u64,
+    /// All drives together.
     pub disk_read: u64,
     pub disk_write: u64,
     pub drives: Vec<Drive>,
@@ -82,6 +86,10 @@ mod win {
     use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives};
     use windows::core::HSTRING;
 
+    /// Each drive by its letter, and `_Total`.
+    const DRIVE_READ: &str = "\\LogicalDisk(*)\\Disk Read Bytes/sec";
+    const DRIVE_WRITE: &str = "\\LogicalDisk(*)\\Disk Write Bytes/sec";
+
     const EVERY: Duration = Duration::from_secs(1);
     /// Free space changes slowly: look this many ticks apart.
     const DRIVES_EVERY: u32 = 30;
@@ -102,7 +110,7 @@ mod win {
                     }
                     GetDiskFreeSpaceExW(&root, Some(&mut free), Some(&mut total), None).ok()?;
                 }
-                (total > 0).then_some(Drive { name, free, total })
+                (total > 0).then_some(Drive { name, free, total, read: 0, write: 0 })
             })
             .collect()
     }
@@ -126,8 +134,8 @@ mod win {
                 gpu: Counter::open(perf::GPU),
                 down: Counter::open(perf::NETWORK_DOWN),
                 up: Counter::open(perf::NETWORK_UP),
-                read: Counter::open(perf::DISK_READ),
-                write: Counter::open(perf::DISK_WRITE),
+                read: Counter::open(DRIVE_READ),
+                write: Counter::open(DRIVE_WRITE),
                 drives: Vec::new(),
                 tick: 0,
             }
@@ -142,6 +150,13 @@ mod win {
             let cpu = self.cpu.zip(times).map_or(0, |(before, now)| cpu_percent(before, now));
             self.cpu = times;
             let total = |c: &mut Option<Counter>| c.as_mut().map_or(0, |c| c.total() as u64);
+            let rates = |c: &mut Option<Counter>| c.as_mut().map(Counter::read).unwrap_or_default();
+            let of = |rates: &[(String, f64)], name: &str| rates.iter().find(|(n, _)| n == name).map_or(0, |(_, v)| v.max(0.0) as u64);
+            let (read, write) = (rates(&mut self.read), rates(&mut self.write));
+            for d in &mut self.drives {
+                d.read = of(&read, &d.name);
+                d.write = of(&write, &d.name);
+            }
             let engines = self.gpu.as_mut().map(Counter::read).unwrap_or_default();
             let (ram_used, ram_total) = sample::memory_bytes().unwrap_or_default();
             Stats {
@@ -152,8 +167,8 @@ mod win {
                 ram_total,
                 down: total(&mut self.down),
                 up: total(&mut self.up),
-                disk_read: total(&mut self.read),
-                disk_write: total(&mut self.write),
+                disk_read: of(&read, "_Total"),
+                disk_write: of(&write, "_Total"),
                 drives: self.drives.clone(),
             }
         }
@@ -184,9 +199,9 @@ mod tests {
 
     #[test]
     fn names_match_the_phone() {
-        let stats = Stats { gpu: None, drives: vec![Drive { name: "C:".into(), free: 1, total: 2 }], ..Default::default() };
+        let stats = Stats { gpu: None, drives: vec![Drive { name: "C:".into(), free: 1, total: 2, read: 3, write: 4 }], ..Default::default() };
         let json = serde_json::to_string(&stats).unwrap();
-        for name in ["cpu", "ram", "gpu", "ramUsed", "ramTotal", "down", "up", "diskRead", "diskWrite", "drives"] {
+        for name in ["cpu", "ram", "gpu", "ramUsed", "ramTotal", "down", "up", "diskRead", "diskWrite", "drives", "free", "read", "write"] {
             assert!(json.contains(&format!("\"{name}\":")), "{name} in {json}");
         }
         assert!(json.contains(r#""gpu":null"#));

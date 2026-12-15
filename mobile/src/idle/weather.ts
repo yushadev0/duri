@@ -1,11 +1,12 @@
 /**
- * The weather, for Idle and the Deck: the phone's approximate location, rounded to
- * about 10 km before it leaves the device, sent to Open-Meteo (free, no
- * account, no key). Refreshed every half hour while shown.
+ * The weather, for Idle and the Deck, from Open-Meteo (free, no account, no
+ * key): for a city picked on the widget, or here, the phone's approximate
+ * location rounded to about 10 km before it leaves the device. Refreshed
+ * every half hour while shown.
  */
 import { getLocales } from "expo-localization";
 import * as Location from "expo-location";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export interface Weather {
   temperature: number;
@@ -35,41 +36,53 @@ export async function askForLocation(): Promise<boolean> {
   return r.granted;
 }
 
-let cache: Weather | null = null;
-/** One request for everything that shows the weather. */
-let loading: Promise<Weather> | null = null;
+export interface Place {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** By place; here is "". */
+const cache = new Map<string, Weather>();
+/** One request for everything that shows one place. */
+const loading = new Map<string, Promise<Weather>>();
 /** Everything showing the weather, to try again once location is allowed. */
 const wakers = new Set<() => void>();
 
-async function load(): Promise<Weather> {
+async function here() {
   const position =
     (await Location.getLastKnownPositionAsync({ maxAge: 60 * 60_000 })) ??
     (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Lowest }));
   // One decimal: about 11 km. Enough for the weather, not enough to find a street.
   const lat = Math.round(position.coords.latitude * 10) / 10;
   const lon = Math.round(position.coords.longitude * 10) / 10;
+  let name: string | null = null;
+  try {
+    // On the device (Apple's or Google's geocoder), with the rounded point.
+    const [g] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
+    name = g?.city ?? g?.subregion ?? g?.region ?? null;
+  } catch {
+    // The name is a nicety.
+  }
+  return { name, latitude: lat, longitude: lon };
+}
+
+async function load(city?: Place): Promise<Weather> {
+  const { name, latitude, longitude } = city ?? (await here());
   const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
     `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code` +
     `&timezone=auto&forecast_days=5${fahrenheit ? "&temperature_unit=fahrenheit" : ""}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`weather ${res.status}`);
   const data = await res.json();
-  let place: string | null = null;
-  try {
-    // On the device (Apple's or Google's geocoder), with the rounded point.
-    const [g] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
-    place = g?.city ?? g?.subregion ?? g?.region ?? null;
-  } catch {
-    // The name is a nicety.
-  }
   return {
     temperature: Math.round(data.current.temperature_2m),
     high: Math.round(data.daily.temperature_2m_max[0]),
     low: Math.round(data.daily.temperature_2m_min[0]),
     code: data.current.weather_code,
     isDay: data.current.is_day === 1,
-    place,
+    place: name,
     unit: fahrenheit ? "°F" : "°C",
     at: Date.now(),
     days: (data.daily.time as string[]).map((date, i) => ({
@@ -81,33 +94,45 @@ async function load(): Promise<Weather> {
   };
 }
 
-export function useWeather(enabled: boolean): WeatherState {
-  const [state, setState] = useState<WeatherState>(cache ? { kind: "ready", weather: cache } : { kind: "loading" });
+/** The weather for a place, or here without one (which needs the location permission). */
+export function useWeather(enabled: boolean, city?: Place): WeatherState {
+  const key = city ? `${city.latitude},${city.longitude}` : "";
+  const known = cache.get(key);
+  const [state, setState] = useState<{ key: string; value: WeatherState } | null>(null);
+  const place = useRef(city);
+  place.current = city;
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
+    const show = (value: WeatherState) => live && setState({ key, value });
     const run = async () => {
-      const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
-      if (!live) return;
-      if (!perm?.granted) {
-        setState({ kind: perm?.canAskAgain === false ? "denied" : "needsPermission" });
+      if (!key) {
+        const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
+        if (!live) return;
+        if (!perm?.granted) return show({ kind: perm?.canAskAgain === false ? "denied" : "needsPermission" });
+      }
+      const had = cache.get(key);
+      if (had && Date.now() - had.at < REFRESH) {
+        show({ kind: "ready", weather: had });
+        timer = setTimeout(run, REFRESH - (Date.now() - had.at));
         return;
       }
-      if (cache && Date.now() - cache.at < REFRESH) {
-        setState({ kind: "ready", weather: cache });
-        timer = setTimeout(run, REFRESH - (Date.now() - cache.at));
-        return;
-      }
+      let next = REFRESH;
       try {
-        loading ??= load().finally(() => (loading = null));
-        cache = await loading;
-        if (live) setState({ kind: "ready", weather: cache });
-        timer = setTimeout(run, REFRESH);
+        let request = loading.get(key);
+        if (!request) {
+          request = load(place.current).finally(() => loading.delete(key));
+          loading.set(key, request);
+        }
+        const weather = await request;
+        cache.set(key, weather);
+        show({ kind: "ready", weather });
       } catch {
-        if (live) setState(cache ? { kind: "ready", weather: cache } : { kind: "error" });
-        timer = setTimeout(run, RETRY);
+        show(had ? { kind: "ready", weather: had } : { kind: "error" });
+        next = RETRY;
       }
+      if (live) timer = setTimeout(run, next);
     };
     run();
     const wake = () => {
@@ -120,8 +145,10 @@ export function useWeather(enabled: boolean): WeatherState {
       wakers.delete(wake);
       clearTimeout(timer);
     };
-  }, [enabled]);
-  return enabled ? state : { kind: "off" };
+  }, [enabled, key]);
+  if (!enabled) return { kind: "off" };
+  // Not the last place's while another one loads.
+  return state?.key === key ? state.value : known ? { kind: "ready", weather: known } : { kind: "loading" };
 }
 
 /** WMO weather codes (Open-Meteo) to a condition, for the icon and the label. */

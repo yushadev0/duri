@@ -185,12 +185,19 @@ date is the day and month, a 2×2 date can hold the whole month.
 | --- | --- |
 | Clock | Digital or analog, 12/24 h following the device, seconds optional |
 | Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
-| Weather | From the phone's coarse location (asked when the widget is added) through Open-Meteo |
+| Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city |
 | Music | Now playing with controls; a tap opens the Music screen |
 | Volume | The PC's master volume and mute |
 | System | CPU, GPU and RAM in one tile; network and disk too at 2×2 |
 | Processor, Graphics, Memory, Network, Disk | One each, with the last minute as a graph from 2×1 on |
 | Duri (later) | Timers, Claude sessions, a conversion or download in progress |
+
+**Settings on the back.** A widget with something to set has a badge in edit mode; tapped, the tile
+turns over and grows into a card in the middle of the screen (`deck/FlipCard.tsx`). The clock has its
+look and a city (a world clock), the weather a city, the disk a drive. They are kept with the tile
+(`Item.options`, `deck/options.ts`), so the same widget can be added once per city or drive. City
+search sends only the typed name to Open-Meteo. A new kind needs a case in `hasSettings`,
+`readOptions` and `WidgetSettings`.
 
 The default layout has clock, date, weather, music and volume, and every widget can be added back
 from `+`.

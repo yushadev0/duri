@@ -4,6 +4,8 @@
  * was given; tiles in its way go to the nearest free one, or to the next
  * page when there is none.
  */
+import { readOptions, type Options } from "./options";
+
 /** How busy the PC is (system.tsx). */
 export const SYSTEM_KINDS = ["system", "cpu", "gpu", "ram", "network", "disk"] as const;
 export type SystemKind = (typeof SYSTEM_KINDS)[number];
@@ -21,6 +23,8 @@ export interface Item {
   kind: TileKind;
   /** The PC's id for it, when `kind` is "button". */
   button?: string;
+  /** What was set on its back. */
+  options?: Options;
   size: Size;
   /** Its top left cell; -1 when it has no place yet (it gets the first free one). */
   col: number;
@@ -254,8 +258,9 @@ export function readPages(raw: unknown): Page[] | null {
         const i = (v && typeof v === "object" ? v : {}) as Partial<Item>;
         if (typeof i.id !== "string" || seen.has(i.id) || !(i.kind === "button" ? typeof i.button === "string" : WIDGETS.includes(i.kind as WidgetKind)) || !SIZES.includes(i.size as Size)) return [];
         seen.add(i.id);
+        const options = readOptions(i.kind!, i.options);
         const placed = Number.isInteger(i.col) && Number.isInteger(i.row);
-        return [{ id: i.id, kind: i.kind as TileKind, ...(i.kind === "button" && { button: i.button }), size: i.size as Size, col: placed ? i.col! : -1, row: placed ? i.row! : -1 }];
+        return [{ id: i.id, kind: i.kind as TileKind, ...(i.kind === "button" && { button: i.button }), ...(options && { options }), size: i.size as Size, col: placed ? i.col! : -1, row: placed ? i.row! : -1 }];
       }),
     ),
   );

@@ -23,6 +23,7 @@ import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
 import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
 import { DECK_ICON_VIEWS } from "./icons";
+import { difference, timeIn, type Options } from "./options";
 import { SYSTEM_COLORS, SystemWidget } from "./system";
 import { T } from "./T";
 
@@ -49,13 +50,14 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
 };
 
 interface Props {
+  options?: Options;
   size: Size;
   width: number;
   height: number;
 }
 
-export function Tile({ item, ...props }: Omit<Props, "size"> & { item: Item }) {
-  return item.kind === "button" ? <ButtonTile id={item.button} size={item.size} {...props} /> : <Widget kind={item.kind} size={item.size} {...props} />;
+export function Tile({ item, ...props }: Omit<Props, "size" | "options"> & { item: Item }) {
+  return item.kind === "button" ? <ButtonTile id={item.button} size={item.size} {...props} /> : <Widget kind={item.kind} options={item.options} size={item.size} {...props} />;
 }
 
 function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
@@ -111,22 +113,56 @@ function Tap({
   );
 }
 
-function ClockWidget({ size, width, height }: Props) {
+function ClockWidget({ size, width, height, options }: Props) {
+  const { t } = useTranslation();
   const seconds = size === "2x2";
-  const now = useNow(seconds ? 1000 : 60_000);
-  return (
-    <View style={[s.center, s.padSides]}>
-      {size === "2x1" ? (
-        <DigitalClock now={now} seconds={false} size={Math.round(Math.min(height * 0.5, width * 0.28))} />
-      ) : (
-        <AnalogClock now={now} seconds={seconds} size={Math.min(width, height) - 20} />
+  const here = useNow(seconds ? 1000 : 60_000);
+  const city = options?.city;
+  const there = city && timeIn(here, city.zone);
+  const now = there || here;
+  const analog = options?.look ? options.look === "analog" : size !== "2x1";
+  const beside = analog && size === "2x1";
+
+  let far = "";
+  if (there) {
+    const { days, hours } = difference(here, there);
+    const day = days ? t(days > 0 ? "deck.clock.tomorrow" : "deck.clock.yesterday") : t("deck.clock.today");
+    far = hours ? t("deck.clock.away", { day, hours }) : t("deck.clock.same");
+  }
+  // The name under the time, with the difference where there is room.
+  const names = there && (
+    <View style={beside ? s.grow : s.city}>
+      <T style={[size === "1x1" ? s.cityName : s.title, !beside && s.textCenter]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        {city.name}
+      </T>
+      {size !== "1x1" && (
+        <T style={[s.sub, !beside && s.textCenter]} numberOfLines={beside ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {far}
+        </T>
       )}
+    </View>
+  );
+  const room = there && !beside ? (size === "1x1" ? 20 : 44) : 0;
+  const face = analog ? (
+    <AnalogClock now={now} seconds={seconds} size={Math.min(width, height - room) - 20} />
+  ) : (
+    <DigitalClock now={now} seconds={seconds} size={Math.round(Math.min((height - room) * 0.5, width * (seconds ? 0.2 : 0.28)))} />
+  );
+  return (
+    <View
+      style={beside && there ? [s.pad, s.row] : [s.center, s.padSides]}
+      accessible={!!there}
+      accessibilityLabel={there ? `${city.name}, ${dates.time.format(now)}, ${far}` : undefined}
+    >
+      {face}
+      {names}
     </View>
   );
 }
 
 const firstWeekday = getCalendars()[0]?.firstWeekday ?? 2;
 const dates = {
+  time: new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }),
   short: new Intl.DateTimeFormat(language, { weekday: "short" }),
   weekday: new Intl.DateTimeFormat(language, { weekday: "long" }),
   narrow: new Intl.DateTimeFormat(language, { weekday: "narrow" }),
@@ -212,9 +248,9 @@ function DateWidget({ size, width, height }: Props) {
   );
 }
 
-function Weather({ size, height }: Props) {
+function Weather({ size, height, options }: Props) {
   const { t } = useTranslation();
-  const state = useWeather(true);
+  const state = useWeather(true, options?.city);
 
   if (state.kind !== "ready") {
     const off = state.kind === "needsPermission" || state.kind === "denied";
@@ -246,8 +282,13 @@ function Weather({ size, height }: Props) {
   if (size === "1x1") {
     return (
       <View style={s.center} accessible accessibilityLabel={label}>
-        <now.Icon size={Math.round(height * 0.32)} color={now.color} />
+        <now.Icon size={Math.round(height * (options?.city ? 0.28 : 0.32))} color={now.color} />
         <T style={s.temperature}>{w.temperature}°</T>
+        {options?.city && (
+          <T style={[s.cityName, s.padSides]} numberOfLines={1}>
+            {options.city.name}
+          </T>
+        )}
       </View>
     );
   }
@@ -547,6 +588,8 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.6 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   tight: { gap: 0 },
+  city: { alignSelf: "stretch" },
+  cityName: { ...type.footnote, fontWeight: "600", color: island.fg },
   textCenter: { textAlign: "center" },
   pad: { flex: 1, padding: 12 },
   padSides: { paddingHorizontal: 8 },

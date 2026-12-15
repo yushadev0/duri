@@ -6,7 +6,7 @@
     "pair": "Pair with a PC",
     "idle": "Idle",
     "add": "Add to the Deck",
-    "addHint": "It goes on the page you're on, if there's room. Drag its corner to resize it.",
+    "addHint": "It goes to the page you're on, if there's room. While editing, drag its corner to resize it. Tap a clock, weather or disk widget to choose its city or disk.",
     "done": "Done",
     "edit": "Edit the Deck",
     "editHint": "Or hold your finger on the Deck.",
@@ -66,6 +66,30 @@
       "diskRead": "Read",
       "diskWrite": "Write",
       "spokenNetwork": "Download {{down}}, upload {{up}}"
+    },
+    "clock": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday",
+      "away": "{{day}}, {{hours}} h",
+      "same": "Same time as here"
+    },
+    "options": {
+      "open": "Settings",
+      "hint": "Opens its settings",
+      "search": "Search cities",
+      "searchError": "Couldn't search. Check the internet connection.",
+      "noCity": "No city by that name.",
+      "look": "Look",
+      "auto": "Automatic",
+      "digital": "Digital",
+      "analog": "Analog",
+      "timeHere": "Time Here",
+      "myLocation": "My Location",
+      "driveDetail": "{{free}} free of {{total}}",
+      "driveGone": "Not found",
+      "driveHint": "The large size shows the other disks under this one.",
+      "drivesOffline": "The disks show up when the PC is connected."
     }
   },
   "music": {

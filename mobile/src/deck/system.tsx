@@ -15,6 +15,7 @@ import { getTopic, onTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
 import { bytes, graphPath, rate } from "./format";
 import type { Size, SystemKind } from "./grid";
+import { orderDrives, type Options } from "./options";
 import { T } from "./T";
 
 /** Seconds a graph shows. */
@@ -50,6 +51,7 @@ function useStats() {
 }
 
 interface Props {
+  options?: Options;
   kind: SystemKind;
   size: Size;
   width: number;
@@ -215,16 +217,16 @@ function Network({ size, stats, past }: Props & { stats?: SystemStats; past: Sys
   );
 }
 
-const usedPart = (d: { free: number; total: number }) => Math.round((1 - d.free / d.total) * 100);
+type Drive = SystemStats["drives"][number];
+const usedPart = (d: Drive) => Math.round((1 - d.free / d.total) * 100);
 
-function Disk({ size, width, height, stats }: Props & { stats?: SystemStats }) {
+function Disk({ size, width, height, stats, options }: Props & { stats?: SystemStats }) {
   const { t } = useTranslation();
   const color = SYSTEM_COLORS.disk;
-  // Windows' own drive first.
-  const drives = [...(stats?.drives ?? [])].sort((a, b) => Number(b.name === "C:") - Number(a.name === "C:"));
+  const drives = orderDrives(stats?.drives ?? [], options?.drive);
   if (size === "1x1") {
     const ring = Math.min(width, height) - 24;
-    const c = drives[0];
+    const c = drives[0]?.drive;
     return (
       <View style={s.center}>
         <Ring value={c ? usedPart(c) : 0} size={ring} color={color}>
@@ -232,7 +234,7 @@ function Disk({ size, width, height, stats }: Props & { stats?: SystemStats }) {
             {percent(c && usedPart(c))}
           </T>
           <T style={[s.sub, { fontSize: Math.max(11, Math.round(ring * 0.14)) }]} maxFontSizeMultiplier={1}>
-            {c?.name ?? t("deck.widgets.disk")}
+            {drives[0]?.name ?? t("deck.widgets.disk")}
           </T>
         </Ring>
       </View>
@@ -241,6 +243,9 @@ function Disk({ size, width, height, stats }: Props & { stats?: SystemStats }) {
   const big = size === "2x2";
   // As many as the tile holds: about 40 pt each, under the title and the speeds.
   const room = big ? Math.max(1, Math.floor((height - 90) / 42)) : 1;
+  // One drive's own speeds, or everything's under several.
+  const first = drives[0]?.drive;
+  const speeds = big ? stats && { diskRead: stats.diskRead, diskWrite: stats.diskWrite } : first && { diskRead: first.read, diskWrite: first.write };
   return (
     <View style={[s.pad, s.spread]}>
       {big && (
@@ -249,15 +254,15 @@ function Disk({ size, width, height, stats }: Props & { stats?: SystemStats }) {
         </T>
       )}
       <View style={s.drives}>
-        {drives.slice(0, room).map((d) => (
-          <View key={d.name} style={s.drive}>
+        {drives.slice(0, room).map(({ name, drive: d }) => (
+          <View key={name} style={s.drive}>
             <View style={s.head}>
-              <T style={[s.title, s.grow]}>{d.name}</T>
+              <T style={[s.title, s.grow]}>{name}</T>
               <T style={s.sub} numberOfLines={1}>
-                {t("deck.system.free", { size: bytes(d.free, language) })}
+                {d ? t("deck.system.free", { size: bytes(d.free, language) }) : stats ? t("deck.options.driveGone") : "–"}
               </T>
             </View>
-            <Bar value={usedPart(d)} color={color} />
+            <Bar value={d ? usedPart(d) : 0} color={color} />
           </View>
         ))}
       </View>
@@ -265,7 +270,7 @@ function Disk({ size, width, height, stats }: Props & { stats?: SystemStats }) {
         {(["diskRead", "diskWrite"] as const).map((k) => (
           <View key={k} style={s.grow}>
             <T style={s.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {t(`deck.system.${k}`)} <T style={s.small}>{stats ? rate(stats[k], language) : "–"}</T>
+              {t(`deck.system.${k}`)} <T style={s.small}>{speeds ? rate(speeds[k], language) : "–"}</T>
             </T>
           </View>
         ))}
@@ -351,7 +356,10 @@ export function SystemWidget(props: Props) {
   if (stats) {
     const usage = (k: "cpu" | "gpu" | "ram") => (stats[k] === null ? null : `${t(`deck.widgets.${k}`)} ${t("sound.percent", { value: stats[k] })}`);
     const traffic = t("deck.system.spokenNetwork", { down: rate(stats.down, language), up: rate(stats.up, language) });
-    const disks = stats.drives.map((d) => `${d.name} ${t("deck.system.free", { size: bytes(d.free, language) })}`).join(", ");
+    const disks = orderDrives(stats.drives, props.options?.drive)
+      .slice(0, props.size === "2x2" ? undefined : 1)
+      .map(({ name, drive }) => `${name} ${drive ? t("deck.system.free", { size: bytes(drive.free, language) }) : t("deck.options.driveGone")}`)
+      .join(", ");
     if (kind === "network") spoken = traffic;
     else if (kind === "disk") spoken = disks;
     else if (kind === "system") spoken = [usage("cpu"), usage("gpu"), usage("ram"), traffic].filter(Boolean).join(", ");
