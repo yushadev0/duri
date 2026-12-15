@@ -1,10 +1,6 @@
 {
-  "tabs": {
-    "deck": "Deck",
-    "music": "Music",
-    "settings": "Settings"
-  },
   "deck": {
+    "title": "Deck",
     "unpairedTitle": "Pair Duri with Your PC",
     "unpairedText": "On your PC, open Duri's Settings › Duri Mobile, turn it on and choose Pair a Device. Then scan the code here.",
     "pair": "Pair with a PC",
@@ -14,6 +10,7 @@
   },
   "music": {
     "title": "Music",
+    "open": "Opens Music",
     "nothingTitle": "Nothing Playing",
     "nothingText": "Play something on {{name}} (Spotify, a browser, Media Player…) and it shows up here.",
     "play": "Play",

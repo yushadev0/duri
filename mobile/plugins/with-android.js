@@ -1,27 +1,15 @@
 /**
- * What Duri needs in the generated android/ folder (it is not in git):
- *
- * - A tab bar of 64 dp, the height of Material 3's current navigation bar,
- *   instead of the 80 dp react-native-screens gets from Material's older one.
- * - Builds on Windows: pnpm's paths pass 260 characters, which the ninja in
- *   CMake 3.22.1 (the Android plugin's default) can't open. The build is
- *   pointed at the newest CMake 4 installed with Android Studio's SDK
- *   Manager, and packages that still name a CMake older than 3.5 are allowed.
+ * Android builds on Windows: pnpm's paths pass 260 characters, which the
+ * ninja in CMake 3.22.1 (the Android plugin's default) can't open. The
+ * generated android/ folder (it is not in git) is pointed at the newest
+ * CMake 4 installed with Android Studio's SDK Manager, and packages that
+ * still name a CMake older than 3.5 are allowed.
  *
  * After changing this file: `pnpm expo prebuild --platform android`.
  */
 const { withDangerousMod, withProjectBuildGradle } = require("expo/config-plugins");
 const fs = require("node:fs");
 const path = require("node:path");
-
-const DIMENS = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Written by plugins/with-android.js. Icon pill 32 + gap 4 + label 16 + 6 above and below = 64. -->
-<resources>
-  <dimen name="m3_bottom_nav_min_height">64dp</dimen>
-  <dimen name="m3_bottom_nav_item_padding_top">6dp</dimen>
-  <dimen name="m3_bottom_nav_item_padding_bottom">6dp</dimen>
-</resources>
-`;
 
 const MARK = "// Duri: CMake 4 on Windows (plugins/with-android.js)";
 const GRADLE = `
@@ -49,11 +37,7 @@ function newestCmake(sdk) {
 /** A Windows path as a .properties value. */
 const escaped = (p) => p.replace(/\\/g, "\\\\").replace(/:/g, "\\:");
 
-function writeFiles(android) {
-  const values = path.join(android, "app/src/main/res/values");
-  fs.mkdirSync(values, { recursive: true });
-  fs.writeFileSync(path.join(values, "duri_dimens.xml"), DIMENS);
-
+function writeLocalProperties(android) {
   if (process.platform !== "win32") return;
   const sdk = process.env.ANDROID_HOME || path.join(process.env.LOCALAPPDATA || "", "Android", "Sdk");
   const cmake = newestCmake(sdk);
@@ -72,7 +56,7 @@ module.exports = function withAndroid(config) {
   return withDangerousMod(config, [
     "android",
     (c) => {
-      writeFiles(c.modRequest.platformProjectRoot);
+      writeLocalProperties(c.modRequest.platformProjectRoot);
       return c;
     },
   ]);

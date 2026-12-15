@@ -1,28 +1,33 @@
-/** A tab's page: large title, an optional action beside it, content below. */
+/**
+ * A screen's page: content below a header. The Deck, the root, has its own
+ * large title with actions beside it; other screens pass no title and get
+ * the navigation bar's.
+ */
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { type, useColors } from "@/theme";
 
-export function Screen({ title, action, children, scroll = true }: { title: string; action?: ReactNode; children: ReactNode; scroll?: boolean }) {
+export function Screen({ title, action, children, scroll = true }: { title?: string; action?: ReactNode; children: ReactNode; scroll?: boolean }) {
   const c = useColors();
-  const header = (
+  const { bottom } = useSafeAreaInsets();
+  const header = title && (
     <View style={s.header}>
-      <Text style={[type.largeTitle, { color: c.label }]} accessibilityRole="header">
+      <Text style={[type.largeTitle, s.title, { color: c.label }]} accessibilityRole="header">
         {title}
       </Text>
       {action}
     </View>
   );
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={[s.fill, { backgroundColor: c.background }]}>
+    <SafeAreaView edges={title ? ["top", "left", "right"] : ["left", "right"]} style={[s.fill, { backgroundColor: c.background }]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={s.scroll}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 32 + bottom }}>
           {header}
           {children}
         </ScrollView>
       ) : (
-        <View style={s.fill}>
+        <View style={[s.fill, { paddingBottom: bottom }]}>
           {header}
           {children}
         </View>
@@ -33,6 +38,6 @@ export function Screen({ title, action, children, scroll = true }: { title: stri
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { paddingBottom: 32 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 8 },
+  title: { flex: 1 },
 });

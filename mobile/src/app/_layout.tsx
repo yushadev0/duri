@@ -1,12 +1,14 @@
 import "@/i18n";
 import "@/appearance";
 import { Stack, router, usePathname } from "expo-router";
+import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, View } from "react-native";
 import { useIdleSettings } from "@/idle/settings";
 import { LinkProvider } from "@/link/LinkProvider";
+import { useColors } from "@/theme";
 
 /**
  * Settings › Idle › Start Automatically: opens Idle after that many minutes
@@ -39,26 +41,32 @@ function useAutoIdle() {
 export default function RootLayout() {
   const { t } = useTranslation();
   const touched = useAutoIdle();
+  const { dark } = useColors();
   return (
     <View style={{ flex: 1 }} onTouchStart={touched}>
       <LinkProvider>
         <StatusBar style="auto" />
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
-          {/* Idle is the island at full size: always dark, nothing else on screen. */}
-          <Stack.Screen
-            name="idle"
-            options={{
-              presentation: "fullScreenModal",
-              headerShown: false,
-              animation: "fade",
-              // The screen's own options: iOS ignores expo-status-bar over a modal.
-              statusBarHidden: true,
-              autoHideHomeIndicator: true,
-            }}
-          />
-        </Stack>
+        {/* The navigation bars' colours. */}
+        <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+          <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
+            <Stack.Screen name="index" options={{ headerShown: false, title: t("deck.title") }} />
+            <Stack.Screen name="music" options={{ title: t("music.title"), headerTransparent: true }} />
+            <Stack.Screen name="settings" options={{ title: t("pc.title") }} />
+            <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
+            {/* Idle is the island at full size: always dark, nothing else on screen. */}
+            <Stack.Screen
+              name="idle"
+              options={{
+                presentation: "fullScreenModal",
+                headerShown: false,
+                animation: "fade",
+                // The screen's own options: iOS ignores expo-status-bar over a modal.
+                statusBarHidden: true,
+                autoHideHomeIndicator: true,
+              }}
+            />
+          </Stack>
+        </ThemeProvider>
       </LinkProvider>
     </View>
   );

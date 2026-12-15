@@ -7,7 +7,7 @@ iOS and Android, phones and tablets. The plan is in [`docs/MOBILE.md`](../docs/M
 
 From the repository root, once: `pnpm install`.
 
-The app uses native modules (camera, Keychain, native tabs), so it runs in a **development
+The app uses native modules (camera, Keychain, Skia), so it runs in a **development
 build** rather than Expo Go.
 
 **iPhone / iPad** (no Mac needed, the build runs on Expo's servers):

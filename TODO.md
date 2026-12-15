@@ -22,7 +22,8 @@
 
 
 - [ ] Lyrics, not yet tried live: songs Spotify reports 5 to 6 s short (Çilekeş - Akrep, Pilli Bebek - Berrak, Şebnem Ferah - Utangaç) now match a longer LRCLIB record, on the phone and the island; check that the lines stay in time
-- [ ] Duri Mobile, phase 1 leftovers: a free widget grid (drag, resize, pages)
+- [ ] Duri Mobile, Deck: the widget grid (long press to edit, drag, resize 1×1 / 2×1 / 2×2, pages, `+`) with clock, date, weather, music and volume; then PC buttons
+- [ ] Duri Mobile: leave Idle running for a night on the iPad (still on, still connected, no burn-in)
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well
 
 ## Suggestions (from Claude, to discuss)

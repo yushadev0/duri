@@ -154,19 +154,11 @@ works while it is open, which is what a desk clock is. Notifications while the p
 
 ### Idle
 
-What the phone shows standing on the desk. Starts after a chosen time without touches (default 1
-minute), from the toolbar, or when the device is charging in landscape (optional). A tap anywhere
-returns to where the person was.
+**Done.** What the phone shows standing on the desk, kept plain: a clock page (clock, date, weather,
+now playing, each on or off in Settings › Idle) and a Music page with the island's Idle Mode looks.
+It has no editing of its own; arranging things is the Deck's job. Starts from the moon on the Deck,
+or by itself after a chosen time without touches. A tap shows Done and the controls.
 
-- **Widgets** on a grid, in sizes small (1×1), medium (2×1) and large (2×2). Several pages, swiped.
-  - **Clock:** digital or analog, 12/24 h following the device, seconds optional.
-  - **Date:** weekday and date; optionally the next calendar event (later, `expo-calendar`).
-  - **Weather:** from the phone's coarse location (`expo-location`, asked in context when the
-    widget is added) through Open-Meteo (free, no key). Only rounded coordinates leave the phone.
-  - **System:** CPU, GPU, RAM, disk, network; from the PC (Windows performance counters).
-  - **Music:** now playing with controls; at large size or full screen, an Idle Mode look from
-    `packages/idle`, lyrics included.
-  - **Duri:** timers, Claude sessions, a conversion or download in progress.
 - **Night:** a switch in Settings › Idle turns the whole screen monochrome red, as StandBy does in
   low light (`mobile/src/idle/NightTint.tsx`, blend modes over everything; Android 10 and later).
   Later, maybe: by the hour or in a dark room.
@@ -175,8 +167,28 @@ returns to where the person was.
 
 ### Deck
 
-A grid of buttons on pages. Columns follow the space available (about 3 on an iPhone in portrait,
-5–6 on an iPad in landscape); each device keeps its own layout, stored on the PC.
+The app's one home screen: a grid of **widgets and buttons**, side by side, on pages that are swiped.
+Everything the app does is a tile here. Settings is the gear beside the moon, outside the grid, so it
+can't be removed and works while the PC is off.
+
+Columns follow the space available (about 3 on an iPhone in portrait, 5–6 on an iPad in landscape).
+Each device keeps its own layout, one for portrait and one for landscape.
+
+Widgets come in small (1×1), medium (2×1) and large (2×2). A size shows more, not just bigger: a 1×1
+date is the day and month, a 2×2 date can hold the whole month.
+
+| Widget | What it shows |
+| --- | --- |
+| Clock | Digital or analog, 12/24 h following the device, seconds optional |
+| Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
+| Weather | From the phone's coarse location (asked when the widget is added) through Open-Meteo |
+| Music | Now playing with controls; a tap opens the Music screen |
+| Volume | The PC's master volume and mute |
+| System (phase 3) | CPU, GPU, RAM, disk, network, from the PC |
+| Duri (later) | Timers, Claude sessions, a conversion or download in progress |
+
+The default layout has clock, date, weather, music and volume, and every widget can be added back
+from `+`.
 
 Button kinds:
 
@@ -191,13 +203,13 @@ Button kinds:
 | Folder | A page of more buttons |
 
 A tile shows the PC's state where it has one (the mute tile is lit while muted, the music tile
-shows the cover). Long press enters edit mode: tiles wiggle, can be dragged, resized, removed, and a
-`+` sheet adds new ones from a list grouped by kind.
+shows the cover). Long press enters edit mode: tiles wiggle, can be dragged, resized from a corner and
+removed, a `+` sheet adds new ones from a list grouped by kind, and Done leaves it.
 
 ### Sound and Music
 
 Music shows the same now-playing as the island, with the cover's tint, seek, the player switcher
-and the master volume under the transport. The Deck's first tile is the master volume too. Output
+and the master volume under the transport. It opens from the Deck's Music widget. Output
 device and per-app volume come in phase 3 (Windows audio sessions).
 
 ### Safety rules
@@ -220,7 +232,7 @@ size, and each deck tile is a small island.
 **Signature element: island tiles.** Deck tiles are black rounded rectangles (the island's
 `--island-bg`) in both appearances, with the app's identity colour on the icon and on the state
 (lit when active). On a light screen they read as physical keys; on a dark one as part of the
-island. This is the one bold thing; everything around it (tab bar, sheets, lists, settings) is
+island. This is the one bold thing; everything around it (navigation, sheets, lists, settings) is
 standard and quiet (`branding.md`: identity lives in colour and a few moments, controls stay
 familiar).
 
@@ -245,12 +257,10 @@ tabular figures, a light-but-not-thin weight that still reads across a desk.
 **Icons.** `lucide-react-native`, the same set as the desktop, at one stroke weight.
 
 **Navigation.**
-- A tab bar with three sections: **Deck**, **Music**, **Settings** (connection, paired PC,
-  launchers help, about). Volume has no tab of its own: it sits under Music's transport and as
-  the Deck's first tile, where it is used. Tabs navigate, never act; none is hidden or disabled when offline, they
-  explain instead (`tab-bars.md › Best practices`).
-- On iPad the tab bar sits at the top, as the platform places it (`tab-bars.md › Tablet`).
-- Idle is a full-screen mode over the tabs, not a fifth tab.
+- No tab bar: with music and volume as widgets there is one top-level section, the **Deck**. The
+  **Music** screen opens from its widget, **Settings** (connection, appearance, Idle, about) from the
+  gear; both are pushed, with the system's back button and gesture.
+- Idle is a full-screen mode over the Deck.
 - Adding a widget or a button is a sheet; edit mode has Done in the toolbar.
 
 **Layout.** Keyed to available width and height (`useWindowDimensions`), not to device or
@@ -271,8 +281,8 @@ looks are the only continuous motion.
 | Phase | Contents | Done when |
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
-| **1. Clock and music** (bridge, Music tab, volume, Idle pages, clock/date/weather/now-playing widgets, all four Idle Mode looks built: Network and Reactive drawn with Skia from the same layout code, Lyrics animated; night mode; a free widget grid to come) | Idle with clock, date, weather widgets and pages; music widget and Music tab; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
-| **2. Deck** | Grid, pages, edit mode, media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
+| **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
+| **2. Deck** (one home screen without tabs: built; next the widget grid, then the buttons) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 

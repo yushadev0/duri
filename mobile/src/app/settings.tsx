@@ -25,7 +25,7 @@ function useCountdown(status: Status) {
   return status.state === "offline" ? Math.max(0, Math.ceil((status.retryIn - (now - since)) / 1000)) : 0;
 }
 
-export default function SettingsTab() {
+export default function SettingsScreen() {
   const { t } = useTranslation();
   const c = useColors();
   const { pc, status, deviceName, forget, retryNow } = useLink();
@@ -62,7 +62,7 @@ export default function SettingsTab() {
     ]);
 
   return (
-    <Screen title={t("pc.title")}>
+    <Screen>
       <Section title={t("pc.thisPc")} footer={t("pc.network")}>
         <Row
           title={pc?.name ?? t("pc.notPaired")}

@@ -5,6 +5,7 @@
  */
 import { currentPosition, sourceName, type MusicState } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { ChevronDown, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,22 +37,21 @@ function useTicker(on: boolean) {
   }, [on]);
 }
 
-export default function MusicTab() {
+export default function MusicScreen() {
   const { t } = useTranslation();
   const c = useColors();
   const state = useTopic("music.state");
   const artwork = useTopic("music.artwork");
   const { status, pc } = useLink();
+  // The navigation bar is clear, so the cover's tint fills the whole screen.
+  const header = useHeaderHeight();
   const accent = artwork?.trackKey === state?.trackKey ? artwork?.accent : undefined;
 
   return (
-    <SafeAreaView edges={["top", "left", "right"]} style={[s.fill, { backgroundColor: c.background }]}>
+    <SafeAreaView edges={["left", "right", "bottom"]} style={[s.fill, { backgroundColor: c.background, paddingTop: header }]}>
       {accent && state?.available && (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: accent, opacity: c.dark ? 0.2 : 0.14 }]} />
       )}
-      <Text style={[type.largeTitle, s.title, { color: c.label }]} accessibilityRole="header">
-        {t("music.title")}
-      </Text>
       <PcGate has={!!state}>
         {state?.available ? (
           <NowPlaying state={state} cover={artwork?.trackKey === state.trackKey ? artwork.dataUrl : null} accent={accent} live={status.state === "connected"} />
@@ -215,7 +215,6 @@ function Control({ label, disabled, onPress, big, children }: { label: string; d
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  title: { paddingHorizontal: 20, paddingTop: 8 },
   body: { flex: 1, alignItems: "center", justifyContent: "center", gap: 28, paddingHorizontal: 32, paddingBottom: 16 },
   bodyWide: { flexDirection: "row", gap: 48 },
   dim: { opacity: 0.5 },

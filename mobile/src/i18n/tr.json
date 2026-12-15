@@ -1,10 +1,6 @@
 {
-  "tabs": {
-    "deck": "Panel",
-    "music": "Müzik",
-    "settings": "Ayarlar"
-  },
   "deck": {
+    "title": "Panel",
     "unpairedTitle": "Duri'yi Bilgisayarınla Eşleştir",
     "unpairedText": "Bilgisayarında Duri'nin Ayarlar › Duri Mobile bölümünü aç, özelliği aç ve Cihaz Eşleştir'i seç. Sonra kodu burada okut.",
     "pair": "Bir Bilgisayarla Eşleştir",
@@ -14,6 +10,7 @@
   },
   "music": {
     "title": "Müzik",
+    "open": "Müzik'i açar",
     "nothingTitle": "Çalan Bir Şey Yok",
     "nothingText": "{{name}} üzerinde bir şey çal (Spotify, tarayıcı, Medya Oynatıcı…), burada görünsün.",
     "play": "Oynat",
