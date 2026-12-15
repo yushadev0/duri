@@ -349,7 +349,7 @@ pub fn remote_pair_start(app: AppHandle, state: State<'_, Arc<Remote>>) -> Resul
     if !state.inner.lock().unwrap().enabled {
         return Err("disabled".into());
     }
-    let hosts: Vec<String> = net::lan_addresses().iter().map(|ip| ip.to_string()).collect();
+    let hosts = net::hosts();
     if hosts.is_empty() {
         return Err("noNetwork".into());
     }

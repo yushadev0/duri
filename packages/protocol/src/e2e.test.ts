@@ -33,7 +33,7 @@ function run(opts: Omit<ClientOptions, "socket" | "onStatus" | "name" | "platfor
 }
 
 describe.skipIf(!url)("against Duri", () => {
-  it("pairs, resumes, and refuses what it should", async () => {
+  it("pairs, resumes, and refuses what it should", { timeout: 30_000 }, async () => {
     const offer = parsePairUrl(url!)!;
     expect(offer).not.toBeNull();
     const pc = { key: offer.pcKey, hosts: offer.hosts, port: offer.port, name: offer.name };
@@ -88,6 +88,16 @@ describe.skipIf(!url)("against Duri", () => {
     const again = await run({ deviceId, phone, pc }, (s) => s.state === "connected" || s.state === "failed");
     expect(again.status.state).toBe("connected");
     again.client.stop();
+
+    // The PC got another address: its name, learned on connecting, finds it.
+    let known = pc;
+    const learned = await run({ deviceId, phone, pc, onMoved: (moved) => (known = moved) }, (s) => s.state === "connected" || s.state === "failed");
+    learned.client.stop();
+    expect(known.hosts.some((h) => h.endsWith(".local"))).toBe(true);
+    const lost = { ...known, hosts: ["192.0.2.1", ...known.hosts.filter((h) => h.endsWith(".local"))] };
+    const found = await run({ deviceId, phone, pc: lost }, (s) => s.state === "connected" || s.state === "failed");
+    expect(found.status).toMatchObject({ state: "connected", host: lost.hosts[1] });
+    found.client.stop();
 
     // The code worked once.
     const reuse = await run({ deviceId: "e2e-other-device-0001", phone: keyPair(), pc, code: offer.code }, (s) => s.state === "failed");

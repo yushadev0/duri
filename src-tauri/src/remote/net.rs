@@ -1,5 +1,8 @@
-//! The PC's LAN addresses for the pairing QR, best first: adapters with a
-//! gateway (Wi-Fi, Ethernet) before the rest (WSL, Hyper-V, VPN switches).
+//! How a phone reaches this PC, for the pairing QR and every hello: its LAN
+//! addresses, best first (adapters with a gateway, Wi-Fi or Ethernet, before
+//! WSL, Hyper-V and VPN switches), and its name on the network. Windows
+//! answers for the name itself (mDNS), so it still works after the router
+//! gives the PC another address.
 
 use std::net::Ipv4Addr;
 
@@ -20,6 +23,30 @@ pub fn order(found: Vec<(Ipv4Addr, bool)>) -> Vec<Ipv4Addr> {
 /// IPv4 addresses of the adapters that are up, with whether each has a gateway.
 pub fn lan_addresses() -> Vec<Ipv4Addr> {
     order(adapters())
+}
+
+/// Where phones can look for this PC; empty while it has no network.
+pub fn hosts() -> Vec<String> {
+    let mut hosts: Vec<String> = lan_addresses().iter().take(6).map(|ip| ip.to_string()).collect();
+    if !hosts.is_empty() {
+        hosts.extend(computer_name().and_then(|n| local_name(&n)));
+    }
+    hosts
+}
+
+/// "DESKTOP-1" → "DESKTOP-1.local"; None for a name that isn't a plain host name.
+fn local_name(name: &str) -> Option<String> {
+    let plain = !name.is_empty() && name.len() <= 63 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    plain.then(|| format!("{name}.local"))
+}
+
+/// The DNS name: COMPUTERNAME is cut at 15 characters.
+fn computer_name() -> Option<String> {
+    use windows::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
+    let mut buf = [0u16; 256];
+    let mut len = buf.len() as u32;
+    unsafe { GetComputerNameExW(ComputerNameDnsHostname, Some(windows::core::PWSTR(buf.as_mut_ptr())), &mut len).ok()? };
+    Some(String::from_utf16_lossy(&buf[..len as usize]))
 }
 
 fn adapters() -> Vec<(Ipv4Addr, bool)> {
@@ -86,6 +113,14 @@ mod tests {
             (ip("192.168.1.20"), true),
         ];
         assert_eq!(order(found), vec![ip("192.168.1.20"), ip("172.24.112.1")]);
+    }
+
+    #[test]
+    fn network_names() {
+        assert_eq!(local_name("DESKTOP-1").as_deref(), Some("DESKTOP-1.local"));
+        assert_eq!(local_name("MASAÜSTÜ"), None);
+        assert_eq!(local_name(""), None);
+        assert!(computer_name().is_some_and(|n| !n.is_empty()));
     }
 
     #[test]

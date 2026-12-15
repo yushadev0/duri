@@ -155,7 +155,7 @@ pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
     } else {
         let _ = state.db.with_conn(|c| store::touch(c, &init.device, now));
     }
-    let reply = json!({ "t": "hello", "protocol": PROTOCOL, "app": concat!("Duri ", env!("CARGO_PKG_VERSION")), "name": state.pc_name });
+    let reply = json!({ "t": "hello", "protocol": PROTOCOL, "app": concat!("Duri ", env!("CARGO_PKG_VERSION")), "name": state.pc_name, "hosts": super::net::hosts() });
     if ws.send(Message::binary(channel.seal(&reply.to_string()))).is_err() {
         return;
     }

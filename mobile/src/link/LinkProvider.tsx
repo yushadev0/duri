@@ -82,6 +82,11 @@ export function LinkProvider({ children }: { children: ReactNode }) {
         savePc(paired);
         setPc(paired);
       },
+      onMoved: (moved) => {
+        if (client.current !== c) return;
+        savePc(moved);
+        setPc(moved);
+      },
     });
     client.current = c;
     c.subscribe(topics());

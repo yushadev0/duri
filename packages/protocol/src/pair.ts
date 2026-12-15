@@ -6,7 +6,7 @@ import { fromBase64Url, toBase64Url } from "./link";
 
 export interface PairOffer {
   version: number;
-  /** The PC's LAN addresses, best first. */
+  /** The PC's LAN addresses, best first, then its `.local` name. */
   hosts: string[];
   port: number;
   /** The PC's long-term public key (32 bytes). */

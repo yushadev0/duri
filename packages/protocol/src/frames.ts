@@ -27,8 +27,8 @@ export type ClearFrame =
 
 /** Sent sealed (binary frames) once the link is up. */
 export type Frame =
-  /** First sealed frame each way. */
-  | { t: "hello"; protocol: number; app: string; name: string; platform?: string }
+  /** First sealed frame each way. The PC's says where it can be reached now: its addresses and its name on the network. */
+  | { t: "hello"; protocol: number; app: string; name: string; platform?: string; hosts?: string[] }
   | { t: "ping" }
   | { t: "pong" }
   /** Phone → PC: the topics it wants events for (replaces the previous list). */

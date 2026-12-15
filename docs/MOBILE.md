@@ -101,8 +101,13 @@ client against the real server (pair, resume, and the refusals).
 
 ### Finding the PC
 
-Phase 0 uses the IPs from the QR and remembers the last one that worked. Phase 2 adds mDNS
-(`_duri._tcp`, `mdns-sd` on the desktop, a native module on mobile) for when the PC's IP changes.
+The QR and every `hello` from the PC carry where it can be reached: its LAN addresses and its name on
+the network (`DESKTOP-1.local`). The phone tries the address that last worked, then the name, then
+the rest. Windows answers for the name by itself (mDNS), and the phone's system looks it up (iOS;
+Android from about version 12), so no native module is needed. A phone learns the new address on
+connecting. A name with letters outside a–z, 0–9 and "-" has no such address: only the IPs then.
+Another PC with Duri at the old address answers "unpaired"; the phone goes on to the next host and
+gives up only when none is its PC.
 
 ### Messages (`packages/protocol`)
 
@@ -314,7 +319,7 @@ looks are the only continuous motion.
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
-| **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons; next mDNS) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
+| **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons, finding the PC by name) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** (done) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 
