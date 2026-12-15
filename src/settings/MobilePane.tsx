@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { updateSettings, useSettings } from "../lib/settings";
 import { useNow } from "../lib/useNow";
 import { Row, Switch } from "./controls";
+import { DeckButtons } from "./DeckButtons";
 import styles from "./Settings.module.css";
 
 interface Device {
@@ -189,6 +190,8 @@ export function MobilePane() {
         )}
       </section>
       <p className={styles.paneNote}>{t("settings.mobile.privacy")}</p>
+
+      <DeckButtons />
     </>
   );
 }

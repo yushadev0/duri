@@ -50,6 +50,20 @@ const KEY_NAMES: Record<string, string> = {
   ArrowDown: "↓",
   ArrowLeft: "←",
   ArrowRight: "→",
+  Escape: "Esc",
+  PageUp: "Page Up",
+  PageDown: "Page Down",
+  PrintScreen: "Print Screen",
+  ContextMenu: "Menu",
+  CapsLock: "Caps Lock",
+  ScrollLock: "Scroll Lock",
+  IntlBackslash: "<",
+  NumpadAdd: "Num +",
+  NumpadSubtract: "Num -",
+  NumpadMultiply: "Num *",
+  NumpadDivide: "Num /",
+  NumpadDecimal: "Num .",
+  NumpadEnter: "Num Enter",
 };
 
 /** "Ctrl+Alt+Shift+KeyN" → ["Ctrl", "Alt", "Shift", "N"], for display. */

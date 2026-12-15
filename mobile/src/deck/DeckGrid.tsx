@@ -18,7 +18,7 @@ import { useLink } from "@/link/LinkProvider";
 import { accents, island, type, useColors } from "@/theme";
 import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
 import { arrived, layoutFor, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
-import { DeckContext, Widget } from "./widgets";
+import { DeckContext, Tile as TileContent, useDeckButton } from "./widgets";
 
 /** A touch this long lifts a tile; a quicker move swipes the page. */
 const LIFT_MS = 130;
@@ -482,7 +482,8 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
     });
   }, [actions, id, frame, settleFrame]);
 
-  const name = t(`deck.widgets.${kind}`);
+  const button = useDeckButton(item.button);
+  const name = kind === "button" ? (button?.name ?? t("deck.deleted")) : t(`deck.widgets.${kind}`);
   const rotate = wiggle.interpolate({ inputRange: [-1, 1], outputRange: size === "1x1" ? ["-1.4deg", "1.4deg"] : ["-0.7deg", "0.7deg"] });
   return (
     <Animated.View style={[s.tile, { zIndex: lifted ? 2 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
@@ -498,7 +499,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
         >
           {/* At its full size, in the middle: the frame uncovers it. */}
           <Animated.View style={{ width, height, opacity: fade }}>
-            <Widget kind={kind} size={size} width={width} height={height} />
+            <TileContent item={item} width={width} height={height} />
           </Animated.View>
         </Pressable>
         {editing && (

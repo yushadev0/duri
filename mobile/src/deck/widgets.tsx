@@ -1,16 +1,18 @@
 /**
- * The Deck's widgets. Each comes in 1×1, 2×1 and 2×2, and a larger one shows
- * more. White on the island's black in both appearances.
+ * The Deck's tiles: widgets, and the buttons made on the PC. Each comes in
+ * 1×1, 2×1 and 2×2, and a larger widget shows more. White on the island's
+ * black in both appearances.
  *
  * Text grows with the system's setting up to a point: a tile's size is fixed.
  */
+import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { CalendarDays, Clock, Cloud, MapPinOff, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
-import { createContext, useContext, type ReactNode } from "react";
+import { CalendarDays, CircleAlert, Clock, Cloud, MapPinOff, Music, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Alert, Image, Linking, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { language } from "@/i18n";
@@ -19,7 +21,8 @@ import { AnalogClock, DigitalClock, useNow, weatherIcon } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
-import { monthWeeks, type Size, type WidgetKind } from "./grid";
+import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
+import { DECK_ICON_VIEWS } from "./icons";
 
 /** What a widget needs from the grid around it. */
 export const DeckContext = createContext<{
@@ -43,7 +46,11 @@ interface Props {
   height: number;
 }
 
-export function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
+export function Tile({ item, ...props }: Omit<Props, "size"> & { item: Item }) {
+  return item.kind === "button" ? <ButtonTile id={item.button} size={item.size} {...props} /> : <Widget kind={item.kind} size={item.size} {...props} />;
+}
+
+function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
   switch (kind) {
     case "clock":
       return <ClockWidget {...props} />;
@@ -455,8 +462,78 @@ function VolumeWidget({ size }: Props) {
   );
 }
 
+/** The button as the PC describes it: undefined until it has, null when it was deleted there. */
+export function useDeckButton(id?: string) {
+  const buttons = useTopic("deck.buttons");
+  return buttons && (buttons.find((b) => b.id === id) ?? null);
+}
+
+/** A short flash when the PC did it, the reason for a moment when it couldn't. */
+const DONE_MS = 260;
+const FAILED_MS = 3000;
+const REASONS = ["notFound", "missing", "blocked", "offline"];
+
+function ButtonTile({ id, size, height }: Props & { id?: string }) {
+  const { t } = useTranslation();
+  const { call, status } = useLink();
+  const button = useDeckButton(id);
+  const [result, setResult] = useState<"done" | (string & {}) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const live = status.state === "connected";
+
+  const show = (what: string, ms: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    setResult(what);
+    timer.current = setTimeout(() => setResult(null), ms);
+  };
+  const press = () => {
+    if (!id) return;
+    // On the press, not on the answer: it should feel like a key.
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    call("deck.press", { id })
+      .then(() => show("done", DONE_MS))
+      .catch((e: Error) => {
+        const reason = t(`deck.failed.${REASONS.includes(e.message) ? e.message : "other"}`);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        AccessibilityInfo.announceForAccessibility(reason);
+        show(reason, FAILED_MS);
+      });
+  };
+
+  const failed = result !== null && result !== "done";
+  const name = button?.name ?? (button === null ? t("deck.deleted") : "…");
+  const color = button ? deckColor(button.color) : island.fg3;
+  const Icon = failed ? CircleAlert : DECK_ICON_VIEWS[deckIcon(button?.icon ?? "")];
+  const wide = size === "2x1";
+  const side = Math.round(height * (size === "2x2" ? 0.36 : wide ? 0.44 : 0.4));
+  return (
+    <Tap
+      label={name}
+      onPress={button && live ? press : undefined}
+      style={[wide ? s.wideButton : s.center, s.padSides, !(button && live) && s.dim, result === "done" && { backgroundColor: color + "40" }]}
+    >
+      {button?.icon === "app" && button.image && !failed ? (
+        <Image source={{ uri: button.image }} style={{ width: side, height: side }} resizeMode="contain" />
+      ) : (
+        <Icon size={Math.round(side * 0.85)} color={failed ? accents.stop : color} />
+      )}
+      <T style={[size === "1x1" ? s.buttonName : s.title, wide ? s.grow : s.textCenter]} numberOfLines={size === "1x1" && !failed ? 1 : 2}>
+        {failed ? result : name}
+      </T>
+    </Tap>
+  );
+}
+
 const s = StyleSheet.create({
   fill: { flex: 1 },
+  wideButton: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
+  buttonName: { ...type.footnote, fontWeight: "600", color: island.fg },
   dim: { opacity: 0.5 },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },

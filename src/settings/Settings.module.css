@@ -493,3 +493,115 @@
   color: #fff;
   font-weight: 600;
 }
+/* Settings › Duri Mobile › Deck Buttons. */
+.deckImage {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.deckApps {
+  max-height: 208px;
+  overflow-y: auto;
+}
+
+.deckMods {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.deckMod {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--separator);
+  border-radius: 7px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.deckMod[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--brand);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.deckTextRow {
+  align-items: flex-start;
+}
+
+.deckText {
+  width: 280px;
+  padding: 6px 8px;
+  border: 1px solid var(--separator);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.deckLooks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--separator);
+}
+
+.deckColors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* On black, as on the tile. */
+.deckColor {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 4px solid #000;
+  border-radius: 50%;
+  background: var(--tone);
+  cursor: pointer;
+}
+
+.deckColor[aria-checked="true"] {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.deckIcons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 4px;
+}
+
+.deckIcon {
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.deckIcon:hover {
+  background: var(--control);
+}
+
+.deckIcon[aria-checked="true"] {
+  background: var(--brand);
+  color: var(--bg);
+}
+
+.deckDelete {
+  margin-right: auto;
+}

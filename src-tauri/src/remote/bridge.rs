@@ -16,6 +16,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("music://state", "music.state"),
     ("music://artwork", "music.artwork"),
     ("volume://changed", "volume"),
+    (super::deck::EVENT, "deck.buttons"),
 ];
 
 /// Topics with no Duri event behind them: produced only while a phone listens.
@@ -33,9 +34,9 @@ pub trait Bridge: Send + Sync {
     fn snapshot(&self, topic: &str) -> Option<Value>;
     /// `None` for a method that isn't on the list.
     fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>>;
-    /// Calls that may take seconds; the server runs them off the connection's thread.
+    /// Calls that may take a while; the server runs them off the connection's thread.
     fn slow(&self, method: &str) -> bool {
-        method == "music.lyrics"
+        matches!(method, "music.lyrics" | "deck.press")
     }
 }
 
@@ -70,6 +71,7 @@ impl Bridge for AppBridge {
                 Some(data)
             }
             "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
+            "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
             _ => None,
         }
     }
@@ -109,6 +111,11 @@ impl Bridge for AppBridge {
                 let db = app.try_state::<Arc<Db>>()?.inner().clone();
                 to_value(lyrics::lookup(&db, &q))
             }
+            // An id from the list made in Settings; never a path, a link or keys.
+            "deck.press" => match arg("id").as_str() {
+                Some(id) => done(super::deck::press(app.try_state::<Arc<Db>>()?.inner(), id)),
+                None => Err("badArgs".into()),
+            },
             "volume.get" => to_value(volume::volume_get(app.try_state()?)),
             "volume.set" => match arg("level").as_f64() {
                 Some(level) if level.is_finite() => done(volume::volume_set(app.try_state()?, level.clamp(0.0, 1.0) as f32)),

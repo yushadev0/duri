@@ -1,28 +1,52 @@
-/** The Deck's +: every widget, added to the page that was on screen. */
+/** The Deck's +: the PC's buttons and every widget, added to the page that was on screen. */
+import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Screen } from "@/components/Screen";
 import { Button, Row, Section, Separator } from "@/components/ui";
-import { WIDGETS, type WidgetKind } from "@/deck/grid";
-import { addWidget } from "@/deck/store";
+import { WIDGETS, type TileKind } from "@/deck/grid";
+import { DECK_ICON_VIEWS } from "@/deck/icons";
+import { addTile } from "@/deck/store";
 import { WIDGET_ICONS } from "@/deck/widgets";
+import { useTopic } from "@/link/topics";
 import { useColors } from "@/theme";
 
 export default function AddWidget() {
   const { t } = useTranslation();
   const c = useColors();
-  const pick = (kind: WidgetKind) => {
+  const buttons = useTopic("deck.buttons");
+  const pick = (kind: TileKind, button?: string) => {
     Haptics.selectionAsync().catch(() => {});
-    addWidget(kind);
+    addTile(kind, button);
     router.back();
   };
   return (
     <Screen>
-      <Section footer={t("deck.addHint")}>
+      <Section title={t("deck.buttons")} footer={t("deck.buttonsHint")}>
+        {buttons?.length ? (
+          buttons.map((b, i) => {
+            const Icon = DECK_ICON_VIEWS[deckIcon(b.icon)];
+            return (
+              <Fragment key={b.id}>
+                {i > 0 && <Separator />}
+                <Row
+                  title={b.name}
+                  leading={<View style={s.icon}>{b.icon === "app" && b.image ? <Image source={{ uri: b.image }} style={s.image} /> : <Icon size={20} color={deckColor(b.color)} />}</View>}
+                  trailing={<Plus size={20} color={c.brand} />}
+                  onPress={() => pick("button", b.id)}
+                />
+              </Fragment>
+            );
+          })
+        ) : (
+          <Row title={t("deck.noButtons")} />
+        )}
+      </Section>
+      <Section title={t("deck.widgetsTitle")} footer={t("deck.addHint")}>
         {WIDGETS.map((kind, i) => {
           const { Icon, color } = WIDGET_ICONS[kind];
           return (
@@ -52,5 +76,6 @@ export default function AddWidget() {
 
 const s = StyleSheet.create({
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
+  image: { width: 26, height: 26 },
   close: { margin: 16 },
 });

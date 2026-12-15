@@ -7,12 +7,17 @@
 export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume";
 export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume"];
 
+/** "button" is one made on the PC; `Item.button` says which. */
+export type TileKind = WidgetKind | "button";
+
 export type Size = "1x1" | "2x1" | "2x2";
 export const SIZES: Size[] = ["1x1", "2x1", "2x2"];
 
 export interface Item {
   id: string;
-  kind: WidgetKind;
+  kind: TileKind;
+  /** The PC's id for it, when `kind` is "button". */
+  button?: string;
   size: Size;
   /** Its top left cell; -1 when it has no place yet (it gets the first free one). */
   col: number;
@@ -244,10 +249,10 @@ export function readPages(raw: unknown): Page[] | null {
     raw.map((page) =>
       (Array.isArray(page) ? page : []).flatMap((v: unknown) => {
         const i = (v && typeof v === "object" ? v : {}) as Partial<Item>;
-        if (typeof i.id !== "string" || seen.has(i.id) || !WIDGETS.includes(i.kind as WidgetKind) || !SIZES.includes(i.size as Size)) return [];
+        if (typeof i.id !== "string" || seen.has(i.id) || !(i.kind === "button" ? typeof i.button === "string" : WIDGETS.includes(i.kind as WidgetKind)) || !SIZES.includes(i.size as Size)) return [];
         seen.add(i.id);
         const placed = Number.isInteger(i.col) && Number.isInteger(i.row);
-        return [{ id: i.id, kind: i.kind as WidgetKind, size: i.size as Size, col: placed ? i.col! : -1, row: placed ? i.row! : -1 }];
+        return [{ id: i.id, kind: i.kind as TileKind, ...(i.kind === "button" && { button: i.button }), size: i.size as Size, col: placed ? i.col! : -1, row: placed ? i.row! : -1 }];
       }),
     ),
   );

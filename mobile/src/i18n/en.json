@@ -5,12 +5,12 @@
     "unpairedText": "On your PC, open Duri's Settings › Duri Mobile, turn it on and choose Pair a Device. Then scan the code here.",
     "pair": "Pair with a PC",
     "idle": "Idle",
-    "add": "Add a Widget",
+    "add": "Add to the Deck",
     "addHint": "It goes on the page you're on, if there's room. Drag its corner to resize it.",
     "done": "Done",
     "edit": "Edit the Deck",
     "editHint": "Or hold your finger on the Deck.",
-    "empty": "The Deck is empty. Hold your finger here to add widgets.",
+    "empty": "The Deck is empty. Hold your finger here to add widgets and buttons.",
     "page": "Page {{page}} of {{count}}",
     "tile": "{{name}}, {{size}}",
     "earlier": "Move earlier",
@@ -32,6 +32,18 @@
       "weather": "Now, and the next days at the largest size",
       "music": "What's playing on the PC, with controls",
       "volume": "The PC's volume and mute"
+    },
+    "buttons": "Buttons",
+    "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
+    "noButtons": "No buttons yet",
+    "widgetsTitle": "Widgets",
+    "deleted": "Deleted",
+    "failed": {
+      "notFound": "Deleted on the PC",
+      "missing": "File not found",
+      "blocked": "Windows blocked it",
+      "offline": "PC offline",
+      "other": "Didn't work"
     }
   },
   "music": {

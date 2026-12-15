@@ -2,11 +2,12 @@
  * The app's one connection to the paired PC, for every screen: its status,
  * pairing, forgetting. Wraps LinkClient from packages/protocol.
  */
-import { LinkClient, ON_DEMAND, TOPICS, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
+import { LinkClient, ON_DEMAND, TOPICS, type DeckButton, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
+import { forgetButtons, keepButtons, restoreButtons } from "./buttons";
 import { forgetPc, loadIdentity, loadPc, savePc, type Identity } from "./store";
 import { clearTopics, setTopic } from "./topics";
 
@@ -73,7 +74,9 @@ export function LinkProvider({ children }: { children: ReactNode }) {
         }
       },
       onFrame: (f) => {
-        if (client.current === c && f.t === "event" && ([...TOPICS, ...ON_DEMAND] as string[]).includes(f.topic)) setTopic(f.topic as Topic, f.data);
+        if (client.current !== c || f.t !== "event" || !([...TOPICS, ...ON_DEMAND] as string[]).includes(f.topic)) return;
+        setTopic(f.topic as Topic, f.data);
+        if (f.topic === "deck.buttons") keepButtons(f.data as DeckButton[]);
       },
       onPaired: (paired) => {
         savePc(paired);
@@ -90,6 +93,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
     (async () => {
       identity.current = await loadIdentity();
       const saved = await loadPc();
+      if (saved) await restoreButtons();
       if (!live) return;
       setPc(saved);
       setReady(true);
@@ -142,6 +146,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
     client.current?.stop();
     client.current = null;
     await forgetPc();
+    forgetButtons();
     clearTopics();
     setPc(null);
     setStatus({ state: "stopped" });

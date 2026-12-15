@@ -8,6 +8,7 @@
 mod accent;
 mod bridge;
 pub mod crypto;
+pub mod deck;
 mod net;
 mod server;
 mod store;

@@ -167,6 +167,8 @@ it("reads stored pages and drops what it doesn't know", () => {
   const placed = tile("p", "2x1", 1, 2);
   const raw = [[{ id: "a", kind: "clock", size: "1x1" }, { id: "b", kind: "radio", size: "1x1" }, placed, placed], null, [{ id: "c", kind: "date", size: "9x9" }]];
   expect(readPages(raw)).toEqual([[tile("a"), placed]]);
+  const button: Item = { id: "x", kind: "button", button: "pc-id", size: "1x1", col: 0, row: 0 };
+  expect(readPages([[button, { ...button, id: "y", button: undefined }]])).toEqual([[button]]);
   expect(readPages([])).toEqual([]);
 });
 

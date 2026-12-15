@@ -15,9 +15,9 @@ Status: planned. This document is the plan; it becomes the architecture notes as
 | Repository | This one, as a pnpm workspace: `mobile/` and `packages/` next to the desktop app |
 | Pairing | QR code shown by Duri, scanned by the phone. No accounts, no cloud |
 | Second display | Out of scope (needs a signed virtual display driver; a different product) |
-| Deck editing | On the phone only |
+| Deck editing | The layout on the phone; what buttons do on the PC |
 | Idle screen | Widgets the person arranges: clock, date, weather, system info, music |
-| What can be launched | Chosen on the PC (Duri's Settings); the phone only refers to entries by id |
+| What buttons can do | Chosen on the PC (Settings › Duri Mobile › Deck Buttons); the phone only refers to them by id |
 
 ## Repository layout
 
@@ -125,11 +125,12 @@ Topics and methods live in `packages/protocol/src/topics.ts` (types) and
 | `music.state` | `music://state` | Positions are stamped by the PC's clock; `pc.info` returns `now` so the phone measures the difference |
 | `music.artwork` | `music://artwork` | Plus `accent` (#rrggbb), worked out on the PC with the island's rule (`remote/accent.rs`) |
 | `volume` | `volume://changed` | |
+| `deck.buttons` | `deck://buttons` | Id, name, icon and colour of each button; never what it does |
 | `audio.level` | the output meter (`apps/meter.rs`) | On demand: the meter runs only while a phone subscribes (or Idle Mode on the PC is open); ~30 values a second |
 
 Methods: `pc.info`, `music.lyrics {artist, title, album, durationMs}` (the island's LRCLIB lookup
 and cache; run off the connection's thread, since it may go to the internet), `music.control {command}`, `music.seek {positionMs}`, `music.select
-{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`. Anything else gets `unknownMethod`; bad
+{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`, `deck.press {id}` (off the connection's thread). Anything else gets `unknownMethod`; bad
 arguments get `badArgs`. On `sub` the PC sends each topic's current value first, under the same
 lock as live events, so a snapshot never lands after a newer event. `bye` tells the phone
 whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing (`removed`).
@@ -196,13 +197,20 @@ Button kinds:
 
 | Kind | What it does |
 | --- | --- |
-| Media | Play/pause, next, previous, mute |
-| Volume | Master volume up/down, or a slider tile; per-app volume (phase 3) |
-| Launch | Opens an app, file, folder or URL **chosen on the PC** (Settings › Duri Mobile › Launchers) |
-| Shortcut | Sends a key combination (Ctrl+Shift+M…) |
-| Duri | Start a timer, open the island's Notes, paste a clipboard item… |
-| Macro | A sequence of the above plus "type text" and "wait" (phase 3) |
-| Folder | A page of more buttons |
+| App | Opens an installed app, picked from Windows' own list, with its icon |
+| Website | Any link Windows knows, `spotify:` and `steam://` included |
+| File or folder | A document, a program, a script or a folder |
+| Keys | A combination or a single key, recorded or picked (Win+D can only be picked) |
+| Text | Types it into the window in front |
+| Mouse | A click or the wheel, where the pointer is |
+| Media | Play/pause, next, previous, stop, mute, volume |
+| Duri (later) | Start a timer, open the island's Notes, paste a clipboard item… |
+| Macro (phase 3) | A sequence of the above with waits |
+
+Buttons are made in Settings › Duri Mobile › Deck Buttons (`src/settings/DeckButtons.tsx`), kept in
+the database and run by `src-tauri/src/remote/deck.rs`. Every paired device sees the same buttons and
+places them in its own layout. Keys are sent as places on the keyboard (scan codes), so the person's
+layout applies as if they pressed them.
 
 A tile shows the PC's state where it has one (the mute tile is lit while muted, the music tile
 shows the cover). Long press enters edit mode: the empty grid shows, tiles wiggle, can be dragged, resized from a corner and
@@ -217,8 +225,8 @@ device and per-app volume come in phase 3 (Windows audio sessions).
 ### Safety rules
 
 - Shortcuts and macros inject input with `SendInput`. Windows doesn't let that reach apps running
-  as administrator; the deck editor says so when a shortcut targets nothing.
-- Launch entries are created only on the PC. The phone sends an entry's id, never a path or a
+  as administrator; Settings says so under the buttons.
+- Buttons are created only on the PC. The phone sends a button's id, never a path, keys or a
   command line, so a stolen phone can't run anything that isn't already on the list.
 - Lock, sleep, restart and shut down (phase 4) ask for confirmation on the phone.
 - Removing a device on the PC drops its connection at once and forgets its key.
@@ -284,7 +292,7 @@ looks are the only continuous motion.
 | --- | --- | --- |
 | **0. Foundation** (done; verified on iPhone, iPad and an Android phone) | Workspace, `packages/protocol`, Expo app shell with tabs and theme, `remote/` server, QR pairing, encrypted session, reconnect, Settings › Duri Mobile (pair, list, remove) | A paired iPhone and Android phone show "Connected" and survive the PC restarting |
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
-| **2. Deck** (built: one home screen without tabs, and the widget grid; next the buttons) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); media/volume/launch/shortcut/Duri buttons, launchers in desktop Settings, mDNS | A deck built on the iPhone works the same after an IP change |
+| **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons; next mDNS) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** | Macros, per-app volume and output device, system widgets, Claude permission prompts on the phone | |
 | **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
 

@@ -4,6 +4,7 @@
  * src-tauri/src/remote/bridge.rs, which also holds the allowlist.
  */
 import type { LyricsRecord } from "@duri/idle";
+import type { DeckButton } from "./deck";
 
 /** Mirrors `MusicState` in src-tauri/src/apps/music.rs. */
 export interface MusicState {
@@ -44,6 +45,8 @@ export interface Topics {
   "music.state": MusicState;
   "music.artwork": Artwork;
   volume: VolumeState;
+  /** The buttons made in Duri's Settings on the PC. */
+  "deck.buttons": DeckButton[];
   /** The PC's output peak, 0–1, about 30 a second; only while subscribed (the meter runs for it). */
   "audio.level": number;
 }
@@ -51,7 +54,7 @@ export interface Topics {
 export type Topic = keyof Topics;
 
 /** Always subscribed. */
-export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume"];
+export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons"];
 
 /** Subscribed only while something on screen needs them. */
 export const ON_DEMAND: Topic[] = ["audio.level"];
@@ -66,6 +69,8 @@ export interface Methods {
   "music.lyrics": { args: { artist: string; title: string; album: string; durationMs: number }; result: LyricsRecord };
   "volume.set": { args: { level: number }; result: null };
   "volume.toggleMute": { args: undefined; result: null };
+  /** Runs a button. Fails with "notFound", "missing" (its file is gone), "failed" or "blocked". */
+  "deck.press": { args: { id: string }; result: null };
 }
 
 export type Method = keyof Methods;

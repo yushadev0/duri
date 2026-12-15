@@ -5,12 +5,12 @@
     "unpairedText": "Bilgisayarında Duri'nin Ayarlar › Duri Mobile bölümünü aç, özelliği aç ve Cihaz Eşleştir'i seç. Sonra kodu burada okut.",
     "pair": "Bir Bilgisayarla Eşleştir",
     "idle": "Bekleme",
-    "add": "Widget Ekle",
+    "add": "Panele Ekle",
     "addHint": "Yer varsa bulunduğun sayfaya eklenir. Boyutunu değiştirmek için köşesinden sürükle.",
     "done": "Bitti",
     "edit": "Paneli Düzenle",
     "editHint": "Ya da Panel'e parmağını basılı tut.",
-    "empty": "Panel boş. Widget eklemek için parmağını buraya basılı tut.",
+    "empty": "Panel boş. Widget ve düğme eklemek için parmağını buraya basılı tut.",
     "page": "Sayfa {{page}} / {{count}}",
     "tile": "{{name}}, {{size}}",
     "earlier": "Öne taşı",
@@ -32,6 +32,18 @@
       "weather": "Şu an; en büyük boyutta sonraki günler de",
       "music": "Bilgisayarda çalan şarkı ve düğmeleri",
       "volume": "Bilgisayarın sesi ve sessize alma"
+    },
+    "buttons": "Düğmeler",
+    "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
+    "noButtons": "Henüz düğme yok",
+    "widgetsTitle": "Widget'lar",
+    "deleted": "Silinmiş",
+    "failed": {
+      "notFound": "Bilgisayarda silinmiş",
+      "missing": "Dosya bulunamadı",
+      "blocked": "Windows engelledi",
+      "offline": "Bilgisayar çevrimdışı",
+      "other": "Olmadı"
     }
   },
   "music": {

@@ -5,7 +5,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
-import { add, DEFAULT_PAGES, prune, readPages, type Grid, type Page, type Size, type WidgetKind } from "./grid";
+import { add, DEFAULT_PAGES, prune, readPages, type Grid, type Page, type Size, type TileKind } from "./grid";
 
 export type Orientation = "portrait" | "landscape";
 const ORIENTATIONS: Orientation[] = ["portrait", "landscape"];
@@ -69,12 +69,13 @@ export function stopEditing() {
 
 export const setTarget = (target: DeckState["target"]) => set({ target });
 
-export function addWidget(kind: WidgetKind) {
+/** A widget, or one of the PC's buttons by its id. */
+export function addTile(kind: TileKind, button?: string) {
   const { target } = state;
   if (!target) return;
   const id = `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const size: Size = kind === "date" || kind === "weather" ? "1x1" : "2x1";
-  const next = add(target.pages, { id, kind, size }, target.page, target.grid);
+  const size: Size = kind === "date" || kind === "weather" || kind === "button" ? "1x1" : "2x1";
+  const next = add(target.pages, { id, kind, ...(button && { button }), size }, target.page, target.grid);
   savePages(target.orientation, next.pages);
   set({ goTo: next.page });
 }
