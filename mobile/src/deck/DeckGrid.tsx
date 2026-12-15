@@ -8,6 +8,7 @@
  * be dragged across pages without being remounted. Plain React Native
  * (PanResponder and Animated), no native module.
  */
+import { deckColor } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { Minus, MoveDiagonal2 } from "lucide-react-native";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
@@ -18,7 +19,7 @@ import { useLink } from "@/link/LinkProvider";
 import { accents, island, type, useColors } from "@/theme";
 import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
 import { arrived, layoutFor, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
-import { DeckContext, Tile as TileContent, useDeckButton } from "./widgets";
+import { DeckContext, Tile as TileContent, useDeckButton, WIDGET_ICONS } from "./widgets";
 
 /** A touch this long lifts a tile; a quicker move swipes the page. */
 const LIFT_MS = 130;
@@ -29,6 +30,9 @@ const SPRING = { useNativeDriver: true, speed: 18, bounciness: 5 } as const;
 /** Width and height are layout, which the native driver can't animate. */
 const SIZE_SPRING = { useNativeDriver: false, speed: 16, bounciness: 6 } as const;
 const FADE_MS = 180;
+const POP_MS = 340;
+/** The bits a popped tile leaves, around a circle; every other one is smaller. */
+const BITS = Array.from({ length: 12 }, (_, i) => ({ angle: ((i + 0.5) / 12) * 2 * Math.PI, side: i % 2 ? 6 : 10 }));
 
 export function DeckGrid() {
   const { t } = useTranslation();
@@ -181,7 +185,6 @@ export function DeckGrid() {
         save(resize(now.current.pages, id, size, now.current.grid));
       },
       remove(id) {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         save(remove(now.current.pages, id));
       },
       shift(id, by) {
@@ -346,6 +349,9 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
   /** Width and height on screen: under the finger while resizing, else springing to the tile's size. */
   const frame = useRef(new Animated.ValueXY({ x: width, y: height })).current;
   const fade = useRef(new Animated.Value(1)).current;
+  /** 0 to 1 as a removed tile swells, bursts and is gone. */
+  const burst = useRef(new Animated.Value(0)).current;
+  const [popping, setPopping] = useState(false);
   const dragging = useRef(false);
   const sizing = useRef(false);
   const latest = useRef({ x, y, width, height, size, cell: grid.cell, reduceMotion });
@@ -385,7 +391,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
   }, [size, fade, settleFrame]);
 
   useEffect(() => {
-    if (!editing || reduceMotion || lifted) return;
+    if (!editing || reduceMotion || lifted || popping) return;
     const swing = (toValue: number, duration: number) => Animated.timing(wiggle, { toValue, duration, useNativeDriver: true });
     const loop = Animated.loop(Animated.sequence([swing(1, 110), swing(-1, 220), swing(0, 110)]));
     // Not all in step.
@@ -395,7 +401,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
       loop.stop();
       wiggle.setValue(0);
     };
-  }, [editing, reduceMotion, lifted, wiggle]);
+  }, [editing, reduceMotion, lifted, popping, wiggle]);
 
   const mover = useMemo(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -484,66 +490,112 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, reduceMotio
 
   const button = useDeckButton(item.button);
   const name = kind === "button" ? (button?.name ?? t("deck.deleted")) : t(`deck.widgets.${kind}`);
+  const tint = kind === "button" ? deckColor(button?.color ?? "") : WIDGET_ICONS[kind].color;
+  const pop = () => {
+    if (popping) return;
+    setPopping(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    // Removed whether or not the animation got to its end.
+    Animated.timing(burst, { toValue: 1, duration: reduceMotion ? FADE_MS : POP_MS, useNativeDriver: true }).start(() => actions.remove(id));
+  };
+  const popStyle = reduceMotion
+    ? { opacity: burst.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }
+    : {
+        opacity: burst.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [1, 1, 0, 0] }),
+        transform: [{ scale: burst.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [1, 1.1, 0.5, 0.5] }) }],
+      };
   const rotate = wiggle.interpolate({ inputRange: [-1, 1], outputRange: size === "1x1" ? ["-1.4deg", "1.4deg"] : ["-0.7deg", "0.7deg"] });
   return (
-    <Animated.View style={[s.tile, { zIndex: lifted ? 2 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
+    <Animated.View pointerEvents={popping ? "none" : "auto"} style={[s.tile, { zIndex: lifted ? 2 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
       {/* Its own view: one view can't mix native and layout animations. */}
       <Animated.View style={{ width: frame.x, height: frame.y }}>
-        <Pressable
-          onLongPress={edit}
-          accessible={false}
-          style={[s.card, { backgroundColor: color }]}
-          pointerEvents={editing ? "none" : "auto"}
-          accessibilityElementsHidden={editing}
-          importantForAccessibility={editing ? "no-hide-descendants" : "auto"}
-        >
-          {/* At its full size, in the middle: the frame uncovers it. */}
-          <Animated.View style={{ width, height, opacity: fade }}>
-            <TileContent item={item} width={width} height={height} />
-          </Animated.View>
-        </Pressable>
-        {editing && (
-          <>
-            <View
-              {...mover.panHandlers}
-              style={StyleSheet.absoluteFill}
-              accessible
-              accessibilityLabel={t("deck.tile", { name, size: size.replace("x", "×") })}
-              accessibilityActions={[
-                { name: "earlier", label: t("deck.earlier") },
-                { name: "later", label: t("deck.later") },
-                { name: "size", label: t("deck.resize") },
-                { name: "remove", label: t("deck.remove", { name }) },
-              ]}
-              onAccessibilityAction={(e) => {
-                const action = e.nativeEvent.actionName;
-                if (action === "earlier") actions.shift(id, -1);
-                else if (action === "later") actions.shift(id, 1);
-                else if (action === "size") actions.set(id, nextSize(size));
-                else if (action === "remove") actions.remove(id);
-              }}
-            />
-            <Pressable onPress={() => actions.remove(id)} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
-              <View style={s.badge}>
-                <Minus size={16} strokeWidth={3} color="#000" />
+        <Animated.View style={[s.fill, popStyle]}>
+          <Pressable
+            onLongPress={edit}
+            accessible={false}
+            style={[s.card, { backgroundColor: color }]}
+            pointerEvents={editing ? "none" : "auto"}
+            accessibilityElementsHidden={editing}
+            importantForAccessibility={editing ? "no-hide-descendants" : "auto"}
+          >
+            {/* At its full size, in the middle: the frame uncovers it. */}
+            <Animated.View style={{ width, height, opacity: fade }}>
+              <TileContent item={item} width={width} height={height} />
+            </Animated.View>
+          </Pressable>
+          {editing && (
+            <>
+              <View
+                {...mover.panHandlers}
+                style={StyleSheet.absoluteFill}
+                accessible
+                accessibilityLabel={t("deck.tile", { name, size: size.replace("x", "×") })}
+                accessibilityActions={[
+                  { name: "earlier", label: t("deck.earlier") },
+                  { name: "later", label: t("deck.later") },
+                  { name: "size", label: t("deck.resize") },
+                  { name: "remove", label: t("deck.remove", { name }) },
+                ]}
+                onAccessibilityAction={(e) => {
+                  const action = e.nativeEvent.actionName;
+                  if (action === "earlier") actions.shift(id, -1);
+                  else if (action === "later") actions.shift(id, 1);
+                  else if (action === "size") actions.set(id, nextSize(size));
+                  else if (action === "remove") pop();
+                }}
+              />
+              <Pressable onPress={pop} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
+                <View style={s.badge}>
+                  <Minus size={16} strokeWidth={3} color="#000" />
+                </View>
+              </Pressable>
+              <View {...corner.panHandlers} style={[s.handle, s.resizeAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <View style={s.badge}>
+                  <MoveDiagonal2 size={15} strokeWidth={2.5} color="#000" />
+                </View>
               </View>
-            </Pressable>
-            <View {...corner.panHandlers} style={[s.handle, s.resizeAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <View style={s.badge}>
-                <MoveDiagonal2 size={15} strokeWidth={2.5} color="#000" />
-              </View>
-            </View>
-          </>
-        )}
+            </>
+          )}
+        </Animated.View>
+        {popping && !reduceMotion && <Burst progress={burst} width={width} height={height} color={tint === island.fg ? "#8e8e93" : tint} />}
       </Animated.View>
     </Animated.View>
   );
 });
 
+/** The bits flying off a popped tile, from inside its edge to a little outside. */
+function Burst({ progress, width, height, color }: { progress: Animated.Value; width: number; height: number; color: string }) {
+  const along = (from: number, to: number) => progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [from, from, to] });
+  const opacity = progress.interpolate({ inputRange: [0, 0.34, 0.36, 0.7, 1], outputRange: [0, 0, 1, 1, 0] });
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.burst]}>
+      {BITS.map(({ angle, side }) => {
+        const x = (Math.cos(angle) * width) / 2;
+        const y = (Math.sin(angle) * height) / 2;
+        return (
+          <Animated.View
+            key={angle}
+            style={{
+              position: "absolute",
+              width: side,
+              height: side,
+              borderRadius: side / 2,
+              backgroundColor: color,
+              opacity,
+              transform: [{ translateX: along(x * 0.45, x * 1.15) }, { translateY: along(y * 0.45, y * 1.15) }, { scale: along(1, 0.4) }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   fill: { flex: 1 },
   tile: { position: "absolute", left: 0, top: 0 },
   card: { flex: 1, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  burst: { alignItems: "center", justifyContent: "center" },
   ghost: { position: "absolute", borderRadius: 22, borderWidth: 1 },
   landing: { position: "absolute", borderRadius: 22, borderWidth: 2 },
   // 44 pt to touch, inside the tile (Android doesn't deliver touches outside a view).
