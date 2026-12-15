@@ -25,8 +25,17 @@ Install the build from the link EAS gives, then on the PC:
 pnpm start                                     # in mobile/, scan the dev-server QR with the camera
 ```
 
-**Android**: `pnpm dlx eas-cli@latest build --profile development --platform android`, or with
-Android Studio installed, `pnpm expo run:android`.
+**Android** builds on the PC, with the phone connected and USB debugging on (on Xiaomi, also Install
+via USB):
+
+```
+pnpm android
+```
+
+It needs Android Studio with `ANDROID_HOME` set to its SDK and `JAVA_HOME` to its `jbr` folder, and
+from SDK Manager › SDK Tools, CMake 4 (on Windows the default CMake can't open pnpm's long paths; see
+`plugins/with-android.js`). After changing that plugin or `app.json`, first run
+`pnpm expo prebuild --platform android`.
 
 ## Pair it with the PC
 

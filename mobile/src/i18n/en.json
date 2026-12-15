@@ -114,6 +114,13 @@
     "offlineText": "Make sure the PC is on, Duri is running, and this device is on the same network.",
     "connecting": "Connecting to {{name}}…"
   },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "idleSettings": {
     "title": "Idle",
     "footer": "Idle is the desk clock: start it from the moon on the Deck, or let it start by itself. It keeps the screen on.",

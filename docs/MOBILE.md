@@ -225,8 +225,9 @@ standard and quiet (`branding.md`: identity lives in colour and a few moments, c
 familiar).
 
 **Appearance.**
-- The app follows the system's light and dark appearance, with no in-app switch
-  (`dark-mode.md › Best practices`: "Avoid offering an app-specific appearance setting").
+- The app follows the system's light and dark appearance. Settings › Appearance can fix it to light
+  or dark (`src/appearance.ts`): the user's choice, though Apple advises against an app-specific
+  setting (`dark-mode.md › Best practices`).
 - **Idle is always dark**, like the island and StandBy: a screen meant to sit lit on a desk all
   day, often at night, is the rare case the same page allows ("In rare cases, consider using only a
   dark appearance").

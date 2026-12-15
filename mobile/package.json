@@ -39,8 +39,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo start --dev-client --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },

@@ -114,6 +114,13 @@
     "offlineText": "Bilgisayarın açık olduğundan, Duri'nin çalıştığından ve bu cihazın aynı ağda olduğundan emin ol.",
     "connecting": "{{name}} bilgisayarına bağlanılıyor…"
   },
+  "appearance": {
+    "title": "Görünüm",
+    "theme": "Tema",
+    "system": "Sistem",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
   "idleSettings": {
     "title": "Bekleme",
     "footer": "Bekleme, masa saatidir: Panel'deki aydan başlat ya da kendiliğinden başlasın. Ekranı açık tutar.",

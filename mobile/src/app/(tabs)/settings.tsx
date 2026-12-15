@@ -5,7 +5,8 @@ import { Monitor } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
-import { Dot, Row, Section, Separator } from "@/components/ui";
+import { setTheme, THEMES, useTheme } from "@/appearance";
+import { ChoiceRow, Dot, Row, Section, Separator } from "@/components/ui";
 import { Screen } from "@/components/Screen";
 import { IdleSettingsSection } from "@/idle/IdleSettingsSection";
 import { useLink } from "@/link/LinkProvider";
@@ -28,6 +29,7 @@ export default function SettingsTab() {
   const { t } = useTranslation();
   const c = useColors();
   const { pc, status, deviceName, forget, retryNow } = useLink();
+  const theme = useTheme();
   const seconds = useCountdown(status);
 
   let detail: string;
@@ -87,6 +89,10 @@ export default function SettingsTab() {
             <Row title={t("pc.forget")} tone={c.destructive} onPress={confirmForget} />
           </>
         )}
+      </Section>
+
+      <Section title={t("appearance.title")}>
+        <ChoiceRow title={t("appearance.theme")} value={theme} options={THEMES.map((v) => ({ value: v, label: t(`appearance.${v}`) }))} onChange={setTheme} />
       </Section>
 
       <IdleSettingsSection />

@@ -1,4 +1,5 @@
 import "@/i18n";
+import "@/appearance";
 import { Stack, router, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
