@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Monitor } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Linking, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, View } from "react-native";
 import { setTheme, THEMES, useTheme } from "@/appearance";
 import { ChoiceRow, Dot, Row, Section, Separator } from "@/components/ui";
 import { Screen } from "@/components/Screen";
@@ -67,6 +67,8 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      {/* iOS's navigation bar reaches over the content, as on the add sheet. */}
+      {Platform.OS === "ios" && <View style={s.top} />}
       <Section title={t("pc.thisPc")} footer={t("pc.network")}>
         <Row
           title={pc?.name ?? t("pc.notPaired")}
@@ -126,5 +128,6 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
+  top: { height: 70 },
   tile: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
 });
