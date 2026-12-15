@@ -1,6 +1,9 @@
 /**
  * Lyrics for the song playing on the PC, through the PC (its LRCLIB lookup
- * and cache), as a timeline from packages/idle. One request per song.
+ * and cache), as a timeline from packages/idle. One request per song and
+ * length (Windows may report the previous song's length at first). Misses are
+ * asked again when the song comes back: the PC has its own cache, and may
+ * have found the lyrics since.
  */
 import { timelineFrom, type LyricsRecord, type Timeline } from "@duri/idle";
 import type { MusicState } from "@duri/protocol";
@@ -22,7 +25,7 @@ export function useLyrics(state: MusicState | undefined, enabled: boolean): Lyri
   useEffect(() => {
     if (!key || !state || !connected) return;
     const known = results.get(key);
-    if (known && known.kind !== "error") return;
+    if (known && known.kind !== "error" && known.kind !== "none") return;
     // Rides out the title flickering while a player switches.
     const timer = setTimeout(() => {
       results.set(key, { kind: "loading" });
@@ -45,5 +48,15 @@ export function useLyrics(state: MusicState | undefined, enabled: boolean): Lyri
   }, [key, connected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!key) return { kind: "idle" };
-  return results.get(key) ?? { kind: "loading" };
+  const now = results.get(key);
+  return now && now.kind !== "loading" ? now : shownWhileLoading(state?.trackKey ?? "");
+}
+
+/** Lyrics the song already has under another length, instead of blinking to loading. */
+function shownWhileLoading(trackKey: string): LyricsStatus {
+  let shown: LyricsStatus = { kind: "loading" };
+  for (const [key, status] of results) {
+    if (key.startsWith(`${trackKey}|`) && (status.kind === "ready" || status.kind === "instrumental")) shown = status;
+  }
+  return shown;
 }

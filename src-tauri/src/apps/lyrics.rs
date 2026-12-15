@@ -24,6 +24,11 @@ const MISS_TTL_MS: i64 = 3 * 24 * 60 * 60 * 1000;
 const CACHE_ROWS: i64 = 2000;
 /// Records whose length is further off than this are another version.
 const MAX_DURATION_DIFF_S: f64 = 4.0;
+/// Spotify can report a song several seconds shorter than it is (5 to 6 s
+/// seen on most songs, as if a crossfade were cut off the end). When nothing
+/// has the right length, a record up to this much longer will do: the song
+/// starts the same, so its line times hold. 12 s is Spotify's longest crossfade.
+const MAX_TRIMMED_S: f64 = 12.0;
 /// A word-synced record this far off in length can still be the same
 /// recording (players and uploaders disagree about trailing silence), if its
 /// line times agree with the closest record's.
@@ -45,6 +50,9 @@ pub struct Lyrics {
     /// The `lyricsfile` the word times came from, as cached.
     #[serde(skip)]
     pub lyricsfile: Option<String>,
+    /// Matched by `MAX_TRIMMED_S`: right for this length only.
+    #[serde(skip)]
+    pub trimmed: bool,
 }
 
 #[derive(Deserialize, Debug, Default, Clone)]
@@ -81,6 +89,7 @@ impl Record {
             // Only keep a file that could be read.
             lyricsfile: file.filter(|_| word_lines.is_some()),
             word_lines,
+            trimmed: false,
         }
     }
 }
@@ -188,10 +197,20 @@ fn duration_diff(r: &Record, duration_s: Option<f64>) -> f64 {
 /// The record that fits best: right length, then word-synced over
 /// line-synced over plain.
 fn best(records: &[Record], duration_s: Option<f64>) -> Option<Record> {
+    best_where(records, duration_s, |r| duration_diff(r, duration_s) <= MAX_DURATION_DIFF_S)
+}
+
+/// The best record a little longer than the player says (see `MAX_TRIMMED_S`).
+fn best_trimmed(records: &[Record], duration_s: Option<f64>) -> Option<Record> {
+    let want = duration_s?;
+    best_where(records, duration_s, |r| r.duration.is_some_and(|got| got > want && got - want <= MAX_TRIMMED_S))
+}
+
+fn best_where(records: &[Record], duration_s: Option<f64>, fits: impl Fn(&Record) -> bool) -> Option<Record> {
     let diff = |r: &Record| duration_diff(r, duration_s);
     records
         .iter()
-        .filter(|r| r.usable() && diff(r) <= MAX_DURATION_DIFF_S)
+        .filter(|r| r.usable() && fits(r))
         .min_by(|a, b| {
             let rank = |r: &Record| (r.synced_lyrics.is_none(), !r.has_word_sync, !r.has_text());
             rank(a).cmp(&rank(b)).then(diff(a).total_cmp(&diff(b)))
@@ -277,12 +296,23 @@ pub fn fetch(q: &Query, http: impl Fn(&str) -> Result<Option<String>, String>) -
             exact = Some(record);
         }
     }
+    // Used only when no search has a record of the right length.
+    let mut trimmed: Option<Lyrics> = None;
+    let keep_trimmed = |trimmed: &mut Option<Lyrics>, records: &[Record]| {
+        if trimmed.is_none()
+            && let Some(r) = best_trimmed(records, q.duration_s)
+        {
+            let lyrics = with_word_sync(r, records, q.duration_s).into_lyrics();
+            *trimmed = Some(Lyrics { trimmed: true, ..lyrics });
+        }
+    };
     let candidates = candidates(q);
     for (artist, title) in &candidates {
         let records = parse_many(http(&search_url(artist, title))?)?;
         if let Some(r) = exact.take().or_else(|| best(&records, q.duration_s)) {
             return Ok(with_word_sync(r, &records, q.duration_s).into_lyrics());
         }
+        keep_trimmed(&mut trimmed, &records);
     }
     if let Some((artist, title)) = candidates.first()
         && !artist.is_empty()
@@ -291,8 +321,9 @@ pub fn fetch(q: &Query, http: impl Fn(&str) -> Result<Option<String>, String>) -
         if let Some(r) = best(&records, q.duration_s) {
             return Ok(with_word_sync(r, &records, q.duration_s).into_lyrics());
         }
+        keep_trimmed(&mut trimmed, &records);
     }
-    Ok(exact.map(Record::into_lyrics).unwrap_or_default())
+    Ok(exact.map(Record::into_lyrics).or(trimmed).unwrap_or_default())
 }
 
 fn cached(db: &Db, key: &str) -> Option<Lyrics> {
@@ -309,6 +340,7 @@ fn cached(db: &Db, key: &str) -> Option<Lyrics> {
                     plain: r.get(3)?,
                     word_lines: file.as_deref().and_then(lyricsfile::parse),
                     lyricsfile: file,
+                    trimmed: false,
                 };
                 Ok((lyrics, r.get::<_, i64>(4)?))
             },
@@ -338,14 +370,15 @@ fn store(db: &Db, key: &str, l: &Lyrics) {
     }
 }
 
-/// Where a miss is cached: per length too, because a miss is often only the
+/// Where a miss or a trimmed match is cached: per length too, because a miss is often only the
 /// length being wrong. Windows reports a new song's title a moment before
 /// its length, so the first ask can carry the previous song's length, and
-/// that miss must not hide the song once the right length arrives.
-fn miss_key(key: &str, q: &Query) -> String {
+/// that miss must not hide the song once the right length arrives. (The `~`
+/// leaves behind misses from before trimmed lengths were matched.)
+fn length_key(key: &str, q: &Query) -> String {
     match q.duration_s {
-        Some(d) => format!("{key}|{}", d.round() as i64),
-        None => format!("{key}|-"),
+        Some(d) => format!("{key}|~{}", d.round() as i64),
+        None => format!("{key}|~"),
     }
 }
 
@@ -358,14 +391,14 @@ fn lookup_with(db: &Db, q: &Query, http: impl Fn(&str) -> Result<Option<String>,
     if key == "|" {
         return Ok(Lyrics::default());
     }
-    let miss = miss_key(&key, q);
+    let by_length = length_key(&key, q);
     // Misses stored under the song's own key by older versions are ignored.
-    if let Some(l) = cached(db, &key).filter(|l| l.found).or_else(|| cached(db, &miss)) {
+    if let Some(l) = cached(db, &key).filter(|l| l.found).or_else(|| cached(db, &by_length)) {
         return Ok(l);
     }
     // Network errors are not cached: the next try may work.
     let lyrics = fetch(q, http)?;
-    store(db, if lyrics.found { &key } else { &miss }, &lyrics);
+    store(db, if lyrics.found && !lyrics.trimmed { &key } else { &by_length }, &lyrics);
     Ok(lyrics)
 }
 
@@ -550,6 +583,23 @@ mod tests {
     }
 
     #[test]
+    fn a_length_cut_short_by_the_player_still_matches() {
+        let db = Db::open_in_memory().unwrap();
+        let body = r#"[{"duration": 256, "syncedLyrics": "[00:01.00] symphony"},
+                       {"duration": 301, "syncedLyrics": "[00:01.00] album"},
+                       {"duration": 305, "syncedLyrics": "[00:01.00] longer"}]"#;
+        let http = |u: &str| Ok(if u.contains("/get?") { None } else { Some(body.to_string()) });
+        let synced = |d: f64| lookup_with(&db, &q("Hayko Cepkin", "Fırtınam", Some(d)), http).unwrap().synced;
+        // Another version that happens to be in range of a stale length…
+        assert_eq!(synced(244.0).as_deref(), Some("[00:01.00] symphony"));
+        // …doesn't stick to the song: the closest longer record wins.
+        assert_eq!(synced(296.0).as_deref(), Some("[00:01.00] album"));
+        assert_eq!(synced(320.0), None, "a shorter record is another version");
+        assert_eq!(synced(280.0), None, "too far off");
+        assert_eq!(synced(304.0).as_deref(), Some("[00:01.00] longer"), "the right length comes first");
+    }
+
+    #[test]
     fn misses_cached_under_the_song_key_are_ignored() {
         let db = Db::open_in_memory().unwrap();
         let query = q("Duman", "Kolay Değildir", Some(311.0));
@@ -567,6 +617,9 @@ mod tests {
         // Spotify reports 222.8 s for this one; LRCLIB's word-synced record is 229 s.
         let mut dans = q("Hayko Cepkin", "Dans Et", Some(222.8));
         dans.album = "Kabul Olur / Dans Et".into();
+        // Spotify said 354 s; LRCLIB's records are 359 to 363 s.
+        let akrep = fetch(&q("Çilekeş", "Akrep", Some(354.0)), get_optional).unwrap();
+        assert!(akrep.trimmed && akrep.synced.is_some(), "{akrep:?}");
         let words = fetch(&dans, get_optional).unwrap();
         assert!(words.word_lines.is_some_and(|w| w.len() > 10), "Dans Et is word-synced on LRCLIB");
     }
