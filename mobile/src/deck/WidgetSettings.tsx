@@ -7,13 +7,14 @@ import * as Haptics from "expo-haptics";
 import { Check, Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { language } from "@/i18n";
 import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
 import { bytes } from "./format";
+import { CardList } from "./CardList";
 import type { Item } from "./grid";
 import { orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
 import { setOptions } from "./store";
@@ -106,7 +107,8 @@ function CityChoice({ here, city, onChange, children }: { here: string; city?: C
           clearButtonMode="while-editing"
         />
       </View>
-      <ScrollView style={s.fill} keyboardShouldPersistTaps="handled" indicatorStyle="white">
+      {/* Other contents start from the top again. */}
+      <CardList key={typed ? query : ""}>
         {!typed ? (
           <>
             <Choice title={here} on={!city} onPress={() => onChange(undefined)} />
@@ -132,7 +134,7 @@ function CityChoice({ here, city, onChange, children }: { here: string; city?: C
             />
           ))
         )}
-      </ScrollView>
+      </CardList>
     </>
   );
 }
@@ -177,7 +179,7 @@ function Drives({ drive, onChange }: { drive?: string; onChange(drive?: string):
   // Until one is chosen, the first one a tile shows is the one in use.
   const used = drive ?? orderDrives(stats?.drives ?? [])[0]?.name;
   return (
-    <ScrollView style={s.fill} indicatorStyle="white">
+    <CardList>
       {drives.map(({ name, drive: d }) => (
         <Choice
           key={name}
@@ -188,7 +190,7 @@ function Drives({ drive, onChange }: { drive?: string; onChange(drive?: string):
         />
       ))}
       <Note>{t(stats ? "deck.options.driveHint" : "deck.options.drivesOffline")}</Note>
-    </ScrollView>
+    </CardList>
   );
 }
 
@@ -222,7 +224,6 @@ export function WidgetSettings({ item }: { item: Item }) {
 }
 
 const s = StyleSheet.create({
-  fill: { flex: 1 },
   grow: { flex: 1, gap: 1 },
   pressed: { opacity: 0.6 },
   choice: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 8 },
