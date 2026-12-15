@@ -58,7 +58,7 @@ async function here() {
   const lon = Math.round(position.coords.longitude * 10) / 10;
   let name: string | null = null;
   try {
-    // On the device (Apple's or Google's geocoder), with the rounded point.
+    // The phone's own geocoder (Apple's or Google's service), with the rounded point.
     const [g] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
     name = g?.city ?? g?.subregion ?? g?.region ?? null;
   } catch {

@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Check, Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { language } from "@/i18n";
 import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
@@ -84,8 +84,20 @@ function useCitySearch(query: string) {
   return { typed: name.length >= 2, loading: found?.query !== name, cities: found?.cities ?? null };
 }
 
+/** Open-Meteo's licence asks for a link where its data shows; a tile has no room for one, its back does. */
+function WeatherCredit() {
+  const { t } = useTranslation();
+  return (
+    <Pressable onPress={() => void Linking.openURL("https://open-meteo.com/").catch(() => {})} accessibilityRole="link" accessibilityLabel={t("pc.weatherBy")} style={({ pressed }) => [s.credit, pressed && s.pressed]}>
+      <Text style={s.creditText} maxFontSizeMultiplier={SCALE}>
+        {t("pc.weatherBy")}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** Here or a city. `children` is what else the widget has, out of the way while searching. */
-function CityChoice({ here, city, onChange, children }: { here: string; city?: City; onChange(city?: City): void; children?: ReactNode }) {
+function CityChoice({ here, city, onChange, children, credit }: { here: string; city?: City; onChange(city?: City): void; children?: ReactNode; credit?: ReactNode }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const { typed, loading, cities } = useCitySearch(query);
@@ -115,6 +127,7 @@ function CityChoice({ here, city, onChange, children }: { here: string; city?: C
           <>
             <Choice title={here} on={!city} onPress={() => onChange(undefined)} />
             {city && <Choice title={city.name} on onPress={() => {}} />}
+            {credit}
           </>
         ) : loading ? (
           <ActivityIndicator color={island.fg} style={s.note} />
@@ -254,6 +267,7 @@ export function WidgetSettings({ item }: { item: Item }) {
             change({ city });
             if (!city) askForLocation().catch(() => {});
           }}
+          credit={<WeatherCredit />}
         />
       );
     case "disk":
@@ -274,6 +288,8 @@ const s = StyleSheet.create({
   title: { ...type.body, color: island.fg },
   sub: { ...type.footnote, color: island.fg2 },
   note: { marginHorizontal: 18, marginVertical: 10 },
+  credit: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18 },
+  creditText: { ...type.footnote, color: island.fg2, textDecorationLine: "underline" },
   search: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 14, marginBottom: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: island.fill },
   input: { flex: 1, ...type.body, color: island.fg, paddingVertical: 8 },
   segments: { flexDirection: "row", marginHorizontal: 14, marginBottom: 10, padding: 2, borderRadius: 12, backgroundColor: island.fill },

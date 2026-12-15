@@ -158,7 +158,10 @@
     "network": "Your phone or tablet must be on the same network as the PC.",
     "about": "About",
     "version": "Duri Mobile {{version}}",
-    "device": "This device: {{name}}"
+    "device": "This device: {{name}}",
+    "privacy": "Privacy Policy",
+    "weatherBy": "Weather data by Open-Meteo.com",
+    "weatherCredit": "CC BY 4.0. Cities from GeoNames."
   },
   "pair": {
     "title": "Pair",

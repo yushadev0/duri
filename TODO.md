@@ -24,6 +24,7 @@
 - [ ] Lyrics, not yet tried live: songs Spotify reports 5 to 6 s short (Çilekeş - Akrep, Pilli Bebek - Berrak, Şebnem Ferah - Utangaç) now match a longer LRCLIB record, on the phone and the island; check that the lines stay in time
 - [ ] Duri Mobile: routers that block mDNS between devices, and Android before 12, can't find a PC that changed address (pair again); if that comes up, look through the last known subnet
 - [ ] Duri Mobile: leave Idle running for a night on the iPad (still on, still connected, no burn-in)
+- [ ] Duri Mobile, before the stores: the rest of docs/STORES.md (screenshots, the reviewer's video, the forms, production builds); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well
 
 ## Suggestions (from Claude, to discuss)

@@ -5,7 +5,8 @@ a **clock of widgets**; touched, it is a **deck of buttons** that controls the P
 Duri on the same network, after pairing with a QR code. iOS comes first; nothing in the design is
 iOS-only.
 
-Status: planned. This document is the plan; it becomes the architecture notes as phases land.
+Status: phases 0 to 3 are done; next are the stores ([STORES.md](STORES.md), [privacy policy](PRIVACY.md)).
+This document is the plan and the architecture notes.
 
 ## Decisions so far
 
@@ -328,6 +329,5 @@ orientations and both appearances, with the largest text size.
 
 ## Open questions
 
-- Store or not: App Store and Play Store listings, or development builds only at first?
 - Weather units and source: Open-Meteo is the plan; WeatherKit would need a server-side key.
 - Calendar on the Date widget: worth the permission prompt?

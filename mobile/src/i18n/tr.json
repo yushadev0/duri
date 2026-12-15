@@ -158,7 +158,10 @@
     "network": "Telefonun ya da tabletin bilgisayarla aynı ağda olmalı.",
     "about": "Hakkında",
     "version": "Duri Mobile {{version}}",
-    "device": "Bu cihaz: {{name}}"
+    "device": "Bu cihaz: {{name}}",
+    "privacy": "Gizlilik Politikası",
+    "weatherBy": "Hava durumu verisi: Open-Meteo.com",
+    "weatherCredit": "CC BY 4.0. Şehirler: GeoNames."
   },
   "pair": {
     "title": "Eşleştir",

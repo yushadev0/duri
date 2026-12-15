@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Monitor } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from "react-native";
 import { setTheme, THEMES, useTheme } from "@/appearance";
 import { ChoiceRow, Dot, Row, Section, Separator } from "@/components/ui";
 import { Screen } from "@/components/Screen";
@@ -12,6 +12,9 @@ import { startEditing } from "@/deck/store";
 import { IdleSettingsSection } from "@/idle/IdleSettingsSection";
 import { useLink } from "@/link/LinkProvider";
 import { accents, island, useColors } from "@/theme";
+
+const PRIVACY = "https://github.com/yushadev0/duri/blob/main/docs/";
+const openLink = (url: string) => void Linking.openURL(url).catch(() => {});
 
 /** Seconds until the next try, counting down. */
 function useCountdown(status: Status) {
@@ -27,7 +30,7 @@ function useCountdown(status: Status) {
 }
 
 export default function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const c = useColors();
   const { pc, status, deviceName, forget, retryNow } = useLink();
   const theme = useTheme();
@@ -113,6 +116,10 @@ export default function SettingsScreen() {
 
       <Section title={t("pc.about")}>
         <Row title={t("pc.version", { version: Constants.expoConfig?.version ?? "" })} detail={t("pc.device", { name: deviceName })} />
+        <Separator />
+        <Row title={t("pc.privacy")} tone={c.brand} onPress={() => openLink(PRIVACY + (i18n.language.startsWith("tr") ? "PRIVACY.tr.md" : "PRIVACY.md"))} />
+        <Separator />
+        <Row title={t("pc.weatherBy")} detail={t("pc.weatherCredit")} tone={c.brand} onPress={() => openLink("https://open-meteo.com/")} />
       </Section>
     </Screen>
   );
