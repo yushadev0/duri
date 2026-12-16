@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# App Store screenshots: kept locally until Duri Mobile is out and the README shows them
+docs/store/app-store/

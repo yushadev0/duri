@@ -3,42 +3,19 @@
 What goes into App Store Connect and Play Console, kept here so both listings and the next release
 start from the same text. Limits checked on 15 December 2026.
 
-## App Store Connect: what's left
+## App Store Connect: submitted
 
-Checked on 15 December 2026, when almost everything was empty. Don't press **Add for Review** before
-all of it is done. The texts are further down this page.
+2.0.0 (build 5) was sent to App Review on 16 December 2026: **Waiting for Review**. What was chosen:
 
-**Build** (TestFlight)
-- [ ] Build and submit again: build 2 was refused over its encryption key (ITMS-90592), now removed from `app.json`
-- [ ] Answer the encryption questions (see [Encryption](#encryption-apple)); say no to France
-- [ ] Try it from TestFlight on the iPhone and the iPad
-
-**iOS App › 1.0 Prepare for Submission**
-- [ ] Version: `2.0.0` (it says 1.0)
-- [ ] Screenshots: iPhone and 13-inch iPad ([Pictures](#pictures))
-- [ ] Description and keywords, English; then add Turkish from the language menu
-- [ ] Support URL: `https://github.com/yushadev0/duri/issues`; marketing URL: `https://github.com/yushadev0/duri`
-- [ ] Copyright: `2026` and the developer's name
-- [ ] Build: pick the new one
-- [ ] App Review Information: turn off **Sign-in required**, fill in the contact, paste the [notes](#notes-for-the-reviewer) with the video's link
-- [ ] Release: **Manually release this version**
-
-**App Information**
-- [ ] Subtitle: `Desk Clock & PC Deck` (Turkish: `Masa Saati ve PC Deck`). The name is `Duri`, already ours
-- [ ] Category: Utilities
-- [ ] Content Rights: the app shows third-party content (covers, lyrics); read the statement and decide
-- [ ] Age Ratings: no to everything
-
-**App Privacy**
-- [ ] Privacy policy URL (English and Turkish)
-- [ ] Get Started: Coarse Location and Search History ([Privacy forms](#privacy-forms)), then Publish
-
-**Pricing and Availability**
-- [ ] Price: free
-- [ ] Countries: all but France (encryption declaration) and China mainland (security assessment and AI content declaration)
-
-**App Compliance**
-- [ ] Digital Services Act: trader or not. A free hobby app without ads leans to "not a trader"; the decision is the developer's
+- **Release:** by hand. Once approved it waits as Pending Developer Release until the developer releases it.
+- **Keep the `v2.0.0-beta.1` pre-release on GitHub** during the review: the reviewer installs the PC app from it.
+- **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).
+- **Age rating:** 13+. Infrequent profanity, alcohol or drug references and suggestive themes, because of song lyrics; no to the rest.
+- **App Privacy:** Coarse Location and Search History ([Privacy forms](#privacy-forms)).
+- **Content Rights:** yes. **Digital Services Act:** not a trader.
+- **Availability:** free, every country but France and China mainland; not on Apple silicon Macs or Vision Pro (never tried there).
+- **Screenshots:** `docs/store/app-store/iphone/final` and `docs/store/app-store/ipad/final`, four in each language (not in git until the README shows them).
+- **Notes and video:** the [notes](#notes-for-the-reviewer) as edited in App Store Connect, with the demo video (YouTube, unlisted) at the top.
 
 ## Listing
 
