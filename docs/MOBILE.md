@@ -167,7 +167,8 @@ works while it is open, which is what a desk clock is. Notifications while the p
 **Done.** What the phone shows standing on the desk, kept plain: a clock page (clock, date, weather,
 now playing, each on or off in Settings › Idle) and a Music page with the island's Idle Mode looks.
 It has no editing of its own; arranging things is the Deck's job. Starts from the moon on the Deck,
-or by itself after a chosen time without touches. A tap shows Done and the controls.
+or by itself after a chosen time without touches. A tap shows Done and the controls, on the Lyrics
+and Cover looks with the PC's volume; a tap on a timed line of lyrics plays the song from there.
 
 - **Night:** a switch in Settings › Idle turns the whole screen monochrome red, as StandBy does in
   low light (`mobile/src/idle/NightTint.tsx`, blend modes over everything; Android 10 and later).

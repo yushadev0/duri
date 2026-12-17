@@ -21,6 +21,9 @@ import { LyricsLook } from "./LyricsLook";
 import type { MusicLook } from "./settings";
 import { FlipCover } from "./Vinyl";
 
+/** The look a setting stands for: Auto is Network, or Lyrics under Reduce Motion. */
+export const shownLook = (look: MusicLook, reduceMotion: boolean) => (look === "auto" ? (reduceMotion ? "lyrics" : "network") : look);
+
 export function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -50,7 +53,7 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
   const state = useTopic("music.state");
   const artwork = useTopic("music.artwork");
   const reduceMotion = useReduceMotion();
-  const variant = look === "auto" ? (reduceMotion ? "lyrics" : "network") : look;
+  const variant = shownLook(look, reduceMotion);
   const lyrics = useLyrics(state, variant === "network" || variant === "lyrics");
   const timeline = lyrics.kind === "ready" ? lyrics.timeline : null;
   const available = !!state?.available && !!state.title;

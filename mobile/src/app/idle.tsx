@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MusicPage, useReduceMotion } from "@/idle/MusicPage";
+import { Slider } from "@/components/Slider";
+import { useVolume, volumeIcon } from "@/components/VolumeControl";
+import { MusicPage, shownLook, useReduceMotion } from "@/idle/MusicPage";
 import { NightTint } from "@/idle/NightTint";
 import { updateIdleSettings, useIdleSettings, type MusicLook } from "@/idle/settings";
 import { useWeather } from "@/idle/weather";
@@ -48,13 +50,15 @@ export default function Idle() {
   const [page, setPage] = useState(0);
   const [chrome, setChrome] = useState(true);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const look = shownLook(settings.musicLook, useReduceMotion());
 
   const pages = settings.music && pc ? (["desk", "music"] as const) : (["desk"] as const);
 
-  const showChrome = () => {
+  /** `stay`: a finger is on a control, so they don't fade under it. */
+  const showChrome = (stay = false) => {
     setChrome(true);
     if (hide.current) clearTimeout(hide.current);
-    hide.current = setTimeout(() => setChrome(false), CHROME_MS);
+    hide.current = stay ? null : setTimeout(() => setChrome(false), CHROME_MS);
   };
   useEffect(() => {
     showChrome();
@@ -86,6 +90,7 @@ export default function Idle() {
           <Text style={s.doneText}>{t("idle.done")}</Text>
         </Pressable>
         {pages[page] === "music" && <Transport bottom={insets.bottom + 44} />}
+        {pages[page] === "music" && (look === "lyrics" || look === "cover") && <VolumeBar onUse={showChrome} />}
         {pages[page] === "music" && <LookPicker top={insets.top + 12} right={insets.right + 16} onUse={showChrome} />}
         {pages.length > 1 && (
           <View style={[s.dots, { bottom: insets.bottom + 16 }]} accessibilityElementsHidden importantForAccessibility="no">
@@ -151,7 +156,7 @@ function LookPicker({ top, right, onUse }: { top: number; right: number; onUse()
   const { t } = useTranslation();
   const { musicLook } = useIdleSettings();
   const reduceMotion = useReduceMotion();
-  const shown = musicLook === "auto" ? (reduceMotion ? "lyrics" : "network") : musicLook;
+  const shown = shownLook(musicLook, reduceMotion);
   return (
     <View style={[s.looks, { top, right }]} accessibilityRole="radiogroup" accessibilityLabel={t("idleSettings.musicLook")}>
       {LOOKS.map(({ id, Icon }) => {
@@ -174,6 +179,58 @@ function LookPicker({ top, right, onUse }: { top: number; right: number; onUse()
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** The PC's volume, with the controls on the Lyrics and Cover looks: above them on a phone, beside them where there is room. */
+function VolumeBar({ onUse }: { onUse(stay?: boolean): void }) {
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const v = useVolume();
+  if (!v.volume?.available) return null;
+  const Icon = volumeIcon(v.percent, v.muted);
+  const spoken = v.muted ? t("sound.muted") : t("sound.percent", { value: v.percent });
+  const bottom = insets.bottom + 44;
+  // Half the screen, less half the transport and the margins.
+  const beside = width / 2 - insets.right - 98 - 24 - 24;
+  const place = beside >= 200 ? { right: insets.right + 24, bottom: bottom + 10, width: Math.min(320, beside) } : { alignSelf: "center" as const, bottom: bottom + 72 + 12, width: Math.min(360, width - 48) };
+  return (
+    <View style={[s.volume, place, !v.live && s.off]}>
+      <Pressable
+        onPress={() => {
+          onUse();
+          v.toggleMute();
+        }}
+        disabled={!v.live}
+        accessibilityRole="switch"
+        accessibilityLabel={t("sound.mute")}
+        accessibilityState={{ checked: v.muted, disabled: !v.live }}
+        style={({ pressed }) => [s.volumeIcon, { opacity: pressed ? 0.5 : 1 }]}
+      >
+        <Icon size={22} color={v.muted ? island.fg2 : island.fg} />
+      </Pressable>
+      <View style={s.volumeBar}>
+        <Slider
+          value={v.level}
+          onChange={v.onChange}
+          onCommit={(level) => {
+            onUse();
+            v.onCommit(level);
+          }}
+          onActive={onUse}
+          height={10}
+          fill={v.muted ? island.fg3 : island.fg}
+          track="rgba(255,255,255,0.22)"
+          disabled={!v.live}
+          accessibilityLabel={t("sound.volume")}
+          accessibilityValue={spoken}
+        />
+      </View>
+      <Text style={s.volumeText} maxFontSizeMultiplier={1.2} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no">
+        {v.percent}%
+      </Text>
     </View>
   );
 }
@@ -225,6 +282,12 @@ const s = StyleSheet.create({
   dots: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: island.fg },
   transport: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
+  // Dark enough to read on, over lyrics and a cover.
+  volume: { position: "absolute", height: 52, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 6, paddingRight: 16, borderRadius: 26, backgroundColor: "rgba(28,28,30,0.92)" },
+  volumeIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  volumeBar: { flex: 1 },
+  volumeText: { width: 48, textAlign: "right", color: island.fg, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  off: { opacity: 0.5 },
   looks: { position: "absolute", flexDirection: "row", gap: 4, padding: 4, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.14)" },
   look: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   lookOn: { backgroundColor: island.fg },

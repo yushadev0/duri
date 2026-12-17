@@ -3,7 +3,8 @@
  * little above the middle; the list glides to it, lines grow and fade as
  * they come and go. With word timing, the words light up as they're sung.
  * Plain (untimed) lyrics are a page to scroll. Reduce Motion: no gliding,
- * no scaling, the same states by opacity alone.
+ * no scaling, the same states by opacity alone. Tapping a timed line plays
+ * the song from there, as on the PC.
  *
  * Lines fade out toward the top and bottom edges instead of running to the
  * screen's edge: each line's opacity follows its place on screen, computed
@@ -17,6 +18,7 @@
 import type { LyricLine, LyricWord, Timeline } from "@duri/idle";
 import { indexAt } from "@duri/idle";
 import { currentPosition, type MusicState } from "@duri/protocol";
+import * as Haptics from "expo-haptics";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
@@ -47,6 +49,33 @@ function useEdgeFade(offset: Offset, viewport: number, box: { y: number; h: numb
       extrapolate: "clamp",
     });
   }, [offset, viewport, box]);
+}
+
+/**
+ * Plays the song from a line. The lyrics go there at once, until the PC
+ * reports the new position (or 2 seconds pass without one).
+ */
+function useSeek(state: MusicState) {
+  const { call, clockOffset, status } = useLink();
+  const [seek, setSeek] = useState<{ ms: number; at: number; from: number } | null>(null);
+  useEffect(() => {
+    if (!seek) return;
+    if (state.positionUpdatedAt !== seek.from) return setSeek(null);
+    const timer = setTimeout(() => setSeek(null), 2000);
+    return () => clearTimeout(timer);
+  }, [seek, state.positionUpdatedAt]);
+  const latest = useRef({ call, clockOffset, from: state.positionUpdatedAt });
+  latest.current = { call, clockOffset, from: state.positionUpdatedAt };
+  const go = useCallback((ms: number) => {
+    const { call, clockOffset, from } = latest.current;
+    Haptics.selectionAsync().catch(() => {});
+    setSeek({ ms, at: Date.now() + clockOffset, from });
+    call("music.seek", { positionMs: Math.round(ms) }).catch(() => setSeek(null));
+  }, []);
+  return {
+    state: seek ? { ...state, positionMs: seek.ms, positionUpdatedAt: seek.at } : state,
+    go: state.canSeek && status.state === "connected" ? go : undefined,
+  };
 }
 
 type When = "past" | "now" | "next";
@@ -197,7 +226,8 @@ function PlainLine({ text, fontSize, offset, viewport }: { text: string; fontSiz
   );
 }
 
-function Synced({ state, timeline, fontSize, accent, reduceMotion }: { state: MusicState; timeline: Timeline; fontSize: number; accent: string; reduceMotion: boolean }) {
+function Synced({ state: reported, timeline, fontSize, accent, reduceMotion }: { state: MusicState; timeline: Timeline; fontSize: number; accent: string; reduceMotion: boolean }) {
+  const { state, go } = useSeek(reported);
   // Word timing needs a finer tick than whole lines.
   const pos = usePosition(state, timeline.wordTimed ? 80 : 200);
   const idx = indexAt(timeline.lines, pos);
@@ -251,6 +281,7 @@ function Synced({ state, timeline, fontSize, accent, reduceMotion }: { state: Mu
             offset={offset}
             viewport={viewport}
             onLayout={onLine}
+            onSeek={go}
           />
         ))}
       </Animated.View>
@@ -282,6 +313,7 @@ const Line = memo(function Line({
   offset,
   viewport,
   onLayout,
+  onSeek,
 }: {
   index: number;
   line: LyricLine;
@@ -295,7 +327,10 @@ const Line = memo(function Line({
   offset: Offset;
   viewport: number;
   onLayout(index: number, y: number, h: number): void;
+  /** Missing when the player can't seek. */
+  onSeek?(ms: number): void;
 }) {
+  const touch = useRef({ x: 0, y: 0, at: 0 });
   const [box, setBox] = useState<{ y: number; h: number } | null>(null);
   const edge = useEdgeFade(offset, viewport, box);
   const opacity = useRef(new Animated.Value(STYLE[when].opacity)).current;
@@ -318,10 +353,27 @@ const Line = memo(function Line({
         setBox((b) => (b && b.y === y && b.h === h ? b : { y, h }));
         onLayout(index, y, h);
       }}
-      style={{ opacity: shown, transform: [{ scale }], transformOrigin: "left center" }}
+      // Not a Pressable: it measures where it is, and doesn't see the list's native animation.
+      // As wide as its text, so a tap beside it still shows the controls.
+      hitSlop={8}
+      onStartShouldSetResponder={() => !!onSeek}
+      onResponderTerminationRequest={() => true}
+      onResponderGrant={(e) => {
+        touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, at: Date.now() };
+      }}
+      onResponderRelease={(e) => {
+        const { x, y, at } = touch.current;
+        if (Math.hypot(e.nativeEvent.pageX - x, e.nativeEvent.pageY - y) < 12 && Date.now() - at < 600) onSeek?.(line.t);
+      }}
+      accessible
+      accessibilityRole={onSeek ? "button" : "text"}
+      accessibilityLabel={text}
+      accessibilityActions={onSeek && [{ name: "activate" }]}
+      onAccessibilityAction={() => onSeek?.(line.t)}
+      style={{ alignSelf: "flex-start", opacity: shown, transform: [{ scale }], transformOrigin: "left center" }}
     >
       {words && words.length ? (
-        <Text style={style} accessibilityLabel={text}>
+        <Text style={style}>
           {words.map((w, j) => {
             const sung = w.t <= pos;
             const singing = sung && pos < w.end;
