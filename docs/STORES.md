@@ -6,7 +6,8 @@ start from the same text. Limits checked on 15 December 2026.
 ## App Store Connect: released
 
 2.0.0 (build 5) was sent to App Review on 16 December 2026 and released on the 17th, after
-the desktop 2.0.0 it needs: https://apps.apple.com/app/id6847783982. What was chosen:
+the desktop 2.0.0 it needs: https://apps.apple.com/app/id6847783982. **2.0.1** was sent to
+App Review on the 17th too; it needs nothing new on the PC. What was chosen for 2.0.0:
 
 - **Release:** by hand.
 - **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).
@@ -100,6 +101,28 @@ SANA ÖZEL
 • Hesap yok, reklam yok, izleme yok.
 
 Telefonun ve bilgisayarın aynı ağda olmalı. Hava durumu: Open-Meteo. Claude, Anthropic'in markasıdır; Duri bağımsız bir projedir.
+```
+
+### What's New in 2.0.1
+
+```
+• The volume tile is now a slider: slide up or down on the smallest size. A tap still mutes. It works on a tile for a single app's volume too.
+• Tap a line of lyrics in Idle to play the song from there.
+• Set the PC's volume from Idle's Lyrics and Cover looks: tap the screen and the volume bar appears with the controls.
+• Night Mode can turn on and off by itself: choose Auto and the times in Settings › Idle.
+• The Music page dims when the same cover stays on screen for long, to protect OLED screens.
+• A new icon background.
+• Fixed names that were cut off, and buttons that covered text while editing.
+```
+
+```
+• Ses kutusu artık bir kaydırıcı: en küçük boydaki ses kutusunda parmağını yukarı ya da aşağı kaydır. Dokununca yine sessize alır. Tek bir uygulamanın sesini gösteren kutuda da çalışır.
+• Beklemede sözlere dokun, şarkı oradan çalsın.
+• Beklemenin Sözler ve Kapak görünümlerinde bilgisayarın sesini ayarla: ekrana dokununca ses çubuğu da gelir.
+• Gece Modu kendiliğinden açılıp kapanabilir: Ayarlar › Bekleme'de Otomatik'i ve saatleri seç.
+• Aynı kapak uzun süre ekranda kalınca Müzik sayfası kararır, OLED ekranını korur.
+• Yeni simge arka planı.
+• Kesilen yazılar ve düzenlerken yazıların üstüne gelen düğmeler düzeltildi.
 ```
 
 ## Pictures
