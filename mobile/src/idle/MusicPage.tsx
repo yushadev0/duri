@@ -11,13 +11,14 @@ import { currentPosition, type MusicState } from "@duri/protocol";
 import { Music } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island } from "@/theme";
 import { Constellation } from "./Constellation";
 import { useLyrics, type LyricsStatus } from "./lyrics";
 import { LyricsLook } from "./LyricsLook";
+import { useRest } from "./rest";
 import type { MusicLook } from "./settings";
 import { FlipCover } from "./Vinyl";
 
@@ -45,9 +46,10 @@ function useTick(ms: number, on: boolean) {
 
 /**
  * `active`: the page is on screen (animations and the sound meter run only then).
+ * `awake`: the controls are shown, so nothing dims (rest.ts).
  * `night`: black behind the cover and lyrics, not a glow in a dark room.
  */
-export function MusicPage({ look, active, night }: { look: MusicLook; active: boolean; night: boolean }) {
+export function MusicPage({ look, active, awake, night }: { look: MusicLook; active: boolean; awake: boolean; night: boolean }) {
   const { t } = useTranslation();
   const { want } = useLink();
   const state = useTopic("music.state");
@@ -62,6 +64,10 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
   const listens = active && available && (variant === "network" || variant === "reactive");
   useEffect(() => (listens ? want("audio.level") : undefined), [listens, want]);
 
+  const mine = !!state && artwork?.trackKey === state.trackKey;
+  const cover = mine ? artwork.dataUrl : null;
+  const rest = useRest({ cover, playing: !!state?.playing, active, awake });
+
   if (!state || !available) {
     return (
       <View style={s.center}>
@@ -70,8 +76,6 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
       </View>
     );
   }
-  const mine = artwork?.trackKey === state.trackKey;
-  const cover = mine ? artwork.dataUrl : null;
   const accent = mine ? artwork.accent : accents.music;
 
   let stage: React.ReactNode;
@@ -84,9 +88,13 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
       </>
     );
   } else if (variant === "cover" || !timeline) {
-    stage = <CoverLook state={state} cover={cover} accent={accent} reduceMotion={reduceMotion} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />;
+    stage = (
+      <Animated.View style={[s.fill, { opacity: rest.still }]}>
+        <CoverLook state={state} cover={cover} accent={accent} reduceMotion={reduceMotion} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />
+      </Animated.View>
+    );
   } else if (variant === "lyrics" || !timeline.synced) {
-    stage = <LyricsLook state={state} timeline={timeline} cover={cover} accent={accent} reduceMotion={reduceMotion} />;
+    stage = <LyricsLook state={state} timeline={timeline} cover={cover} accent={accent} reduceMotion={reduceMotion} dim={rest.still} />;
   } else {
     stage = (
       <>
@@ -98,15 +106,15 @@ export function MusicPage({ look, active, night }: { look: MusicLook; active: bo
 
   const blurred = cover && !night && (variant === "cover" || variant === "lyrics");
   return (
-    <View style={s.fill}>
+    <Animated.View style={[s.fill, { opacity: rest.all }]} onTouchStart={rest.touch}>
       {blurred && (
-        <>
-          <Image source={{ uri: cover }} style={s.behind} blurRadius={60} resizeMode="cover" />
-          <View style={[s.behind, { backgroundColor: "rgba(0,0,0,0.62)" }]} />
-        </>
+        <Animated.View style={[s.behind, { opacity: rest.still }]}>
+          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} blurRadius={60} resizeMode="cover" />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.62)" }]} />
+        </Animated.View>
       )}
       {stage}
-    </View>
+    </Animated.View>
   );
 }
 

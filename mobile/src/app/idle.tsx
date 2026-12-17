@@ -73,7 +73,7 @@ export default function Idle() {
         {pages.map((p) => (
           <Pressable key={p} style={[s.page, { width }]} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
             <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} night={settings.night} />}
+              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} awake={chrome} night={settings.night} />}
             </View>
           </Pressable>
         ))}

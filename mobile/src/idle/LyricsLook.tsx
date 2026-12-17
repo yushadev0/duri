@@ -98,12 +98,15 @@ export function LyricsLook({
   cover,
   accent,
   reduceMotion,
+  dim,
 }: {
   state: MusicState;
   timeline: Timeline;
   cover: string | null;
   accent: string;
   reduceMotion: boolean;
+  /** Opacity of what stays put beside the lyrics (rest.ts). */
+  dim: Animated.Value;
 }) {
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
@@ -114,7 +117,7 @@ export function LyricsLook({
   const coverSize = Math.round(Math.min(height * 0.36, 320));
   // Under the cover the song's name lines up with its left edge; under the record it centres on the spindle.
   const side = wide && (
-    <View style={s.side}>
+    <Animated.View style={[s.side, { opacity: dim }]}>
       <View style={s.sideCover}>
         <FlipCover size={coverSize} cover={cover} accent={accent} state={state} reduceMotion={reduceMotion} onFlip={setVinyl} />
       </View>
@@ -137,7 +140,7 @@ export function LyricsLook({
           </Centring>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 
   return (
@@ -149,7 +152,7 @@ export function LyricsLook({
         <Plain timeline={timeline} fontSize={fontSize * 0.75} />
       )}
       {!wide && (
-        <View style={s.foot} pointerEvents="box-none">
+        <Animated.View style={[s.foot, { opacity: dim }]} pointerEvents="box-none">
           <FlipCover size={FOOT_COVER} cover={cover} accent={accent} state={state} reduceMotion={reduceMotion} />
           <View style={s.footMeta} pointerEvents="none">
             <Text style={s.footTitle} numberOfLines={1}>
@@ -161,7 +164,7 @@ export function LyricsLook({
               </Text>
             )}
           </View>
-        </View>
+        </Animated.View>
       )}
     </View>
   );

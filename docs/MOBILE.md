@@ -175,6 +175,8 @@ and Cover looks with the PC's volume; a tap on a timed line of lyrics plays the 
   Later, maybe: by the hour or in a dark room.
 - **Burn-in:** content moves one physical pixel every 30 seconds, up to 10 points each way
   (`packages/idle/src/drift.ts`), so the clock never sits still for hours on OLED.
+  The Music page also dims to 35% after 2 minutes paused, or after 15 with the same cover (only what
+  stays put then, not the lyrics), until a touch or another cover (`mobile/src/idle/rest.ts`).
 
 ### Deck
 
