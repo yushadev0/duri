@@ -170,9 +170,9 @@ It has no editing of its own; arranging things is the Deck's job. Starts from th
 or by itself after a chosen time without touches. A tap shows Done and the controls, on the Lyrics
 and Cover looks with the PC's volume; a tap on a timed line of lyrics plays the song from there.
 
-- **Night:** a switch in Settings › Idle turns the whole screen monochrome red, as StandBy does in
+- **Night:** Settings › Idle turns the whole screen monochrome red, always or between two times of day, as StandBy does in
   low light (`mobile/src/idle/NightTint.tsx`, blend modes over everything; Android 10 and later).
-  Later, maybe: by the hour or in a dark room.
+  Later, maybe: in a dark room.
 - **Burn-in:** content moves one physical pixel every 30 seconds, up to 10 points each way
   (`packages/idle/src/drift.ts`), so the clock never sits still for hours on OLED.
   The Music page also dims to 35% after 2 minutes paused, or after 15 with the same cover (only what

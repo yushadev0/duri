@@ -13,9 +13,8 @@ import { AccessibilityInfo, Animated, AppState, Easing, Platform, Pressable, Sty
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { CardList } from "@/deck/CardList";
-import { NightTint } from "@/idle/NightTint";
+import { NightTint, useNight } from "@/idle/NightTint";
 import { useReduceMotion } from "@/idle/MusicPage";
-import { useIdleSettings } from "@/idle/settings";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
@@ -83,7 +82,7 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
   const window = useWindowDimensions();
   const reduceMotion = useReduceMotion();
   const pathname = usePathname();
-  const { night: red } = useIdleSettings();
+  const red = useNight();
   const night = red && pathname === "/idle";
   const heading = t(title(p.tool), { tool: p.tool });
 

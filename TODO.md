@@ -24,7 +24,7 @@
 - [ ] Lyrics, not yet tried live: songs Spotify reports 5 to 6 s short (Çilekeş - Akrep, Pilli Bebek - Berrak, Şebnem Ferah - Utangaç) now match a longer LRCLIB record, on the phone and the island; check that the lines stay in time
 - [ ] Duri Mobile: routers that block mDNS between devices, and Android before 12, can't find a PC that changed address (pair again); if that comes up, look through the last known subnet
 - [ ] Duri Mobile: leave Idle running for a night on the iPad (still on, still connected, no burn-in)
-- [ ] Duri Mobile 2.0.1 (cut names in the system and volume widgets, badges off the text while editing, 1×1 volume tiles as sliders, a tap on a line of Idle's lyrics to jump there, Idle's volume bar, a grey icon): try on iPhone, iPad and Android, then send it to the App Store
+- [ ] Duri Mobile 2.0.1 (cut names in the system and volume widgets, badges off the text while editing, 1×1 volume tiles as sliders, a tap on a line of Idle's lyrics to jump there, Idle's volume bar and dimming, Night Mode by the hour, a grey icon): try on iPhone, iPad and Android, then send it to the App Store
 - [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is out since 17 December 2026); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well; so did a Galaxy S25 Ultra (Android 17) with the 2.0.0-beta.1 installer on another PC, where only SmartScreen got in the way
 

@@ -4,12 +4,20 @@
  * the Skia looks turn red too, and black stays black.
  */
 import { Platform, StyleSheet, View } from "react-native";
+import { isNight } from "./night";
+import { useIdleSettings } from "./settings";
+import { useNow } from "./widgets";
 
 /** Android blends views from version 10 (API 29); before that the layers would just cover the screen. */
 export const nightSupported = Platform.OS !== "android" || Number(Platform.Version) >= 29;
 
+/** Whether Idle is red now; with Auto it changes by itself, on the minute. */
+export function useNight() {
+  const settings = useIdleSettings();
+  return isNight(settings, useNow(60_000)) && nightSupported;
+}
+
 export function NightTint() {
-  if (!nightSupported) return null;
   return (
     <>
       {/* To grey, so a blue or green accent doesn't vanish in the red. */}

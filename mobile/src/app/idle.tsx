@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { MusicPage, shownLook, useReduceMotion } from "@/idle/MusicPage";
-import { NightTint } from "@/idle/NightTint";
+import { NightTint, useNight } from "@/idle/NightTint";
 import { updateIdleSettings, useIdleSettings, type MusicLook } from "@/idle/settings";
 import { useWeather } from "@/idle/weather";
 import { AnalogClock, DateLine, DigitalClock, NowPlayingWidget, WeatherWidget, useNow } from "@/idle/widgets";
@@ -47,6 +47,7 @@ export default function Idle() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const drift = useDrift();
+  const night = useNight();
   const [page, setPage] = useState(0);
   const [chrome, setChrome] = useState(true);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,7 +74,7 @@ export default function Idle() {
         {pages.map((p) => (
           <Pressable key={p} style={[s.page, { width }]} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
             <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} awake={chrome} night={settings.night} />}
+              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} awake={chrome} night={night} />}
             </View>
           </Pressable>
         ))}
@@ -102,7 +103,7 @@ export default function Idle() {
       </View>
 
       {/* Last, so it covers the controls too. */}
-      {settings.night && <NightTint />}
+      {night && <NightTint />}
     </View>
   );
 }

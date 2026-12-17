@@ -4,6 +4,7 @@
  * defaults: 17 pt body, 44 pt minimum touch targets.
  */
 import * as Haptics from "expo-haptics";
+import { Minus, Plus } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View, type ColorValue } from "react-native";
 import { type, useColors } from "@/theme";
@@ -86,11 +87,13 @@ export function SwitchRow({ title, detail, value, onChange }: { title: string; d
 /** A row with a small segmented control, for two to four choices. */
 export function ChoiceRow<T extends string | number>({
   title,
+  detail,
   value,
   options,
   onChange,
 }: {
   title: string;
+  detail?: string;
   value: T;
   options: { value: T; label: string }[];
   onChange(v: T): void;
@@ -98,7 +101,10 @@ export function ChoiceRow<T extends string | number>({
   const c = useColors();
   return (
     <View style={[s.row, s.choiceRow]}>
-      <Text style={[type.body, { color: c.label }]}>{title}</Text>
+      <View style={detail ? s.choiceText : undefined}>
+        <Text style={[type.body, { color: c.label }]}>{title}</Text>
+        {detail ? <Text style={[type.footnote, { color: c.secondaryLabel }]}>{detail}</Text> : null}
+      </View>
       <View style={[s.segments, { backgroundColor: c.fill }]} accessibilityRole="radiogroup" accessibilityLabel={title}>
         {options.map((o) => {
           const on = o.value === value;
@@ -118,6 +124,42 @@ export function ChoiceRow<T extends string | number>({
               <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {o.label}
               </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** A row whose value goes up and down in steps. */
+export function StepperRow({ title, value, less, more, onStep }: { title: string; value: string; less: string; more: string; onStep(by: 1 | -1): void }) {
+  const c = useColors();
+  const step = (by: 1 | -1) => {
+    Haptics.selectionAsync().catch(() => {});
+    onStep(by);
+  };
+  return (
+    <View
+      style={s.row}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={title}
+      accessibilityValue={{ text: value }}
+      accessibilityActions={[
+        { name: "increment", label: more },
+        { name: "decrement", label: less },
+      ]}
+      onAccessibilityAction={(e) => step(e.nativeEvent.actionName === "increment" ? 1 : -1)}
+    >
+      <Text style={[type.body, s.stepTitle, { color: c.label }]}>{title}</Text>
+      <Text style={[type.body, s.stepValue, { color: c.secondaryLabel }]}>{value}</Text>
+      <View style={[s.stepper, { backgroundColor: c.fill }]}>
+        {([-1, 1] as const).map((by) => {
+          const Icon = by < 0 ? Minus : Plus;
+          return (
+            <Pressable key={by} onPress={() => step(by)} hitSlop={{ top: 6, bottom: 6 }} style={({ pressed }) => [s.step, { opacity: pressed ? 0.4 : 1 }]}>
+              <Icon size={18} strokeWidth={2.5} color={c.label as string} />
             </Pressable>
           );
         })}
@@ -203,9 +245,15 @@ const s = StyleSheet.create({
   row: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 11 },
   rowText: { flex: 1, gap: 2 },
   choiceRow: { flexWrap: "wrap", justifyContent: "space-between" },
+  // With a detail, the choices go under the text.
+  choiceText: { width: "100%", gap: 2 },
   segments: { flexDirection: "row", borderRadius: 9, padding: 2, flexShrink: 1, maxWidth: "100%" },
   segment: { minHeight: 32, minWidth: 44, flexShrink: 1, paddingHorizontal: 10, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   segmentOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  stepTitle: { flex: 1 },
+  stepValue: { fontVariant: ["tabular-nums"] },
+  stepper: { flexDirection: "row", borderRadius: 9, marginVertical: -5 },
+  step: { width: 48, height: 34, alignItems: "center", justifyContent: "center" },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   button: { minHeight: 50, borderRadius: 12, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", alignSelf: "stretch" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32, maxWidth: 520, alignSelf: "center" },

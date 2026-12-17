@@ -20,6 +20,9 @@ const formats = {
   date: new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long" }),
 };
 
+/** A time of day, in minutes after midnight, as the device writes it. */
+export const timeText = (minutes: number) => formats.time.format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60));
+
 /** The time, re-rendered on each second (or minute) boundary, not drifting. */
 export function useNow(stepMs: number) {
   const [now, setNow] = useState(() => new Date());

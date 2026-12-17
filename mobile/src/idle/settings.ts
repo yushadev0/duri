@@ -4,6 +4,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
+import { isTime, type NightMode } from "./night";
 
 export type ClockStyle = "digital" | "analog";
 export type MusicLook = "auto" | "network" | "reactive" | "lyrics" | "cover";
@@ -18,8 +19,11 @@ export interface IdleSettings {
   /** The now-playing widget and the Music page. */
   music: boolean;
   musicLook: MusicLook;
-  /** Idle in red, for a dark room. */
-  night: boolean;
+  /** Idle in red, for a dark room; "auto" between the two times below. */
+  night: NightMode;
+  /** Minutes after midnight. */
+  nightFrom: number;
+  nightTo: number;
   /** Minutes without a touch before Idle starts by itself; 0 is never. */
   autoStart: number;
 }
@@ -33,7 +37,9 @@ const DEFAULTS: IdleSettings = {
   weather: false,
   music: true,
   musicLook: "auto",
-  night: false,
+  night: "off",
+  nightFrom: 23 * 60,
+  nightTo: 7 * 60,
   autoStart: 0,
 };
 
@@ -43,8 +49,10 @@ const listeners = new Set<() => void>();
 
 /** Keeps only known keys with the right types, so an old or damaged value can't break Idle. */
 function sanitize(raw: unknown): IdleSettings {
-  const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const v = (raw && typeof raw === "object" ? { ...raw } : {}) as Record<string, unknown>;
   const pick = <K extends keyof IdleSettings>(k: K, ok: (x: unknown) => boolean) => (ok(v[k]) ? (v[k] as IdleSettings[K]) : DEFAULTS[k]);
+  // Up to 2.0.0 a switch.
+  if (typeof v.night === "boolean") v.night = v.night ? "on" : "off";
   const bool = (x: unknown) => typeof x === "boolean";
   return {
     clock: pick("clock", (x) => x === "digital" || x === "analog"),
@@ -53,7 +61,9 @@ function sanitize(raw: unknown): IdleSettings {
     weather: pick("weather", bool),
     music: pick("music", bool),
     musicLook: pick("musicLook", (x) => (MUSIC_LOOKS as unknown[]).includes(x)),
-    night: pick("night", bool),
+    night: pick("night", (x) => x === "off" || x === "on" || x === "auto"),
+    nightFrom: pick("nightFrom", isTime),
+    nightTo: pick("nightTo", isTime),
     autoStart: pick("autoStart", (x) => (AUTO_START_CHOICES as readonly unknown[]).includes(x)),
   };
 }

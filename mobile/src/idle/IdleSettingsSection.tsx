@@ -1,10 +1,12 @@
 /** Settings › Idle: what the desk clock shows and when it starts. */
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
-import { ChoiceRow, Section, Separator, SwitchRow } from "@/components/ui";
+import { ChoiceRow, Section, Separator, StepperRow, SwitchRow } from "@/components/ui";
 import { AUTO_START_CHOICES, MUSIC_LOOKS, updateIdleSettings, useIdleSettings } from "./settings";
+import { stepTime } from "./night";
 import { nightSupported } from "./NightTint";
 import { askForLocation } from "./weather";
+import { timeText } from "./widgets";
 
 export function IdleSettingsSection() {
   const { t } = useTranslation();
@@ -53,7 +55,37 @@ export function IdleSettingsSection() {
       {nightSupported && (
         <>
           <Separator />
-          <SwitchRow title={t("idleSettings.night")} detail={t("idleSettings.nightHint")} value={v.night} onChange={(night) => updateIdleSettings({ night })} />
+          <ChoiceRow
+            title={t("idleSettings.night")}
+            detail={t("idleSettings.nightHint")}
+            value={v.night}
+            options={[
+              { value: "off", label: t("idleSettings.off") },
+              { value: "on", label: t("idleSettings.on") },
+              { value: "auto", label: t("idleSettings.auto") },
+            ]}
+            onChange={(night) => updateIdleSettings({ night })}
+          />
+          {v.night === "auto" && (
+            <>
+              <Separator />
+              <StepperRow
+                title={t("idleSettings.nightFrom")}
+                value={timeText(v.nightFrom)}
+                less={t("idleSettings.earlier")}
+                more={t("idleSettings.later")}
+                onStep={(by) => updateIdleSettings({ nightFrom: stepTime(v.nightFrom, by, v.nightTo) })}
+              />
+              <Separator />
+              <StepperRow
+                title={t("idleSettings.nightTo")}
+                value={timeText(v.nightTo)}
+                less={t("idleSettings.earlier")}
+                more={t("idleSettings.later")}
+                onStep={(by) => updateIdleSettings({ nightTo: stepTime(v.nightTo, by, v.nightFrom) })}
+              />
+            </>
+          )}
         </>
       )}
       <Separator />
