@@ -115,7 +115,7 @@ Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck 
 
 Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
 
-**iPhone and iPad:** coming to the App Store in the next few days. **Android:** later, on Google Play.
+**iPhone and iPad:** [download it on the App Store](https://apps.apple.com/app/id6847783982), free. **Android:** later, on Google Play.
 
 ## Lyrics and Idle Mode
 
@@ -250,7 +250,7 @@ Ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.m
 
 Duri, Windows için bir dinamik ada. Ekranın üstünde küçük bir hap olarak durur: o an olanı gösterir, üzerine gelince açılır, tıklayınca büyür. İçinde Müzik (şarkı sözleriyle: çalan şarkının sözleri müzik uygulamasında, istersen hapta, ve şarkıyı tam ekranda gösteren Bekleme Modu'nda), Claude Code ve Codex oturum takibi, Pano geçmişi, Notlar, Zamanlayıcı, Kronometre, ses göstergesi, Video ve Dönüştürücü var. Video ile YouTube, Instagram, X ve daha birçok siteden video ya da yalnızca sesini indirirsin: linki tarayıcıdan hapın üstüne sürükleyip bırak ya da Yapıştır'a bas, sonra çözünürlüğü veya MP3 / M4A'yı seç. Bir YouTube oynatma listesinin içindeyken kopyaladığın video linki bütün listeyi açar. Dönüştürücü için dosyaları hapın üstüne sürükleyip bırakman yeterli: video, ses ve görselleri başka biçimlere çevirir, yeni dosyayı aslının yanına kaydeder. Bunun için ilk kullanımda, sana sorduktan sonra FFmpeg'i bir kez indirir (67 MB). İstersen görev çubuğundaki Windows saatinin yerine üç satıra kadar kendi yazını, istediğin biçimde saat ve tarihi, CPU, RAM, GPU, ağ ve disk kullanımını, hava durumunu ve çalan şarkıyı da gösterir; bu özellik Windows Gezgini'ne küçük bir yardımcı yüklediği için varsayılan olarak kapalıdır (ayrıntılar yukarıda, "Taskbar clock" başlığında). Tam ekran bir uygulama ya da video açıkken kendini gizler, yeni sürümleri kendisi bulur. Arayüz Türkçe ve İngilizce.
 
-Duri Mobile, telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çevirir: saat, hava durumu, müzik, ses ve bilgisayarın ne kadar meşgul olduğu bir bakışta görünür; düğmelerle uygulama açar, kısayollara basar, makro çalıştırırsın. Ayarlar › Duri Mobile'dan kod okutarak bir kez eşleştirirsin, bağlantı kendi ağında ve şifreli kalır. iPhone ve iPad için birkaç gün içinde App Store'da, Android için daha sonra Google Play'de.
+Duri Mobile, telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çevirir: saat, hava durumu, müzik, ses ve bilgisayarın ne kadar meşgul olduğu bir bakışta görünür; düğmelerle uygulama açar, kısayollara basar, makro çalıştırırsın. Ayarlar › Duri Mobile'dan kod okutarak bir kez eşleştirirsin, bağlantı kendi ağında ve şifreli kalır. iPhone ve iPad için [App Store'da](https://apps.apple.com/app/id6847783982), ücretsiz; Android için daha sonra Google Play'de.
 
 Kurmak için [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. SmartScreen uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
 

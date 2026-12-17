@@ -3,10 +3,10 @@
 What goes into App Store Connect and Play Console, kept here so both listings and the next release
 start from the same text. Limits checked on 15 December 2026.
 
-## App Store Connect: approved
+## App Store Connect: released
 
-2.0.0 (build 5) was sent to App Review on 16 December 2026 and approved by the 17th: **Pending Developer
-Release**. Release it after the desktop 2.0.0 is published, which it needs. What was chosen:
+2.0.0 (build 5) was sent to App Review on 16 December 2026 and released on the 17th, after
+the desktop 2.0.0 it needs: https://apps.apple.com/app/id6847783982. What was chosen:
 
 - **Release:** by hand.
 - **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).

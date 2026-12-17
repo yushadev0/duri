@@ -25,7 +25,7 @@
 - [ ] Duri Mobile: routers that block mDNS between devices, and Android before 12, can't find a PC that changed address (pair again); if that comes up, look through the last known subnet
 - [ ] Duri Mobile: leave Idle running for a night on the iPad (still on, still connected, no burn-in)
 - [ ] Duri Mobile, a small patch after the store launch (seen while taking the store screenshots, where they are retouched): "Network" is cut to "Net..." in the system widget (English, iPad); "Ses seviyesi" is cut to "Ses seviy..." in the volume widget (Turkish, iPad); in edit mode the minus badge covers the first letter of the calendar's month
-- [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is approved since 17 December 2026 and waits to be released); a French encryption declaration if the App Store listing should include France
+- [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is out since 17 December 2026); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well; so did a Galaxy S25 Ultra (Android 17) with the 2.0.0-beta.1 installer on another PC, where only SmartScreen got in the way
 
 ## Suggestions (from Claude, to discuss)
