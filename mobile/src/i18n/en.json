@@ -202,6 +202,7 @@
       "storm": "Thunderstorm"
     },
     "highLow": "H {{high}}° L {{low}}°",
+    "highLowSpoken": "high {{high}}°, low {{low}}°",
     "nowPlaying": "Now playing: {{title}}, {{artist}}",
     "lyricsLoading": "Looking for lyrics…",
     "instrumental": "Instrumental",

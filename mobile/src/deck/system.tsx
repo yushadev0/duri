@@ -303,6 +303,7 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
     );
   }
   const big = size === "2x2";
+  const drives = stats?.drives.slice(0, 1) ?? [];
   const ring = Math.floor(Math.min((width - 24 - 20) / 3, big ? height * 0.42 : height - 24));
   return (
     <View style={[s.pad, big ? s.spread : s.middle]}>
@@ -320,27 +321,33 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
       </View>
       {big && (
         <View style={s.lines}>
-          <View style={s.head}>
-            <T style={[s.sub, s.lineName]} numberOfLines={1}>
-              {t("deck.widgets.network")}
-            </T>
-            <View style={s.grow}>
-              <Speed value={stats?.down} color={SYSTEM_COLORS.network} />
-            </View>
-            <View style={s.grow}>
-              <Speed up value={stats?.up} color={accents.sessions} />
-            </View>
+          {/* A column as wide as its longest name, so none is cut. */}
+          <View style={s.lineNames}>
+            {[t("deck.widgets.network"), ...drives.map((d) => d.name)].map((name) => (
+              <View key={name} style={s.line}>
+                <T style={s.sub} numberOfLines={1}>
+                  {name}
+                </T>
+              </View>
+            ))}
           </View>
-          {stats?.drives.slice(0, 1).map((d) => (
-            <View key={d.name} style={s.head}>
-              <T style={[s.sub, s.lineName]} numberOfLines={1}>
-                {d.name}
-              </T>
-              <T style={[s.small, s.grow]} numberOfLines={1}>
-                {t("deck.system.free", { size: bytes(d.free, language) })}
-              </T>
+          <View style={[s.grow, s.lineNames]}>
+            <View style={s.line}>
+              <View style={s.grow}>
+                <Speed value={stats?.down} color={SYSTEM_COLORS.network} />
+              </View>
+              <View style={s.grow}>
+                <Speed up value={stats?.up} color={accents.sessions} />
+              </View>
             </View>
-          ))}
+            {drives.map((d) => (
+              <View key={d.name} style={s.line}>
+                <T style={[s.small, s.grow]} numberOfLines={1}>
+                  {t("deck.system.free", { size: bytes(d.free, language) })}
+                </T>
+              </View>
+            ))}
+          </View>
         </View>
       )}
     </View>
@@ -406,6 +413,8 @@ const s = StyleSheet.create({
   bars: { gap: 8 },
   mini: { gap: 3 },
   rings: { flexDirection: "row", justifyContent: "space-around" },
-  lines: { gap: 8 },
-  lineName: { width: 44 },
+  lines: { flexDirection: "row", gap: 12 },
+  lineNames: { gap: 4 },
+  // One height in both columns, with room for the largest text a tile shows.
+  line: { height: 20, flexDirection: "row", alignItems: "center", gap: 8 },
 });

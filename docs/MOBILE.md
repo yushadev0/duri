@@ -195,8 +195,8 @@ date is the day and month, a 2×2 date can hold the whole month.
 | Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
 | Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city |
 | Music | Now playing with controls; a tap opens the Music screen |
-| Volume | The PC's master volume, mute, and its output (tapped, the tile turns over to the list) |
-| App Volumes | The volume mixer: one app, or as many as fit at 2×2, each with its level and mute |
+| Volume | The PC's master volume, mute, and its output (tapped, the tile turns over to the list). At 1×1 the tile is the slider: slide up or down on it, tap to mute (`deck/LevelTile.tsx`) |
+| App Volumes | The volume mixer: one app, or as many as fit at 2×2, each with its level and mute; at 1×1 a slider like Volume's |
 | System | CPU, GPU and RAM in one tile; network and disk too at 2×2 |
 | Processor, Graphics, Memory, Network, Disk | One each, with the last minute as a graph from 2×1 on |
 | Duri (later) | Timers, Claude sessions, a conversion or download in progress |

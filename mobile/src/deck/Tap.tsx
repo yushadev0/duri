@@ -8,6 +8,7 @@ export function Tap({
   hint,
   disabled,
   hidden,
+  adjust,
   onPress,
   style,
   children,
@@ -17,6 +18,8 @@ export function Tap({
   disabled?: boolean;
   /** Another button already says the same to a screen reader. */
   hidden?: boolean;
+  /** The tile is also a slider: what a screen reader says for its level, and its swipes up and down. */
+  adjust?: { value: string; by(step: number): void };
   onPress?(): void;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -27,10 +30,13 @@ export function Tap({
       onPress={disabled ? undefined : onPress}
       onLongPress={edit}
       accessible={!hidden}
-      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityRole={adjust ? "adjustable" : onPress ? "button" : undefined}
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled }}
+      accessibilityValue={adjust && { text: adjust.value }}
+      accessibilityActions={adjust && [{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={adjust && ((e) => adjust.by(e.nativeEvent.actionName === "increment" ? 0.05 : -0.05))}
       style={({ pressed }) => [style, disabled ? s.disabled : pressed && onPress ? s.pressed : null]}
     >
       {children}

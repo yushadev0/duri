@@ -35,6 +35,9 @@ const SPRING = { useNativeDriver: true, speed: 18, bounciness: 5 } as const;
 const SIZE_SPRING = { useNativeDriver: false, speed: 16, bounciness: 6 } as const;
 const FADE_MS = 180;
 const POP_MS = 340;
+/** How far the remove and settings badges stand out of the tile, off its text; little to the right, where the next tile's badge is. */
+const BADGE_OUT = 8;
+const BADGE_OUT_RIGHT = 3;
 /** The bits a popped tile leaves, around a circle; every other one is smaller. */
 const BITS = Array.from({ length: 12 }, (_, i) => ({ angle: ((i + 0.5) / 12) * 2 * Math.PI, side: i % 2 ? 6 : 10 }));
 
@@ -539,6 +542,8 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduc
         opacity: burst.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [1, 1, 0, 0] }),
         transform: [{ scale: burst.interpolate({ inputRange: [0, 0.35, 0.6, 1], outputRange: [1, 1.1, 0.5, 0.5] }) }],
       };
+  // Not past the top of the page, where they would be cut.
+  const badgeUp = -Math.min(BADGE_OUT, grid.top);
   const rotate = wiggle.interpolate({ inputRange: [-1, 1], outputRange: size === "1x1" ? ["-1.4deg", "1.4deg"] : ["-0.7deg", "0.7deg"] });
   return (
     <Animated.View pointerEvents={popping ? "none" : "auto"} style={[s.tile, { zIndex: lifted ? 2 : 1, opacity: away ? 0 : 1, transform: [...pos.getTranslateTransform(), { scale }, { rotate }] }]}>
@@ -585,13 +590,13 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduc
               {/* Says the tile can be tapped; the tap is the tile's. */}
               {settable && (
                 <View pointerEvents="none" style={[s.handle, s.settingsAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  <View style={s.badge}>
+                  <View style={[s.badge, { transform: [{ translateX: BADGE_OUT_RIGHT }, { translateY: badgeUp }] }]}>
                     <SlidersHorizontal size={14} strokeWidth={2.5} color="#000" />
                   </View>
                 </View>
               )}
-              <Pressable onPress={pop} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
-                <View style={s.badge}>
+              <Pressable onPress={pop} hitSlop={BADGE_OUT} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
+                <View style={[s.badge, { transform: [{ translateX: -BADGE_OUT }, { translateY: badgeUp }] }]}>
                   <Minus size={16} strokeWidth={3} color="#000" />
                 </View>
               </Pressable>
@@ -645,10 +650,10 @@ const s = StyleSheet.create({
   ghost: { position: "absolute", borderRadius: 22, borderWidth: 1 },
   landing: { position: "absolute", borderRadius: 22, borderWidth: 2 },
   // 44 pt to touch, inside the tile (Android doesn't deliver touches outside a view).
-  handle: { position: "absolute", width: 44, height: 44, padding: 4 },
+  handle: { position: "absolute", width: 44, height: 44 },
   removeAt: { left: 0, top: 0, alignItems: "flex-start", justifyContent: "flex-start" },
   settingsAt: { right: 0, top: 0, alignItems: "flex-end", justifyContent: "flex-start" },
-  resizeAt: { right: 0, bottom: 0, alignItems: "flex-end", justifyContent: "flex-end" },
+  resizeAt: { right: 0, bottom: 0, padding: 4, alignItems: "flex-end", justifyContent: "flex-end" },
   badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#e5e5ea", alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", justifyContent: "center", padding: 40 },
   emptyText: { textAlign: "center" },

@@ -201,7 +201,8 @@
       "snow": "Karlı",
       "storm": "Gök gürültülü fırtına"
     },
-    "highLow": "En yüksek {{high}}° En düşük {{low}}°",
+    "highLow": "↑{{high}}° ↓{{low}}°",
+    "highLowSpoken": "en yüksek {{high}}°, en düşük {{low}}°",
     "nowPlaying": "Çalıyor: {{title}}, {{artist}}",
     "lyricsLoading": "Şarkı sözleri aranıyor…",
     "instrumental": "Enstrümantal",

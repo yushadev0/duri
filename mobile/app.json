@@ -2,7 +2,7 @@
   "expo": {
     "name": "Duri",
     "slug": "duri-mobile",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "scheme": "duri",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -21,7 +21,7 @@
     "android": {
       "package": "com.yushadev0.duri",
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#1c1c1e",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

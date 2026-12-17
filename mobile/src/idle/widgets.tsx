@@ -131,7 +131,7 @@ export function WeatherWidget({ state }: { state: WeatherState }) {
     <View
       style={s.widget}
       accessible
-      accessibilityLabel={`${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${label}, ${t("idle.highLow", { high: w.high, low: w.low })}`}
+      accessibilityLabel={`${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${label}, ${t("idle.highLowSpoken", { high: w.high, low: w.low })}`}
     >
       <Icon size={34} color={color} />
       <View>

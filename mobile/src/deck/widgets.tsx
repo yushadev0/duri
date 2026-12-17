@@ -25,6 +25,7 @@ import { DeckContext } from "./context";
 import { splitOutput } from "./format";
 import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
 import { DECK_ICON_VIEWS } from "./icons";
+import { LevelTile } from "./LevelTile";
 import { MIXER_COLOR, MixerWidget, useWanted } from "./mixer";
 import { difference, timeIn, type Options } from "./options";
 import { SYSTEM_COLORS, SystemWidget } from "./system";
@@ -243,7 +244,7 @@ function Weather({ size, height, options }: Props) {
   const now = weatherIcon(w.code, w.isDay);
   const cond = t(`idle.weather.${condition(w.code)}`);
   const highLow = t("idle.highLow", { high: w.high, low: w.low });
-  const label = `${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${cond}, ${highLow}`;
+  const label = `${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${cond}, ${t("idle.highLowSpoken", { high: w.high, low: w.low })}`;
   if (size === "1x1") {
     return (
       <View style={s.center} accessible accessibilityLabel={label}>
@@ -428,12 +429,20 @@ function VolumeWidget({ id, size }: Props) {
 
   if (size === "1x1") {
     return (
-      <Tap label={muteLabel} onPress={mute} style={[s.center, s.padSides, dim]}>
-        <Icon size={34} color={tint} />
-        <T style={s.value} numberOfLines={1} adjustsFontSizeToFit>
-          {value}
-        </T>
-      </Tap>
+      <LevelTile level={v.level} muted={v.muted} live={v.live} onChange={v.onChange} onCommit={v.onCommit}>
+        <Tap
+          label={t("sound.volume")}
+          hint={v.muted ? t("sound.unmute") : t("sound.mute")}
+          adjust={v.live ? { value: spoken, by: (step) => v.onCommit(Math.min(1, Math.max(0, v.level + step))) } : undefined}
+          onPress={mute}
+          style={[s.center, s.padSides, dim]}
+        >
+          <Icon size={34} color={tint} />
+          <T style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+            {value}
+          </T>
+        </Tap>
+      </LevelTile>
     );
   }
   const big = size === "2x2";
@@ -475,7 +484,7 @@ function VolumeWidget({ id, size }: Props) {
       <View style={s.row}>
         <Icon size={26} color={tint} />
         <Tap label={output.name ? t("deck.output.label", { name: output.name }) : t("sound.volume")} hint={t("deck.output.hint")} onPress={output.choose} style={s.outputBig}>
-          <T style={s.title} numberOfLines={1}>
+          <T style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {t("sound.volume")}
           </T>
           <View style={s.outputName}>

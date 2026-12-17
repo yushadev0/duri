@@ -17,6 +17,7 @@ import { useTopic } from "@/link/topics";
 import { accents, island, type } from "@/theme";
 import { DeckContext } from "./context";
 import type { Size } from "./grid";
+import { LevelTile } from "./LevelTile";
 import { orderApps, type Options } from "./options";
 import { T } from "./T";
 import { Tap } from "./Tap";
@@ -126,20 +127,29 @@ function AppRow(props: Shown) {
 }
 
 function OneApp({ size, height, ...shown }: Shown & { size: Size; height: number }) {
+  const { t } = useTranslation();
   const a = useApp(shown);
   if (size === "1x1") {
     return (
-      <Tap label={a.muteLabel} onPress={a.toggleMute} style={[s.center, !a.live && s.dim]}>
-        <View style={a.muted && s.off}>
-          <AppIcon id={a.id} size={Math.round(height * 0.36)} />
-        </View>
-        <T style={s.name} numberOfLines={1}>
-          {a.label}
-        </T>
-        <T style={s.sub} numberOfLines={1}>
-          {a.value}
-        </T>
-      </Tap>
+      <LevelTile level={a.level} muted={a.muted} live={a.live} onChange={a.onChange} onCommit={a.onCommit}>
+        <Tap
+          label={a.label}
+          hint={a.live ? (a.muted ? t("sound.unmute") : t("sound.mute")) : undefined}
+          adjust={a.live ? { value: a.spoken, by: (step) => a.onCommit(Math.min(1, Math.max(0, a.level + step))) } : undefined}
+          onPress={a.toggleMute}
+          style={[s.center, !a.live && s.dim]}
+        >
+          <View style={a.muted && s.off}>
+            <AppIcon id={a.id} size={Math.round(height * 0.36)} />
+          </View>
+          <T style={s.name} numberOfLines={1}>
+            {a.label}
+          </T>
+          <T style={s.sub} numberOfLines={1}>
+            {a.value}
+          </T>
+        </Tap>
+      </LevelTile>
     );
   }
   return (
