@@ -14,6 +14,10 @@ It shows what's going on, opens on hover and expands on click.
 [![License: MIT](https://img.shields.io/github/license/yushadev0/duri)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 
+New: [Duri Mobile](#duri-mobile), a desk clock and a deck of buttons for your PC, on iPhone and iPad
+
+<a href="https://apps.apple.com/app/id6847783982"><img src="docs/media/mobile/app-store-en-us.svg" height="48" alt="Download Duri Mobile on the App Store" /></a>
+
 <img src="docs/media/demo.gif" width="800" alt="Duri on a Windows desktop: music, a Claude Code alert, clipboard, notes, timers and the volume indicator" />
 
 </div>
@@ -115,7 +119,9 @@ Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck 
 
 Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
 
-**iPhone and iPad:** [download it on the App Store](https://apps.apple.com/app/id6847783982), free. **Android:** later, on Google Play.
+**iPhone and iPad:** free on the App Store. **Android:** later, on Google Play.
+
+<a href="https://apps.apple.com/app/id6847783982"><img src="docs/media/mobile/app-store-en-us.svg" height="48" alt="Download on the App Store" /></a>
 
 ## Lyrics and Idle Mode
 
@@ -252,8 +258,10 @@ Duri, Windows için bir dinamik ada. Ekranın üstünde küçük bir hap olarak 
 
 Duri Mobile, telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çevirir: saat, hava durumu, müzik, ses ve bilgisayarın ne kadar meşgul olduğu bir bakışta görünür; düğmelerle uygulama açar, kısayollara basar, makro çalıştırırsın. Ayarlar › Duri Mobile'dan kod okutarak bir kez eşleştirirsin, bağlantı kendi ağında ve şifreli kalır. iPhone ve iPad için [App Store'da](https://apps.apple.com/app/id6847783982), ücretsiz; Android için daha sonra Google Play'de.
 
+<a href="https://apps.apple.com/app/id6847783982"><img src="docs/media/mobile/app-store-tr-tr.svg" height="48" alt="App Store'dan İndirin" /></a>
+
 Kurmak için [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. SmartScreen uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
 
 ## License
 
-[MIT](LICENSE). The demo video and the app screenshots use generated content (music, cover art, sessions, clips and notes). The lyrics and Video screenshots show "Lovesong" by Adele, from the album *21*, with lyrics from LRCLIB; the song, cover and lyrics belong to their owners.
+[MIT](LICENSE). The demo video and the app screenshots use generated content (music, cover art, sessions, clips and notes). The lyrics and Video screenshots show "Lovesong" by Adele, from the album *21*, with lyrics from LRCLIB; the song, cover and lyrics belong to their owners. App Store and the App Store badge are trademarks of Apple Inc.
