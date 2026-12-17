@@ -3,18 +3,18 @@
 What goes into App Store Connect and Play Console, kept here so both listings and the next release
 start from the same text. Limits checked on 15 December 2026.
 
-## App Store Connect: submitted
+## App Store Connect: approved
 
-2.0.0 (build 5) was sent to App Review on 16 December 2026: **Waiting for Review**. What was chosen:
+2.0.0 (build 5) was sent to App Review on 16 December 2026 and approved by the 17th: **Pending Developer
+Release**. Release it after the desktop 2.0.0 is published, which it needs. What was chosen:
 
-- **Release:** by hand. Once approved it waits as Pending Developer Release until the developer releases it.
-- **Keep the `v2.0.0-beta.1` pre-release on GitHub** during the review: the reviewer installs the PC app from it.
+- **Release:** by hand.
 - **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).
 - **Age rating:** 13+. Infrequent profanity, alcohol or drug references and suggestive themes, because of song lyrics; no to the rest.
 - **App Privacy:** Coarse Location and Search History ([Privacy forms](#privacy-forms)).
 - **Content Rights:** yes. **Digital Services Act:** not a trader.
 - **Availability:** free, every country but France and China mainland; not on Apple silicon Macs or Vision Pro (never tried there).
-- **Screenshots:** `docs/store/app-store/iphone/final` and `docs/store/app-store/ipad/final`, four in each language (not in git until the README shows them).
+- **Screenshots:** `docs/store/app-store/iphone/final` and `docs/store/app-store/ipad/final`, four in each language (not in git; the README has smaller copies in `docs/media/mobile`).
 - **Notes and video:** the [notes](#notes-for-the-reviewer) as edited in App Store Connect, with the demo video (YouTube, unlisted) at the top.
 
 ## Listing

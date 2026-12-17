@@ -5,7 +5,7 @@ a **clock of widgets**; touched, it is a **deck of buttons** that controls the P
 Duri on the same network, after pairing with a QR code. iOS comes first; nothing in the design is
 iOS-only.
 
-Status: phases 0 to 3 are done; next are the stores ([STORES.md](STORES.md), [privacy policy](PRIVACY.md)).
+Status: phases 0 to 3 are done; approved on the App Store, next is Google Play ([STORES.md](STORES.md), [privacy policy](PRIVACY.md)).
 This document is the plan and the architecture notes.
 
 ## Decisions so far

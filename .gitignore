@@ -23,5 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# App Store screenshots: kept locally until Duri Mobile is out and the README shows them
+# App Store screenshots at full size: kept locally, the README has smaller copies in docs/media/mobile
 docs/store/app-store/

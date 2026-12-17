@@ -97,6 +97,26 @@ Duri's features are called **apps**. Each one can be switched off in Settings �
   <img src="docs/media/volume.png" height="56" alt="The volume indicator" />
 </p>
 
+## Duri Mobile
+
+Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck of buttons for it.
+
+<p align="center">
+  <img src="docs/media/mobile/iphone-1.png" width="24%" alt="Duri Mobile's Deck: clock, weather, volume, date, how busy the PC is, and buttons" />
+  <img src="docs/media/mobile/iphone-2.png" width="24%" alt="Idle: a full-screen clock with the date and the weather" />
+  <img src="docs/media/mobile/iphone-3.png" width="24%" alt="Widgets for the processor, graphics, memory, network and disk" />
+  <img src="docs/media/mobile/iphone-4.png" width="24%" alt="Arranging the Deck: moving, resizing and removing widgets" />
+</p>
+
+- **The Deck.** A grid of widgets you arrange yourself: clock, world clocks, date, weather, music, volume, the volume of each app, and the PC's processor, graphics, memory, network and disks.
+- **Buttons.** Made on the PC in Settings › Duri Mobile: open an app, a website or a file, press keys, type text, click, control media, or several in a row as a macro. What a button does stays on the PC; the phone only knows its name and its looks.
+- **Music and Idle.** What's playing, with its controls and lyrics, and a full-screen clock for a device on its stand, with a red Night Mode.
+- **Claude's permission prompts**, to allow or deny from the phone while the app is open (opt-in).
+
+Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
+
+**iPhone and iPad:** coming to the App Store in the next few days. **Android:** later, on Google Play.
+
 ## Lyrics and Idle Mode
 
 Music follows the lyrics of the song that's playing, in any player. They come from [LRCLIB](https://lrclib.net), an open lyrics library: word by word when LRCLIB has the timing for each word, line by line otherwise.
@@ -229,6 +249,8 @@ Ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.m
 ## Türkçe
 
 Duri, Windows için bir dinamik ada. Ekranın üstünde küçük bir hap olarak durur: o an olanı gösterir, üzerine gelince açılır, tıklayınca büyür. İçinde Müzik (şarkı sözleriyle: çalan şarkının sözleri müzik uygulamasında, istersen hapta, ve şarkıyı tam ekranda gösteren Bekleme Modu'nda), Claude Code ve Codex oturum takibi, Pano geçmişi, Notlar, Zamanlayıcı, Kronometre, ses göstergesi, Video ve Dönüştürücü var. Video ile YouTube, Instagram, X ve daha birçok siteden video ya da yalnızca sesini indirirsin: linki tarayıcıdan hapın üstüne sürükleyip bırak ya da Yapıştır'a bas, sonra çözünürlüğü veya MP3 / M4A'yı seç. Bir YouTube oynatma listesinin içindeyken kopyaladığın video linki bütün listeyi açar. Dönüştürücü için dosyaları hapın üstüne sürükleyip bırakman yeterli: video, ses ve görselleri başka biçimlere çevirir, yeni dosyayı aslının yanına kaydeder. Bunun için ilk kullanımda, sana sorduktan sonra FFmpeg'i bir kez indirir (67 MB). İstersen görev çubuğundaki Windows saatinin yerine üç satıra kadar kendi yazını, istediğin biçimde saat ve tarihi, CPU, RAM, GPU, ağ ve disk kullanımını, hava durumunu ve çalan şarkıyı da gösterir; bu özellik Windows Gezgini'ne küçük bir yardımcı yüklediği için varsayılan olarak kapalıdır (ayrıntılar yukarıda, "Taskbar clock" başlığında). Tam ekran bir uygulama ya da video açıkken kendini gizler, yeni sürümleri kendisi bulur. Arayüz Türkçe ve İngilizce.
+
+Duri Mobile, telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çevirir: saat, hava durumu, müzik, ses ve bilgisayarın ne kadar meşgul olduğu bir bakışta görünür; düğmelerle uygulama açar, kısayollara basar, makro çalıştırırsın. Ayarlar › Duri Mobile'dan kod okutarak bir kez eşleştirirsin, bağlantı kendi ağında ve şifreli kalır. iPhone ve iPad için birkaç gün içinde App Store'da, Android için daha sonra Google Play'de.
 
 Kurmak için [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. SmartScreen uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
 
