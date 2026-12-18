@@ -1,0 +1,228 @@
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  padding: 10px 18px;
+  border-radius: 99px;
+  background: var(--brand);
+  color: var(--on-brand);
+  transform: translateY(-80px);
+}
+.skip:focus {
+  transform: none;
+}
+
+/* The middle stays free: the island is there. */
+.nav {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  height: 56px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  color: var(--sky-ink);
+}
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: color-mix(in srgb, var(--page) 84%, transparent);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border-bottom: 1px solid var(--line);
+}
+.nav[data-solid] {
+  color: var(--ink);
+}
+.nav[data-solid]::before {
+  opacity: 1;
+}
+@supports (animation-timeline: scroll()) {
+  .nav:not([data-solid])::before {
+    animation: solid linear both;
+    animation-timeline: scroll();
+    animation-range: 70vh 92vh;
+  }
+}
+@keyframes solid {
+  to {
+    opacity: 1;
+  }
+}
+.nav :is(a, button) {
+  pointer-events: auto;
+}
+.brand,
+.links :is(a, button):not(.get) {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 1.125rem;
+}
+.links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9375rem;
+}
+.links :is(a, button):not(.get) {
+  padding: 11px 12px;
+  border-radius: 99px;
+}
+.links :is(a, button):not(.get):hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.get {
+  margin-left: 8px;
+}
+
+.more {
+  padding-block: 130px 100px;
+}
+.more dl {
+  margin: 48px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 34px 48px;
+}
+.more dt {
+  font-weight: 650;
+  font-size: 1.125rem;
+}
+.more dd {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+}
+
+.getIt {
+  padding-block: 60px 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.getIt h2 {
+  margin: 22px 0 28px;
+}
+.getIt small {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.getIt ol {
+  margin: 56px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px 40px;
+  text-align: start;
+}
+.getIt li {
+  counter-increment: step;
+  font-size: 1rem;
+}
+.getIt li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 650;
+  color: var(--brand);
+}
+.getIt p {
+  margin: 34px 0 0;
+  color: var(--ink-2);
+  font-size: 1rem;
+}
+
+.footer {
+  border-top: 1px solid var(--line);
+  padding-block: 30px 44px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.footer span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.footer a {
+  color: var(--ink);
+  text-decoration: none;
+  padding: 10px 0;
+}
+.footer a:hover {
+  text-decoration: underline;
+}
+.footer p {
+  margin: 8px 0 0;
+}
+
+.article {
+  max-width: 720px;
+  padding-block: 110px 90px;
+}
+.article h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.article h2 {
+  margin: 44px 0 12px;
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 860px) {
+  .wide {
+    display: none;
+  }
+  .getIt ol {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .nav {
+    padding: 0 12px;
+  }
+  .get {
+    display: none;
+  }
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* No room for both: an open island takes the bar's place. */
+.nav {
+  transition: opacity 180ms;
+}
+@media (max-width: 1060px) {
+  :global(body:has([data-island][data-open="true"])) .nav:not(:focus-within) {
+    opacity: 0;
+  }
+  :global(body:has([data-island][data-open="true"])) .nav:not(:focus-within) :is(a, button) {
+    pointer-events: none;
+  }
+}
+:global(html[data-full]) .nav:not(:focus-within) {
+  opacity: 0;
+}
+:global(html[data-full]) .nav:not(:focus-within) :is(a, button) {
+  pointer-events: none;
+}

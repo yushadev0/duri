@@ -1,0 +1,128 @@
+.idle {
+  height: calc(100svh + var(--lines) * 26svh);
+  margin-top: 60px;
+  background: #0d0818;
+  color: #fff;
+}
+.screen {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(72px, 10svh) 24px 24px;
+  background:
+    radial-gradient(70% 60% at 22% 30%, rgb(106 52 140 / 0.75), transparent),
+    radial-gradient(80% 60% at 85% 85%, rgb(176 74 78 / 0.5), transparent),
+    #0d0818;
+}
+.screen header {
+  text-align: center;
+}
+.screen header p {
+  margin: 12px 0 0;
+  color: rgb(255 255 255 / 0.78);
+}
+.player {
+  flex: 1;
+  min-height: 0;
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 320px) 1fr;
+  gap: clamp(32px, 7vw, 96px);
+  align-items: center;
+}
+.song {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.song img {
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.4);
+}
+.song span:not(.rail) {
+  display: flex;
+  flex-direction: column;
+  color: #ffb184;
+}
+.song b {
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.rail {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.22);
+}
+.rail i {
+  display: block;
+  height: 100%;
+  background: #ff9a5c;
+  transform-origin: 0 50%;
+}
+
+.window {
+  --step: 92px;
+  height: calc(var(--step) * 5);
+  max-height: 100%;
+  overflow: hidden;
+  mask: linear-gradient(transparent, #000 24%, #000 72%, transparent);
+}
+.window ol {
+  list-style: none;
+  margin: 0;
+  padding: calc(var(--step) * 1.5) 0 0;
+}
+.window li {
+  height: var(--step);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2.7vw, 2.125rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  opacity: 0.2;
+  transition: opacity 360ms;
+}
+.window li[data-far="0"] {
+  opacity: 1;
+}
+.window li[data-far="1"] {
+  opacity: 0.5;
+}
+.window li[data-far="2"] {
+  opacity: 0.32;
+}
+
+@media (max-width: 760px) {
+  .player {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    align-items: start;
+    padding-top: 28px;
+  }
+  .song {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .song img {
+    border-radius: 16px;
+  }
+  .rail {
+    grid-column: 1 / -1;
+  }
+  .window {
+    --step: 76px;
+  }
+}

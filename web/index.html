@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <!--head-->
+    <script>
+      // The HTML is in English (src/i18n/index.ts): wait a moment rather than show it to someone who'll read Turkish.
+      try {
+        if (/^tr/i.test(new URLSearchParams(location.search).get("lang") || localStorage.getItem("duri.lang") || navigator.language)) document.documentElement.className = "wait";
+      } catch {}
+    </script>
+    <style>
+      .wait #root {
+        visibility: hidden;
+        animation: show 0s 3s forwards;
+      }
+      @keyframes show {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

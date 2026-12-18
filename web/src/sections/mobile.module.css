@@ -1,0 +1,319 @@
+.mobile {
+  background: var(--panel);
+  padding-block: 130px 110px;
+  overflow: clip;
+}
+.scene {
+  position: relative;
+  margin-top: 56px;
+  padding-bottom: 60px;
+}
+
+/* The PC: a screen with the hero's wallpaper. */
+.pc {
+  position: relative;
+  width: min(900px, 88%);
+  aspect-ratio: 16 / 10;
+  border-radius: 26px;
+  border: 10px solid #15170f;
+  box-shadow: 0 0 0 1.5px #4b4f42;
+  background: #15170f;
+  overflow: hidden;
+  isolation: isolate;
+}
+.wall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-1), var(--sky-2) 50%, var(--sky-3) 82%, var(--sea-1) 82%, var(--sea-2));
+  transition: opacity 500ms;
+}
+.wall img {
+  position: absolute;
+  bottom: 18%;
+  left: 36%;
+  width: 46%;
+  translate: -50% 0;
+  filter: var(--durian-light);
+}
+.top {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  transition: opacity 300ms;
+}
+.badge {
+  position: absolute;
+  right: calc(100% + 7px);
+  top: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #ff9f0a;
+}
+.line {
+  height: 100%;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.strip {
+  position: absolute;
+  inset: auto 0 0;
+  height: 34px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  background: var(--taskbar);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 300ms;
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: flash 420ms ease-out;
+}
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+}
+.pc[data-asleep="true"] :is(.wall, .top, .strip) {
+  opacity: 0;
+}
+.sleep {
+  position: absolute;
+  inset: 0 24% 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #b9bfae;
+  font-size: 0.9375rem;
+}
+.sleep b {
+  margin-top: 8px;
+  color: #fff;
+}
+
+.phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 300px;
+  padding: 9px;
+  border-radius: 52px;
+  background: #0c0d0a;
+  box-shadow: 0 0 0 1.5px #4b4f42, 0 30px 70px rgb(10 16 0 / 0.36);
+}
+.display {
+  height: 440px;
+  border-radius: 43px;
+  padding: 30px 14px 14px;
+  background: var(--page);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.deckTitle {
+  padding-left: 8px;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.deck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 0.82;
+  border-radius: 20px;
+  padding: 6px;
+  background: var(--tile);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  user-select: none;
+  transition: transform 140ms;
+}
+button.tile:active {
+  transform: scale(0.94);
+}
+.display :focus-visible,
+.tile:has(:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.music {
+  grid-area: span 2 / span 2;
+  aspect-ratio: auto;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 12px;
+  color: #fff;
+  background-size: cover;
+}
+.music b {
+  font-size: 0.9375rem;
+  text-align: start;
+}
+.music span {
+  display: flex;
+  justify-content: space-around;
+}
+.music button {
+  width: 48px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+}
+.volume i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  transform: translateY(calc((1 - var(--v)) * 100%));
+}
+.volume svg {
+  position: relative;
+}
+.volume input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.date {
+  gap: 0;
+}
+.date span {
+  color: var(--brand);
+}
+.date b {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 650;
+}
+
+.below {
+  margin-top: 44px;
+  display: flex;
+  justify-content: space-between;
+  gap: 40px 60px;
+}
+.themes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 12px;
+}
+.themes legend {
+  padding: 0 0 12px;
+  font-weight: 650;
+}
+.themes label {
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.themes input {
+  position: absolute;
+  opacity: 0;
+}
+.themes i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.4);
+}
+.themes :checked + i {
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--brand);
+}
+.themes :focus-visible + i {
+  outline: 2px solid var(--ink);
+  outline-offset: 8px;
+}
+.facts {
+  max-width: 27em;
+}
+.facts p {
+  margin: 14px 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+.facts a {
+  display: inline-block;
+  border-radius: 10px;
+}
+
+@media (max-width: 760px) {
+  .mobile {
+    padding-block: 90px 80px;
+  }
+  .scene {
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .pc {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-width: 7px;
+  }
+  .wall img {
+    left: 50%;
+    width: 60%;
+  }
+  .sleep {
+    inset: 0 0 60px;
+  }
+  .phone {
+    position: relative;
+    margin-top: -70px;
+  }
+  .below {
+    flex-direction: column;
+  }
+}

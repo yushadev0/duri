@@ -17,6 +17,7 @@ pnpm tauri dev                       # run (Rust may need: $env:Path += ";$HOME\
 pnpm typecheck; pnpm lint; pnpm test
 cd src-tauri; cargo test; cargo clippy
 cd mobile; pnpm typecheck; pnpm dlx expo-doctor@latest   # Duri Mobile (see mobile/README.md)
+cd web; pnpm dev; pnpm build                          # the website, yusa.app/duri (dist/ is what gets published)
 ```
 
 ## Architecture

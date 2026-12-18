@@ -1,0 +1,244 @@
+{
+  "lang": "en",
+  "meta": {
+    "title": "Duri: Windows gets an island too",
+    "description": "Like the island on an iPhone, but on Windows. Your music, Claude Code sessions, clipboard, notes and timers at the top of the screen. Free and open source.",
+    "privacy": "Duri Mobile Privacy Policy"
+  },
+  "nav": {
+    "features": "Features",
+    "mobile": "Mobile",
+    "download": "Download",
+    "other": "Türkçe",
+    "skip": "Skip to content",
+    "home": "Duri, home"
+  },
+  "hero": {
+    "title": [
+      "Windows gets",
+      "an island too"
+    ],
+    "text": "Check the song, give Claude a yes, see how long the pasta has left. It’s all at the top of your screen, so you can stay in the window you’re in.",
+    "download": "Download for Windows",
+    "source": "View on GitHub",
+    "facts": "Free and open source. Works on Windows 10 and 11. Version {{version}}",
+    "hint": "The island up there really works, so go ahead and poke it. You can drop the video on it too.",
+    "hintTouch": "The island up there really works. Give it a tap.",
+    "file": "holiday.mov",
+    "fileLabel": "holiday.mov. Drag it onto the island, or press to convert it",
+    "terminal": "Claude Code",
+    "terminalLabel": "Claude Code. Press to make it ask for permission"
+  },
+  "island": {
+    "open": "Duri’s island. Press to open",
+    "region": "Duri, a working demo",
+    "close": "Close",
+    "apps": {
+      "music": "Music",
+      "sessions": "Sessions",
+      "clipboard": "Clipboard",
+      "notes": "Notes",
+      "timer": "Timer",
+      "convert": "Converter"
+    },
+    "songs": [
+      {
+        "title": "Night Road",
+        "artist": "Duri"
+      },
+      {
+        "title": "Low Tide",
+        "artist": "Duri"
+      }
+    ],
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "previous": "Previous",
+    "seek": "Position",
+    "volume": "Volume",
+    "ask": {
+      "project": "weather-app",
+      "text": "Claude wants to run npm test",
+      "allow": "Allow",
+      "deny": "Deny",
+      "allowed": "You said yes, Claude is back at it",
+      "denied": "You said no, and Claude knows"
+    },
+    "sessions": [
+      {
+        "project": "weather-app",
+        "agent": "Claude Code",
+        "state": "Working"
+      },
+      {
+        "project": "duri",
+        "agent": "Claude Code",
+        "state": "Done"
+      },
+      {
+        "project": "api-server",
+        "agent": "Codex",
+        "state": "Done"
+      }
+    ],
+    "waiting": "Needs you",
+    "askAgain": "Ask for Permission",
+    "clipboard": [
+      "See you at 7 in front of the cinema",
+      "https://yusa.app/duri",
+      "#7AA81C",
+      "npm run build"
+    ],
+    "copy": "Copy",
+    "copied": "Copied",
+    "noteTitle": "Ideas",
+    "note": "Call grandma\nBuy a durian (and open the windows)\n",
+    "noteHint": "What you type stays on this page",
+    "timerDone": "Time’s up",
+    "timerText": "The pasta should be ready",
+    "ok": "Got It",
+    "cancel": "Cancel",
+    "durations": [
+      "5 s",
+      "1 min",
+      "5 min"
+    ],
+    "drop": "Drop to convert",
+    "dropText": "It’ll ask what to turn it into",
+    "choose": "What should it be?",
+    "converting": "Converting",
+    "done": "Ready",
+    "doneText": "Saved next to the video",
+    "convertEmpty": "Drop your file here",
+    "convertEmptyText": "You can try it with the video on the desktop"
+  },
+  "features": {
+    "title": "So what does it do?",
+    "chapters": [
+      {
+        "id": "music",
+        "title": "Change the song from here",
+        "text": "Spotify or a browser tab, it doesn’t matter. Pause, skip, seek, turn it down. It shows the lyrics too, and singing along is up to you."
+      },
+      {
+        "id": "sessions",
+        "title": "It tells you when Claude is waiting",
+        "text": "You give Claude a job, get lost in another window, and it’s been waiting for permission for half an hour. Sound familiar? Duri opens up and tells you. Switch it on in Settings and you can answer right there. It keeps an eye on Codex too."
+      },
+      {
+        "id": "clipboard",
+        "title": "What did I copy just now?",
+        "text": "The text, pictures and files you copied are all here. Find it, click it, and it’s pasted where you were typing. Pin the ones you use a lot. Anything a password manager marks as private isn’t saved."
+      },
+      {
+        "id": "convert",
+        "title": "Drop a file and it does the rest",
+        "text": "Videos, audio, photos, PDFs. It converts them on your own PC, so there’s nothing to upload. Drop a link and it downloads the video: YouTube, Instagram, X and plenty more. Just make sure you’re allowed to."
+      },
+      {
+        "id": "taskbar",
+        "title": "Put the weather next to the clock",
+        "text": "Add the date, the weather, your CPU or the song to the clock on your taskbar. You get three lines. Not your thing? Leave it off and the clock stays as it is."
+      }
+    ]
+  },
+  "idle": {
+    "title": "Keep scrolling, the song moves along",
+    "text": "You can fill the screen like this while you listen. It’s called Idle Mode.",
+    "lines": [
+      "City lights go out one by one",
+      "The road runs on ahead of us",
+      "A radio plays from an old house",
+      "Your voice is mixed into the wind",
+      "Don’t stop now, the morning is near",
+      "I can smell the sea from here",
+      "Every window is open and we are still awake",
+      "The night road is ours"
+    ]
+  },
+  "mobile": {
+    "title": "Put your phone to work too",
+    "text": "Install Duri Mobile on a phone or tablet and leave it on your desk. It’s a clock until you need it, then it runs your PC. Tap the phone below and watch the PC.",
+    "deck": "Deck",
+    "pc": "The PC",
+    "phone": "Duri Mobile on a phone",
+    "shot": "Screenshot",
+    "shotDone": "Screenshot copied",
+    "mic": "Mute Mic",
+    "micOn": "Microphone on",
+    "micOff": "Microphone muted",
+    "sleep": "Sleep",
+    "asleep": "The PC is asleep",
+    "wake": "Click the screen to wake it",
+    "themes": "Theme",
+    "themeNames": {
+      "duri": "Duri",
+      "nebula": "Nebula",
+      "lavender": "Lavender",
+      "aurora": "Aurora",
+      "peach": "Peach"
+    },
+    "facts": "Free on iPhone and iPad. You need Duri on your PC, with both on the same network. Android is on its way.",
+    "store": "Download on the App Store",
+    "privacy": "Your phone and PC talk over your own network, encrypted. There’s no account to make, no ads, and nobody’s tracking you."
+  },
+  "more": {
+    "title": "It does these too",
+    "items": [
+      [
+        "Timers",
+        "Run a few at once. The island bounces when time’s up."
+      ],
+      [
+        "Notes",
+        "Write it down, it saves itself."
+      ],
+      [
+        "Stopwatch",
+        "Keeps laps and marks your fastest."
+      ],
+      [
+        "Volume",
+        "See the island instead of the Windows volume popup."
+      ],
+      [
+        "Notifications",
+        "New ones show up in the island."
+      ],
+      [
+        "Bluetooth",
+        "Tells you how much charge your headphones have."
+      ],
+      [
+        "Battery and brightness",
+        "Shows up for a moment when they change."
+      ],
+      [
+        "Camera and microphone",
+        "You can see when an app is using them."
+      ],
+      [
+        "Caps Lock",
+        "Find out it’s on before you mistype your password."
+      ]
+    ]
+  },
+  "get": {
+    "title": "Want to try it?",
+    "steps": [
+      "Download the installer and run it.",
+      "Windows may warn you about an “unknown publisher”, because the file isn’t signed yet. Click More info, then Run anyway.",
+      "That’s it, Duri is at the top of your screen. Right-click it for Settings."
+    ],
+    "updates": "When there’s a new version Duri tells you, and installs it if you want."
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "support": "Support",
+    "source": "Source code",
+    "releases": "Release notes",
+    "license": "MIT License",
+    "note": "Claude is a trademark of Anthropic. Duri isn’t affiliated with Anthropic."
+  }
+}

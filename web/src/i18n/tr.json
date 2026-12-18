@@ -1,0 +1,244 @@
+{
+  "lang": "tr",
+  "meta": {
+    "title": "Duri: Windows’a da ada geldi",
+    "description": "iPhone’daki ada gibi, ama Windows’ta. Çalan şarkı, Claude Code oturumları, pano, notlar ve zamanlayıcı ekranın tepesinde. Ücretsiz, kodu da açık.",
+    "privacy": "Duri Mobile Gizlilik Politikası"
+  },
+  "nav": {
+    "features": "Özellikler",
+    "mobile": "Mobil",
+    "download": "İndir",
+    "other": "English",
+    "skip": "İçeriğe geç",
+    "home": "Duri, ana sayfa"
+  },
+  "hero": {
+    "title": [
+      "Windows’a da",
+      "ada geldi"
+    ],
+    "text": "Çalan şarkıya bakmak, Claude’a izin vermek ya da makarnanın süresini görmek için pencere değiştirme. Hepsi ekranın tepesinde duruyor, fareyle üstüne gelmen yeter.",
+    "download": "Windows için İndir",
+    "source": "GitHub’da Gör",
+    "facts": "Ücretsiz, kodu da açık. Windows 10 ve 11’de çalışıyor. Sürüm {{version}}",
+    "hint": "Yukarıdaki ada gerçekten çalışıyor, biraz kurcala. Videoyu da üstüne bırakabilirsin.",
+    "hintTouch": "Yukarıdaki ada gerçekten çalışıyor, dokun bak.",
+    "file": "tatil.mov",
+    "fileLabel": "tatil.mov. Adanın üstüne sürükle ya da dönüştürmek için bas",
+    "terminal": "Claude Code",
+    "terminalLabel": "Claude Code. İzin istemesi için bas"
+  },
+  "island": {
+    "open": "Duri’nin adası. Açmak için bas",
+    "region": "Duri, çalışan bir deneme",
+    "close": "Kapat",
+    "apps": {
+      "music": "Müzik",
+      "sessions": "Oturumlar",
+      "clipboard": "Pano",
+      "notes": "Notlar",
+      "timer": "Zamanlayıcı",
+      "convert": "Dönüştürücü"
+    },
+    "songs": [
+      {
+        "title": "Gece Yolu",
+        "artist": "Duri"
+      },
+      {
+        "title": "Sular Çekilince",
+        "artist": "Duri"
+      }
+    ],
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "next": "Sonraki",
+    "previous": "Önceki",
+    "seek": "Konum",
+    "volume": "Ses",
+    "ask": {
+      "project": "hava-durumu",
+      "text": "Claude npm test çalıştırmak istiyor",
+      "allow": "İzin Ver",
+      "deny": "Reddet",
+      "allowed": "İzin verdin, Claude devam ediyor",
+      "denied": "İzin vermedin, Claude’un haberi var"
+    },
+    "sessions": [
+      {
+        "project": "hava-durumu",
+        "agent": "Claude Code",
+        "state": "Çalışıyor"
+      },
+      {
+        "project": "duri",
+        "agent": "Claude Code",
+        "state": "Bitti"
+      },
+      {
+        "project": "api-sunucusu",
+        "agent": "Codex",
+        "state": "Bitti"
+      }
+    ],
+    "waiting": "Seni bekliyor",
+    "askAgain": "İzin İstesin",
+    "clipboard": [
+      "Saat 7’de sinemanın önünde buluşalım",
+      "https://yusa.app/duri",
+      "#7AA81C",
+      "npm run build"
+    ],
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "noteTitle": "Fikirler",
+    "note": "Anneanneyi ara\nDurian al (camları da aç)\n",
+    "noteHint": "Yazdıkların bu sayfada kalıyor, bir yere gitmiyor",
+    "timerDone": "Süre doldu",
+    "timerText": "Makarna hazır olmalı",
+    "ok": "Tamam",
+    "cancel": "Vazgeç",
+    "durations": [
+      "5 sn",
+      "1 dk",
+      "5 dk"
+    ],
+    "drop": "Dönüştürmek için bırak",
+    "dropText": "Neye çevireceğini birazdan sorar",
+    "choose": "Neye çevirelim?",
+    "converting": "Dönüştürülüyor",
+    "done": "Hazır",
+    "doneText": "Videonun yanına kaydedildi",
+    "convertEmpty": "Dosyayı buraya bırak",
+    "convertEmptyText": "Masaüstündeki videoyla deneyebilirsin"
+  },
+  "features": {
+    "title": "Neler yapıyor?",
+    "chapters": [
+      {
+        "id": "music",
+        "title": "Şarkıyı buradan değiştir",
+        "text": "Spotify’dan ya da tarayıcıdan çalsın, fark etmez. Durdur, geç, ileri sar, sesini kıs. Sözlerini de gösteriyor, eşlik etmek sana kalmış."
+      },
+      {
+        "id": "sessions",
+        "title": "Claude seni bekliyorsa haber verir",
+        "text": "Claude’a bir iş verip başka pencereye daldın, o da yarım saattir izin bekliyor. Tanıdık geldi mi? Duri böyle anlarda açılıp haber veriyor. Ayarlardan açarsan izni de oradan veriyorsun. Codex’i de takip ediyor."
+      },
+      {
+        "id": "clipboard",
+        "title": "Az önce ne kopyalamıştım?",
+        "text": "Kopyaladığın yazılar, görseller ve dosyalar burada duruyor. Bul, tıkla, yazdığın yere yapışsın. Sık kullandıklarını sabitleyebilirsin. Parola yöneticilerinin gizli diye işaretlediklerini kaydetmiyor."
+      },
+      {
+        "id": "convert",
+        "title": "Dosyayı bırak, gerisini halletsin",
+        "text": "Video, ses, fotoğraf, PDF. Hepsini kendi bilgisayarında çeviriyor, bir siteye yüklemen gerekmiyor. Bağlantı bırakırsan videoyu da indiriyor: YouTube, Instagram, X ve daha bir sürü site. Yeter ki indirmeye hakkın olsun."
+      },
+      {
+        "id": "taskbar",
+        "title": "Saatin yanına hava durumu da koy",
+        "text": "Görev çubuğundaki saate tarih, hava durumu, işlemci ya da çalan şarkı ekleyebilirsin. Üç satır senin. İstemezsen hiç açma, saatin olduğu gibi kalır."
+      }
+    ]
+  },
+  "idle": {
+    "title": "Kaydırdıkça şarkı ilerliyor",
+    "text": "Müzik dinlerken ekranı böyle kapak ve sözlerle kaplayabilirsin. Adı Bekleme Modu.",
+    "lines": [
+      "Şehrin ışıkları yavaşça söner",
+      "Yol uzar gider önümüzde",
+      "Bir radyo çalar eski bir evden",
+      "Sesin karışır rüzgâra",
+      "Durma, sabah yakın artık",
+      "Denizin kokusu geldi bile",
+      "Şimdi bütün pencereler açık ve biz hâlâ uyanığız",
+      "Gece yolu bizim"
+    ]
+  },
+  "mobile": {
+    "title": "Telefonun da boş durmasın",
+    "text": "Duri Mobile’ı telefonuna ya da tabletine kur, masaya koy. Saat gibi dursun, lazım olunca bilgisayarı oradan yönet. Aşağıdaki telefona dokun, bilgisayarda ne olduğuna bak.",
+    "deck": "Panel",
+    "pc": "Bilgisayar",
+    "phone": "Telefonda Duri Mobile",
+    "shot": "Ekran Resmi",
+    "shotDone": "Ekran resmi kopyalandı",
+    "mic": "Mikrofon",
+    "micOn": "Mikrofon açık",
+    "micOff": "Mikrofon kapalı",
+    "sleep": "Uyut",
+    "asleep": "Bilgisayar uyuyor",
+    "wake": "Uyandırmak için ekrana bas",
+    "themes": "Tema",
+    "themeNames": {
+      "duri": "Duri",
+      "nebula": "Nebula",
+      "lavender": "Lavanta",
+      "aurora": "Aurora",
+      "peach": "Şeftali"
+    },
+    "facts": "iPhone ve iPad’de ücretsiz. Bilgisayarında Duri kurulu olsun, ikisi de aynı ağda olsun yeter. Android’e de gelecek.",
+    "store": "App Store’dan İndir",
+    "privacy": "Telefonla bilgisayar kendi ağında, şifreli konuşuyor. Hesap açtırmıyor, reklam göstermiyor, seni takip etmiyor."
+  },
+  "more": {
+    "title": "Bir de şunlar var",
+    "items": [
+      [
+        "Zamanlayıcı",
+        "Aynı anda birkaç tane kurabilirsin. Süre dolunca ada zıplıyor."
+      ],
+      [
+        "Notlar",
+        "Aklına geleni yaz, kendi kaydediyor."
+      ],
+      [
+        "Kronometre",
+        "Tur da tutuyor, en hızlısını işaretliyor."
+      ],
+      [
+        "Ses",
+        "Windows’un ses penceresi yerine adayı görebilirsin."
+      ],
+      [
+        "Bildirimler",
+        "Gelen bildirim adada görünüyor."
+      ],
+      [
+        "Bluetooth",
+        "Kulaklığının ne kadar şarjı kalmış, söylüyor."
+      ],
+      [
+        "Pil ve parlaklık",
+        "Değişince kısaca gösterip kayboluyor."
+      ],
+      [
+        "Kamera ve mikrofon",
+        "Bir uygulama kullanıyorsa görüyorsun."
+      ],
+      [
+        "Caps Lock",
+        "Açık mı kapalı mı, parolayı yanlış girmeden öğren."
+      ]
+    ]
+  },
+  "get": {
+    "title": "Kuralım mı?",
+    "steps": [
+      "Kurulum dosyasını indir, çalıştır.",
+      "Windows “bilinmeyen yayımcı” diye uyarabilir, çünkü dosya henüz imzalı değil. Ek bilgi’ye, sonra Yine de çalıştır’a bas.",
+      "Bu kadar, Duri ekranın tepesinde. Ayarlar için sağ tıkla."
+    ],
+    "updates": "Yeni sürüm çıkınca Duri haber veriyor, sen istersen kuruyor."
+  },
+  "footer": {
+    "privacy": "Gizlilik",
+    "support": "Destek",
+    "source": "Kaynak kodu",
+    "releases": "Sürüm notları",
+    "license": "MIT Lisansı",
+    "note": "Claude, Anthropic’in markası. Duri’nin Anthropic’le bir bağı yok."
+  }
+}

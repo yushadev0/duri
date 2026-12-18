@@ -1,0 +1,175 @@
+/*
+ * Duri's site. Colors come from the durian: rind green, its flesh, and the
+ * evening behind the island. Light and dark follow the system.
+ * Contrast: ink-2 #5d6353 on #fff 6.2:1, on the panel 5.5:1; dark #a9b09c on #0e100b 8.6:1.
+ */
+:root {
+  color-scheme: light dark;
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+  --page: #ffffff;
+  --panel: #f1f4ea;
+  --ink: #171a11;
+  --ink-2: #5d6353;
+  --line: #dfe4d4;
+  --brand: #46700b;
+  --on-brand: #ffffff;
+  --quiet: rgb(255 255 255 / 0.62);
+
+  --sky-ink: #1a2408;
+  --sky-1: #d3e6c3;
+  --sky-2: #f0edb8;
+  --sky-3: #fbd98a;
+  --sun: #fff3c0;
+  --sun-glow: rgb(255 238 160 / 0.75);
+  --sea-1: #b9bf68;
+  --sea-2: #54702f;
+  --taskbar: rgb(250 252 244 / 0.8);
+  --durian-light: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e100b;
+    --panel: #191c13;
+    --ink: #f3f5ec;
+    --ink-2: #a9b09c;
+    --line: #2b3022;
+    --brand: #b4d546;
+    --on-brand: #141a04;
+    --quiet: rgb(255 255 255 / 0.14);
+
+    --sky-ink: #f3f5ec;
+    --sky-1: #0a1120;
+    --sky-2: #16263a;
+    --sky-3: #2f4a4e;
+    --sun: #f2efd6;
+    --sun-glow: rgb(190 214 200 / 0.28);
+    --sea-1: #22393c;
+    --sea-2: #070d12;
+    --taskbar: rgb(18 22 18 / 0.78);
+    --durian-light: brightness(0.5) saturate(0.85);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 40px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+h3 {
+  margin: 0;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+small {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+a {
+  color: var(--brand);
+}
+img {
+  display: block;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.wrap {
+  width: min(1120px, 100% - 48px);
+  margin-inline: auto;
+}
+.lead {
+  color: var(--ink-2);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  max-width: 34em;
+  margin: 16px 0 0;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 99px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--on-brand);
+  background: var(--brand);
+  transition: transform 140ms, filter 140ms;
+}
+.button:hover {
+  filter: brightness(1.12);
+}
+.button:active {
+  transform: scale(0.97);
+}
+.button.quiet {
+  color: inherit;
+  background: var(--quiet);
+}
+.button.small {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 0.875rem;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
