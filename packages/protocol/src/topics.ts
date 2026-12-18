@@ -127,6 +127,8 @@ export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", 
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
+  /** Since Duri 2.1; before it, "unknownMethod". Answers, then does it. Fails with "unsupported" on a PC that can't sleep. */
+  "pc.power": { args: { action: "sleep" | "shutDown" }; result: null };
   "music.control": { args: { command: "toggle" | "next" | "prev" }; result: null };
   "music.seek": { args: { positionMs: number }; result: null };
   /** null follows whatever Windows considers the current player. */

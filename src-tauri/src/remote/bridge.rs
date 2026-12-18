@@ -5,6 +5,7 @@
 //! topic. Calls go through an allowlist to the same functions the island's
 //! commands use. A method that isn't here doesn't exist for the phone.
 
+use super::pc_power;
 use crate::apps::{lyrics, mixer, music, sessions, volume};
 use crate::db::Db;
 use std::sync::Arc;
@@ -151,6 +152,10 @@ impl Bridge for AppBridge {
             "claude.answer" => match (arg("id").as_str(), arg("answer").as_str()) {
                 (Some(id), Some(answer)) => done(sessions::answer_from_phone(app, id, answer)),
                 _ => Err("badArgs".into()),
+            },
+            "pc.power" => match arg("action").as_str().and_then(pc_power::Action::parse) {
+                Some(action) => done(pc_power::run(action)),
+                None => Err("badArgs".into()),
             },
             "volume.toggleMute" => done(volume::volume_toggle_mute(app.try_state()?)),
             _ => return None,

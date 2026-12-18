@@ -10,6 +10,7 @@ mod bridge;
 pub mod crypto;
 pub mod deck;
 mod net;
+mod pc_power;
 mod server;
 mod stats;
 mod store;
