@@ -117,30 +117,34 @@ With 2.0.1's changes, which were never released. Release the desktop 2.1 first: 
 
 ```
 • Themes: plain colors, pastels, and Nebula, Aurora, Durian and more with moving backgrounds. Or use your own photo. Idle can have a different theme.
-• Lyrics widget. Put Music right under it and the two become one.
+• Lyrics widget. Put Music right under it and the two become one. Choose the cover or your theme behind the lyrics.
 • Put your PC to sleep or shut it down from the Deck (needs Duri 2.1 on the PC).
 • Weather widget: choose 3 or 7 days.
 • Idle's Cover look has a progress bar you can drag.
-• The screen stays on while the Deck is open. You can turn this off in Settings.
+• The Deck fills the whole screen and keeps it on. You can let it turn off in Settings.
 • The largest System, Disk and Clock widgets show more, and you can hide the clock's seconds.
 • The small volume widget is now a slider: slide up or down.
 • In Idle, tap a line of lyrics to play the song from there, and set the PC's volume.
 • Night Mode can turn on and off at set times.
+• The Music page dims when the same cover stays on screen for long, to protect OLED screens.
 • A short tour for new users, and a new icon background.
+• Fixed cut-off names, and buttons that covered text while editing.
 ```
 
 ```
 • Temalar: sade renkler, pasteller; Nebula, Aurora, Durian ve daha fazlası hareketli arka planlarıyla. İstersen kendi fotoğrafını koy. Bekleme'nin teması ayrı olabilir.
-• Şarkı Sözleri widget'ı. Hemen altına Müzik koy, ikisi birleşsin.
+• Şarkı Sözleri widget'ı. Hemen altına Müzik koy, ikisi birleşsin. Sözlerin arkasında kapağı ya da temanı seç.
 • Bilgisayarını Panel'den uyut ya da kapat (bilgisayarda Duri 2.1 gerekir).
 • Hava Durumu widget'ında 3 ya da 7 gün seç.
 • Bekleme'nin Kapak görünümünde sürükleyebileceğin bir ilerleme çubuğu var.
-• Panel açıkken ekran açık kalır. Ayarlar'dan kapatabilirsin.
+• Panel artık tam ekran ve açıkken ekran kapanmaz. Kapanmasını istersen Ayarlar'dan değiştir.
 • En büyük Sistem, Disk ve Saat widget'ları daha çok şey gösterir; saatin saniyesini gizleyebilirsin.
 • Küçük ses widget'ı artık bir kaydırıcı: yukarı ya da aşağı kaydır.
 • Bekleme'de bir söze dokun, şarkı oradan çalsın; bilgisayarın sesini de oradan ayarla.
 • Gece Modu seçtiğin saatlerde kendiliğinden açılıp kapanır.
+• Aynı kapak uzun süre ekranda kalınca Müzik sayfası kararır, OLED ekranını korur.
 • Yeni başlayanlar için kısa bir tanıtım ve yeni simge arka planı.
+• Kesilen adlar ve düzenlerken yazıların üstüne gelen düğmeler düzeltildi.
 ```
 
 ## Pictures
