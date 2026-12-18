@@ -17,6 +17,8 @@ export interface Weather {
   place: string | null;
   unit: "°C" | "°F";
   at: number;
+  /** From this hour on; `hour` is YYYY-MM-DDTHH:MM there. */
+  hours: { hour: string; temperature: number; code: number; isDay: boolean }[];
   /** Today and the next days; `date` is YYYY-MM-DD there. */
   days: { date: string; high: number; low: number; code: number }[];
 }
@@ -71,8 +73,8 @@ async function load(city?: Place): Promise<Weather> {
   const { name, latitude, longitude } = city ?? (await here());
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-    `&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code` +
-    `&timezone=auto&forecast_days=5${fahrenheit ? "&temperature_unit=fahrenheit" : ""}`;
+    `&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=12&daily=temperature_2m_max,temperature_2m_min,weather_code` +
+    `&timezone=auto&forecast_days=7${fahrenheit ? "&temperature_unit=fahrenheit" : ""}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`weather ${res.status}`);
   const data = await res.json();
@@ -85,6 +87,12 @@ async function load(city?: Place): Promise<Weather> {
     place: name,
     unit: fahrenheit ? "°F" : "°C",
     at: Date.now(),
+    hours: (data.hourly.time as string[]).map((hour, i) => ({
+      hour,
+      temperature: Math.round(data.hourly.temperature_2m[i]),
+      code: data.hourly.weather_code[i],
+      isDay: data.hourly.is_day[i] === 1,
+    })),
     days: (data.daily.time as string[]).map((date, i) => ({
       date,
       high: Math.round(data.daily.temperature_2m_max[i]),

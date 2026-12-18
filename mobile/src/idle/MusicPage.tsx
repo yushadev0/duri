@@ -7,17 +7,19 @@
  * Auto is Network, or Lyrics under Reduce Motion, as on the PC. Which look
  * shows when a song has no lyrics follows MusicIdle.tsx on the PC too.
  */
-import { currentPosition, type MusicState } from "@duri/protocol";
+import type { MusicState } from "@duri/protocol";
 import { Music } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Slider } from "@/components/Slider";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island } from "@/theme";
 import { Constellation } from "./Constellation";
 import { useLyrics, type LyricsStatus } from "./lyrics";
 import { LyricsLook } from "./LyricsLook";
+import { clockText, usePosition, useSeek } from "./position";
 import { useRest } from "./rest";
 import type { MusicLook } from "./settings";
 import { FlipCover } from "./Vinyl";
@@ -35,21 +37,13 @@ export function useReduceMotion() {
   return reduce;
 }
 
-function useTick(ms: number, on: boolean) {
-  const [, set] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    const timer = setInterval(() => set((n) => n + 1), ms);
-    return () => clearInterval(timer);
-  }, [ms, on]);
-}
-
 /**
  * `active`: the page is on screen (animations and the sound meter run only then).
  * `awake`: the controls are shown, so nothing dims (rest.ts).
+ * `hold`: a finger is on the bar, so the pages stay still.
  * `night`: black behind the cover and lyrics, not a glow in a dark room.
  */
-export function MusicPage({ look, active, awake, night }: { look: MusicLook; active: boolean; awake: boolean; night: boolean }) {
+export function MusicPage({ look, active, awake, night, hold }: { look: MusicLook; active: boolean; awake: boolean; night: boolean; hold(on: boolean): void }) {
   const { t } = useTranslation();
   const { want } = useLink();
   const state = useTopic("music.state");
@@ -90,7 +84,7 @@ export function MusicPage({ look, active, awake, night }: { look: MusicLook; act
   } else if (variant === "cover" || !timeline) {
     stage = (
       <Animated.View style={[s.fill, { opacity: rest.still }]}>
-        <CoverLook state={state} cover={cover} accent={accent} reduceMotion={reduceMotion} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />
+        <CoverLook hold={hold} state={state} cover={cover} accent={accent} reduceMotion={reduceMotion} note={variant === "cover" ? undefined : lyricsNote(lyrics, t)} />
       </Animated.View>
     );
   } else if (variant === "lyrics" || !timeline.synced) {
@@ -133,14 +127,40 @@ function lyricsNote(lyrics: LyricsStatus, t: (k: string) => string): string | un
   }
 }
 
-function Progress({ state, accent }: { state: MusicState; accent: string }) {
-  const { clockOffset } = useLink();
-  useTick(1000, state.playing);
-  if (!state.durationMs) return null;
-  const share = currentPosition(state, Date.now(), clockOffset) / state.durationMs;
+/** Where the song is: drag it or tap on it to go elsewhere. `go` is missing when the player can't. */
+function Progress({ state, accent, go, hold }: { state: MusicState; accent: string; go?(ms: number): void; hold(on: boolean): void }) {
+  const { t } = useTranslation();
+  const now = usePosition(state, 1000);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const duration = state.durationMs;
+  if (!duration) return null;
+  const position = scrub === null ? now : scrub * duration;
   return (
-    <View style={s.track} accessibilityElementsHidden importantForAccessibility="no">
-      <View style={[s.trackFill, { width: `${share * 100}%`, backgroundColor: accent }]} />
+    <View style={s.progress}>
+      <Slider
+        value={position / duration}
+        onChange={setScrub}
+        onActive={(on) => {
+          hold(on);
+          if (!on) setScrub(null);
+        }}
+        onCommit={(v) => go?.(v * duration)}
+        height={6}
+        fill={accent}
+        track="rgba(255,255,255,0.22)"
+        readOnly={!go}
+        accessibilityLabel={t("music.position")}
+        accessibilityValue={t("music.positionValue", { elapsed: clockText(position), total: clockText(duration) })}
+        step={Math.min(1, 10_000 / duration)}
+      />
+      <View style={s.times} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={s.time} maxFontSizeMultiplier={1.4}>
+          {clockText(position)}
+        </Text>
+        <Text style={s.time} maxFontSizeMultiplier={1.4}>
+          {clockText(duration)}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -162,7 +182,8 @@ function Caption({ state, accent, note }: { state: MusicState; accent: string; n
   );
 }
 
-function CoverLook({ state, cover, accent, reduceMotion, note }: { state: MusicState; cover: string | null; accent: string; reduceMotion: boolean; note?: string }) {
+function CoverLook({ hold, state: reported, cover, accent, reduceMotion, note }: { hold(on: boolean): void; state: MusicState; cover: string | null; accent: string; reduceMotion: boolean; note?: string }) {
+  const { state, go } = useSeek(reported);
   const { width, height } = useWindowDimensions();
   const wide = width > height;
   const size = Math.round(wide ? Math.min(height * 0.62, width * 0.4) : Math.min(width * 0.78, height * 0.45));
@@ -180,7 +201,7 @@ function CoverLook({ state, cover, accent, reduceMotion, note }: { state: MusicS
             {state.artist}
           </Text>
         )}
-        <Progress state={state} accent={accent} />
+        <Progress state={state} accent={accent} go={go} hold={hold} />
         {note && <Text style={s.note}>{note}</Text>}
       </View>
     </View>
@@ -202,8 +223,10 @@ const s = StyleSheet.create({
   title: { color: island.fg, fontSize: 28, fontWeight: "700" },
   artist: { fontSize: 20, fontWeight: "500" },
   note: { color: island.fg2, fontSize: 15, marginTop: 6 },
-  track: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.18)", overflow: "hidden", marginTop: 16 },
-  trackFill: { height: "100%" },
+  progress: { marginTop: 6 },
+  times: { flexDirection: "row", justifyContent: "space-between", marginTop: -8 },
+  // At least 4.5:1 on the blurred cover, which is never lighter than #616161.
+  time: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "500", fontVariant: ["tabular-nums"] },
   caption: { position: "absolute", left: 32, right: 32, bottom: 40 },
   captionTitle: { color: island.fg, fontSize: 17, fontWeight: "600" },
   captionArtist: { fontSize: 15, fontWeight: "500" },

@@ -6,7 +6,8 @@
  */
 import * as Haptics from "expo-haptics";
 import { useContext, useMemo, useRef, type ReactNode } from "react";
-import { PanResponder, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { PanResponder, View, type LayoutChangeEvent } from "react-native";
+import { tileStyles } from "@/theme";
 import { DeckContext } from "./context";
 
 /** A move this long up or down, and more so than sideways, is a slide. */
@@ -27,6 +28,7 @@ interface Props {
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 export function LevelTile({ children, ...props }: Props) {
+  const s = useS();
   const { hold } = useContext(DeckContext);
   // Handlers read the latest props through a ref: the responder is made once.
   const latest = useRef({ ...props, hold });
@@ -74,10 +76,9 @@ export function LevelTile({ children, ...props }: Props) {
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   tile: { flex: 1, alignSelf: "stretch" },
-  // Light enough to see, dark enough for the small grey text on it (5.1:1).
-  level: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "rgba(255,255,255,0.16)" },
-  muted: { backgroundColor: "rgba(255,255,255,0.07)" },
+  level: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: tile.fill },
+  muted: { opacity: 0.5 },
   off: { opacity: 0.5 },
-});
+}));

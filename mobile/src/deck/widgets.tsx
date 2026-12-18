@@ -1,7 +1,7 @@
 /**
  * The Deck's tiles: widgets, and the buttons made on the PC. Each comes in
- * 1×1, 2×1 and 2×2, and a larger widget shows more. White on the island's
- * black in both appearances.
+ * 1×1, 2×1 and 2×2, and a larger widget shows more. Drawn in the theme's
+ * tile colours (`useTile`); a fixed colour goes through `tile.tint` first.
  *
  * Text grows with the system's setting up to a point: a tile's size is fixed.
  */
@@ -9,23 +9,25 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, MicVocal, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Animated, Easing, Image, Linking, StyleSheet, Text, View } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { language } from "@/i18n";
-import { askForLocation, condition, useWeather } from "@/idle/weather";
+import { askForLocation, condition, useWeather, type Weather as WeatherData } from "@/idle/weather";
 import { AnalogClock, DigitalClock, useNow, weatherIcon } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
-import { accents, island, type } from "@/theme";
+import { accents, island, tileStyles, type, useTile } from "@/theme";
 import { DeckContext } from "./context";
 import { splitOutput } from "./format";
-import { monthWeeks, type Item, type Size, type WidgetKind } from "./grid";
+import { monthWeeks, type Item, type Join, type Size, type WidgetKind } from "./grid";
 import { DECK_ICON_VIEWS } from "./icons";
+import { POWER_LOOKS, PowerTile } from "./PowerTile";
 import { LevelTile } from "./LevelTile";
+import { Backdrop, LyricsWidget } from "./LyricsWidget";
 import { MIXER_COLOR, MixerWidget, useWanted } from "./mixer";
 import { difference, timeIn, type Options } from "./options";
 import { SYSTEM_COLORS, SystemWidget } from "./system";
@@ -37,7 +39,8 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   date: { Icon: CalendarDays, color: accents.stop },
   weather: { Icon: Cloud, color: accents.clipboard },
   music: { Icon: Music, color: accents.music },
-  volume: { Icon: Volume2, color: island.fg },
+  lyrics: { Icon: MicVocal, color: accents.sessions },
+  volume: { Icon: Volume2, color: "#ffffff" },
   mixer: { Icon: AudioLines, color: MIXER_COLOR },
   system: { Icon: Activity, color: SYSTEM_COLORS.system },
   cpu: { Icon: Cpu, color: SYSTEM_COLORS.cpu },
@@ -45,6 +48,7 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   ram: { Icon: MemoryStick, color: SYSTEM_COLORS.ram },
   network: { Icon: NetworkIcon, color: SYSTEM_COLORS.network },
   disk: { Icon: HardDrive, color: SYSTEM_COLORS.disk },
+  ...POWER_LOOKS,
 };
 
 interface Props {
@@ -54,6 +58,8 @@ interface Props {
   size: Size;
   width: number;
   height: number;
+  /** Drawn as one with the tile above or below. */
+  join?: Join;
 }
 
 export function Tile({ item, ...props }: Omit<Props, "id" | "size" | "options"> & { item: Item }) {
@@ -70,18 +76,24 @@ function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
       return <Weather {...props} />;
     case "music":
       return <MusicWidget {...props} />;
+    case "lyrics":
+      return <LyricsWidget {...props} />;
     case "volume":
       return <VolumeWidget {...props} />;
     case "mixer":
       return <MixerWidget {...props} />;
+    case "sleep":
+    case "shutdown":
+      return <PowerTile kind={kind} {...props} />;
     default:
       return <SystemWidget kind={kind} {...props} />;
   }
 }
 
 function ClockWidget({ size, width, height, options }: Props) {
+  const s = useS();
   const { t } = useTranslation();
-  const seconds = size === "2x2";
+  const seconds = options?.seconds ?? size === "2x2";
   const here = useNow(seconds ? 1000 : 60_000);
   const city = options?.city;
   const there = city && timeIn(here, city.zone);
@@ -122,9 +134,15 @@ function ClockWidget({ size, width, height, options }: Props) {
     >
       {face}
       {names}
+      {/* The largest digital clock has room for the day too. */}
+      {!there && !analog && size === "2x2" && <T style={s.clockDate}>{dates.dayMonth.format(now)}</T>}
     </View>
   );
 }
+
+/** "15", or "3 PM" where the clock has twelve hours. The hour is the place's own. */
+const hourFormat = new Intl.DateTimeFormat(language, { hour: "numeric", hour12: getCalendars()[0]?.uses24hourClock === false });
+const hourText = (hour: string) => hourFormat.format(new Date(`${hour}:00`));
 
 const firstWeekday = getCalendars()[0]?.firstWeekday ?? 2;
 const dates = {
@@ -134,6 +152,7 @@ const dates = {
   narrow: new Intl.DateTimeFormat(language, { weekday: "narrow" }),
   month: new Intl.DateTimeFormat(language, { month: "long" }),
   monthYear: new Intl.DateTimeFormat(language, { month: "long", year: "numeric" }),
+  dayMonth: new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long" }),
   full: new Intl.DateTimeFormat(language, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
 };
 /** The weekdays' initials, from the first day of the week here (1 November 2026 is a Sunday). */
@@ -142,6 +161,7 @@ const initials = Array.from({ length: 7 }, (_, i) => dates.narrow.format(new Dat
 const capitals = (text: string) => text.toLocaleUpperCase(language);
 
 function DateWidget({ size, width, height }: Props) {
+  const s = useS();
   const now = useNow(60_000);
   const label = dates.full.format(now);
   if (size === "2x2") {
@@ -214,7 +234,9 @@ function DateWidget({ size, width, height }: Props) {
   );
 }
 
-function Weather({ size, height, options }: Props) {
+function Weather({ size, width, height, options }: Props) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const state = useWeather(true, options?.city);
 
@@ -232,7 +254,7 @@ function Weather({ size, height, options }: Props) {
     const Icon = off ? MapPinOff : Cloud;
     return (
       <Tap label={off ? t("deck.allowLocation") : text} onPress={off ? allow : undefined} style={[s.center, s.padSides]}>
-        <Icon size={26} color={off ? accents.clipboard : island.fg2} />
+        <Icon size={26} color={off ? tile.accents.clipboard : tile.fg2} />
         <T style={[s.sub, s.textCenter]} numberOfLines={2}>
           {text}
         </T>
@@ -241,7 +263,7 @@ function Weather({ size, height, options }: Props) {
   }
 
   const w = state.weather;
-  const now = weatherIcon(w.code, w.isDay);
+  const now = weatherIcon(w.code, w.isDay, tile);
   const cond = t(`idle.weather.${condition(w.code)}`);
   const highLow = t("idle.highLow", { high: w.high, low: w.low });
   const label = `${w.place ? `${w.place}, ` : ""}${w.temperature}${w.unit}, ${cond}, ${t("idle.highLowSpoken", { high: w.high, low: w.low })}`;
@@ -287,25 +309,72 @@ function Weather({ size, height, options }: Props) {
   return (
     <View style={[s.pad, s.spread]} accessible accessibilityLabel={label}>
       {head}
-      <View style={s.days}>
-        {w.days.slice(1, 5).map((d) => {
-          const next = weatherIcon(d.code, true);
-          return (
-            <View key={d.date} style={s.forecast}>
-              {/* Noon, so the date doesn't slip a day in any time zone. */}
-              <T style={s.sub}>{dates.short.format(new Date(`${d.date}T12:00:00`))}</T>
-              <next.Icon size={24} color={next.color} />
-              <T style={s.title}>{d.high}°</T>
-              <T style={s.sub}>{d.low}°</T>
-            </View>
-          );
-        })}
-      </View>
+      <Forecast weather={w} days={options?.days ?? 3} width={width - 24} height={height - 24 - HEAD} />
     </View>
   );
 }
 
-function MusicWidget({ size, width, height }: Props) {
+/** The weather now, at the top of the largest size. */
+const HEAD = 58;
+
+/** The next hours and days, or the whole week: each day's range is a bar within the lowest and the highest of those shown. */
+function Forecast({ weather, days, width, height }: { weather: WeatherData; days: 3 | 7; width: number; height: number }) {
+  const s = useS();
+  const tile = useTile();
+  const { t } = useTranslation();
+  // Today is one of the seven; under the hours, which are today's, the list starts from tomorrow.
+  const shown = days === 7 ? weather.days.slice(0, 7) : weather.days.slice(1, 4);
+  const hoursHeight = days === 7 ? 0 : 66;
+  const row = Math.min(30, Math.floor((height - hoursHeight) / shown.length));
+  const low = Math.min(...shown.map((d) => d.low));
+  const span = Math.max(1, Math.max(...shown.map((d) => d.high)) - low);
+  const hours = weather.hours.slice(0, Math.max(4, Math.floor(width / 42)));
+  return (
+    <View>
+      {days === 3 && (
+        <View style={[s.hours, { height: hoursHeight }]}>
+          {hours.map((h) => {
+            const { Icon, color } = weatherIcon(h.code, h.isDay, tile);
+            return (
+              <View key={h.hour} style={s.hour}>
+                <T style={s.tiny} maxFontSizeMultiplier={1.1}>
+                  {hourText(h.hour)}
+                </T>
+                <Icon size={18} color={color} />
+                <T style={s.small} maxFontSizeMultiplier={1.1}>
+                  {h.temperature}°
+                </T>
+              </View>
+            );
+          })}
+        </View>
+      )}
+      {shown.map((d, i) => {
+        const { Icon, color } = weatherIcon(d.code, true, tile);
+        return (
+          <View key={d.date} style={[s.day7, { height: row }]}>
+            {/* Noon, so the date doesn't slip a day in any time zone. */}
+            <T style={[s.small, s.dayName]} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+              {days === 7 && i === 0 ? t("deck.clock.today") : dates.short.format(new Date(`${d.date}T12:00:00`))}
+            </T>
+            <Icon size={Math.min(18, row - 3)} color={color} />
+            <T style={[s.sub, s.degrees]} maxFontSizeMultiplier={1.1}>
+              {d.low}°
+            </T>
+            <View style={s.range}>
+              <View style={[s.rangeFill, { left: `${((d.low - low) / span) * 100}%`, right: `${100 - ((d.high - low) / span) * 100}%` }]} />
+            </View>
+            <T style={[s.small, s.degrees]} maxFontSizeMultiplier={1.1}>
+              {d.high}°
+            </T>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function MusicWidget({ size, width, height, join }: Props) {
   const { t } = useTranslation();
   const { call, status } = useLink();
   const state = useTopic("music.state");
@@ -314,7 +383,11 @@ function MusicWidget({ size, width, height }: Props) {
   const playing = !!state?.available && !!state.title;
   const mine = playing && artwork?.trackKey === state.trackKey;
   const cover = mine ? artwork.dataUrl : null;
-  const accent = mine ? artwork.accent : accents.music;
+  // On the cover, darkened, it is white in every theme.
+  const own = useTile();
+  const tile = cover && (size === "2x2" || join) ? island : own;
+  const s = useS(tile);
+  const accent = mine ? tile.tint(artwork.accent) : tile.accents.music;
   const open = () => router.push("/music");
   const label = playing ? t("idle.nowPlaying", { title: state.title, artist: state.artist }) : t("music.nothingTitle");
   const dim = !live && s.dim;
@@ -338,7 +411,7 @@ function MusicWidget({ size, width, height }: Props) {
       }}
       style={[s.control, big && s.controlBig]}
     >
-      <Icon size={iconSize} color={island.fg} fill={island.fg} />
+      <Icon size={iconSize} color={tile.fg} fill={tile.fg} />
     </Tap>
   );
   const controls = playing && (
@@ -354,7 +427,7 @@ function MusicWidget({ size, width, height }: Props) {
         {playing ? state.title : t("music.nothingTitle")}
       </T>
       {playing && !!state.artist && (
-        <T style={[s.sub, { color: big && cover ? island.fg : accent }]} numberOfLines={1}>
+        <T style={[s.sub, { color: big && cover ? tile.fg : accent }]} numberOfLines={1}>
           {state.artist}
         </T>
       )}
@@ -386,6 +459,7 @@ function MusicWidget({ size, width, height }: Props) {
   const side = Math.min(height - 24, Math.round(width * 0.36));
   return (
     <View style={[s.pad, s.row, dim]}>
+      {cover && join && <Backdrop cover={cover} width={width} height={height} join={join} />}
       <Tap label={label} hint={t("music.open")} onPress={open}>
         {cover ? (
           <Image source={{ uri: cover }} style={{ width: side, height: side, borderRadius: 12 }} />
@@ -414,6 +488,8 @@ function useOutput(id: string) {
 }
 
 function VolumeWidget({ id, size }: Props) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const { hold } = useContext(DeckContext);
   const v = useVolume();
@@ -425,7 +501,7 @@ function VolumeWidget({ id, size }: Props) {
   const muteLabel = `${v.muted ? t("sound.unmute") : t("sound.mute")}, ${spoken}`;
   const mute = v.live ? v.toggleMute : undefined;
   const dim = !v.live && s.dim;
-  const tint = v.muted ? island.fg2 : island.fg;
+  const tint = v.muted ? tile.fg2 : tile.fg;
 
   if (size === "1x1") {
     return (
@@ -453,8 +529,8 @@ function VolumeWidget({ id, size }: Props) {
       onCommit={v.onCommit}
       onActive={hold}
       height={big ? 52 : 36}
-      fill={v.muted ? island.fg3 : island.fg}
-      track={island.fill}
+      fill={v.muted ? tile.fg3 : tile.level}
+      track={tile.fill}
       disabled={!v.live}
       accessibilityLabel={t("sound.volume")}
       accessibilityValue={spoken}
@@ -471,7 +547,7 @@ function VolumeWidget({ id, size }: Props) {
             <T style={[s.sub, s.shrink]} numberOfLines={1}>
               {output.name ?? t("sound.volume")}
             </T>
-            <ChevronsUpDown size={14} color={island.fg2} />
+            <ChevronsUpDown size={14} color={tile.fg2} />
           </Tap>
           <T style={s.value}>{value}</T>
         </View>
@@ -491,14 +567,14 @@ function VolumeWidget({ id, size }: Props) {
             <T style={[s.sub, s.shrink]} numberOfLines={1}>
               {output.name ?? t("deck.output.title")}
             </T>
-            <ChevronsUpDown size={14} color={island.fg2} />
+            <ChevronsUpDown size={14} color={tile.fg2} />
           </View>
         </Tap>
         <T style={[s.value, !v.muted && s.valueBig]}>{value}</T>
       </View>
       {slider}
       <Tap label={muteLabel} onPress={mute} style={[s.muteWide, v.muted && s.muteOn]}>
-        <VolumeX size={20} color={v.muted ? island.bg : island.fg} />
+        <VolumeX size={20} color={v.muted ? tile.bg : tile.fg} />
         <T style={[s.title, v.muted && s.muteOnText]}>{v.muted ? t("sound.unmute") : t("sound.mute")}</T>
       </Tap>
     </View>
@@ -519,6 +595,8 @@ const REASONS = ["notFound", "missing", "noOutput", "blocked", "offline"];
 const RUNNING_MS = 300;
 
 function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const { call, status } = useLink();
   const button = useDeckButton(id);
@@ -575,7 +653,7 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
 
   const failed = result !== null && result !== "done";
   const name = button?.name ?? (button === null ? t("deck.deleted") : "…");
-  const color = button ? deckColor(button.color) : island.fg3;
+  const color = tile.paint(deckColor(button?.color ?? "white"));
   const Icon = failed ? CircleAlert : running ? Square : DECK_ICON_VIEWS[deckIcon(button?.icon ?? "")];
   const wide = size === "2x1";
   const side = Math.round(height * (size === "2x2" ? 0.36 : wide ? 0.44 : 0.4));
@@ -598,7 +676,7 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
       {button?.icon === "app" && button.image && !failed && !running ? (
         <Image source={{ uri: button.image }} style={{ width: side, height: side }} resizeMode="contain" />
       ) : (
-        <Icon size={Math.round(side * 0.85)} color={failed ? accents.stop : color} />
+        <Icon size={Math.round(side * 0.85)} color={failed ? tile.accents.stop : color} />
       )}
       <T style={[size === "1x1" ? s.buttonName : s.title, wide ? s.grow : s.textCenter]} numberOfLines={size === "1x1" && !failed ? 1 : 2}>
         {failed ? result : name}
@@ -607,15 +685,16 @@ function ButtonTile({ button: id, size, height }: Props & { button?: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
   wideButton: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 },
-  buttonName: { ...type.footnote, fontWeight: "600", color: island.fg },
+  buttonName: { ...type.footnote, fontWeight: "600", color: tile.fg },
   dim: { opacity: 0.5 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   tight: { gap: 0 },
+  clockDate: { ...type.subhead, fontWeight: "500", color: tile.fg2, textAlign: "center" },
   city: { alignSelf: "stretch" },
-  cityName: { ...type.footnote, fontWeight: "600", color: island.fg },
+  cityName: { ...type.footnote, fontWeight: "600", color: tile.fg },
   textCenter: { textAlign: "center" },
   pad: { flex: 1, padding: 12 },
   padSides: { paddingHorizontal: 8 },
@@ -623,22 +702,29 @@ const s = StyleSheet.create({
   spread: { justifyContent: "space-between" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1, minWidth: 0 },
-  title: { ...type.subhead, fontWeight: "600", color: island.fg },
-  sub: { ...type.footnote, color: island.fg2 },
-  red: { ...type.footnote, fontWeight: "700", color: accents.stop },
+  title: { ...type.subhead, fontWeight: "600", color: tile.fg },
+  sub: { ...type.footnote, color: tile.fg2 },
+  red: { ...type.footnote, fontWeight: "700", color: tile.accents.stop },
   monthTitle: { height: 24, paddingHorizontal: 4 },
-  bigDay: { color: island.fg, fontWeight: "500", fontVariant: ["tabular-nums"] },
+  bigDay: { color: tile.fg, fontWeight: "500", fontVariant: ["tabular-nums"] },
   week: { flexDirection: "row" },
   dayBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-  initial: { color: island.fg2, fontWeight: "600" },
-  day: { color: island.fg, fontVariant: ["tabular-nums"] },
-  today: { position: "absolute", backgroundColor: accents.stop },
-  todayText: { color: "#000", fontWeight: "700" },
-  temperature: { color: island.fg, fontSize: 26, fontWeight: "500", fontVariant: ["tabular-nums"] },
+  initial: { color: tile.fg2, fontWeight: "600" },
+  day: { color: tile.fg, fontVariant: ["tabular-nums"] },
+  today: { position: "absolute", backgroundColor: tile.accents.stop },
+  todayText: { color: tile.solid, fontWeight: "700" },
+  temperature: { color: tile.fg, fontSize: 26, fontWeight: "500", fontVariant: ["tabular-nums"] },
   temperatureBig: { fontSize: 36 },
-  days: { flexDirection: "row" },
-  forecast: { flex: 1, alignItems: "center", gap: 4 },
-  noCover: { borderRadius: 12, backgroundColor: "#2c2c2e", alignItems: "center", justifyContent: "center" },
+  hours: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 8 },
+  hour: { alignItems: "center", gap: 3, minWidth: 34 },
+  tiny: { fontSize: 11, color: tile.fg2, fontVariant: ["tabular-nums"] },
+  small: { ...type.footnote, fontWeight: "600", color: tile.fg, fontVariant: ["tabular-nums"] },
+  day7: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dayName: { width: 46 },
+  degrees: { width: 30, textAlign: "right", fontVariant: ["tabular-nums"] },
+  range: { flex: 1, height: 5, borderRadius: 2.5, backgroundColor: tile.fill },
+  rangeFill: { position: "absolute", top: 0, bottom: 0, minWidth: 5, borderRadius: 2.5, backgroundColor: tile.paint(accents.timer) },
+  noCover: { borderRadius: 12, backgroundColor: tile.well, alignItems: "center", justifyContent: "center" },
   controls: { flexDirection: "row", justifyContent: "space-between" },
   controlsBig: { justifyContent: "space-evenly", height: 56, paddingBottom: 6 },
   control: { minWidth: 36, height: 44, alignItems: "center", justifyContent: "center" },
@@ -648,14 +734,14 @@ const s = StyleSheet.create({
   bigSong: { flex: 1, justifyContent: "flex-end" },
   bigIcon: { flex: 1, alignItems: "center", justifyContent: "center" },
   bigNames: { paddingHorizontal: 14, paddingBottom: 4 },
-  value: { ...type.headline, color: island.fg, fontVariant: ["tabular-nums"] },
+  value: { ...type.headline, color: tile.fg, fontVariant: ["tabular-nums"] },
   valueBig: { fontSize: 30 },
   shrink: { flexShrink: 1 },
   output: { flex: 1, minWidth: 0, minHeight: 40, flexDirection: "row", alignItems: "center", gap: 4 },
   outputBig: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" },
   outputName: { flexDirection: "row", alignItems: "center", gap: 4 },
   mute: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  muteWide: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: 14, backgroundColor: island.fill },
-  muteOn: { backgroundColor: island.fg },
-  muteOnText: { color: island.bg },
-});
+  muteWide: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: 14, backgroundColor: tile.fill },
+  muteOn: { backgroundColor: tile.fg },
+  muteOnText: { color: tile.solid },
+}));

@@ -9,8 +9,10 @@ import { readOptions, type Options } from "./options";
 /** How busy the PC is (system.tsx). */
 export const SYSTEM_KINDS = ["system", "cpu", "gpu", "ram", "network", "disk"] as const;
 export type SystemKind = (typeof SYSTEM_KINDS)[number];
-export type WidgetKind = "clock" | "date" | "weather" | "music" | "volume" | "mixer" | SystemKind;
-export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "volume", "mixer", ...SYSTEM_KINDS];
+export const POWER_KINDS = ["sleep", "shutdown"] as const;
+export type PowerKind = (typeof POWER_KINDS)[number];
+export type WidgetKind = "clock" | "date" | "weather" | "music" | "lyrics" | "volume" | "mixer" | SystemKind | PowerKind;
+export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "lyrics", "volume", "mixer", ...SYSTEM_KINDS, ...POWER_KINDS];
 
 /** "button" is one made on the PC; `Item.button` says which. */
 export type TileKind = WidgetKind | "button";
@@ -236,6 +238,29 @@ export function nearestSize(width: number, height: number, cell: number): Size {
 }
 
 export const nextSize = (size: Size): Size => SIZES[(SIZES.indexOf(size) + 1) % SIZES.length];
+
+/** A tile's part in two drawn as one, in points: where it starts, and how tall both are. */
+export interface Join {
+  part: "top" | "bottom";
+  from: number;
+  full: number;
+}
+
+/** Lyrics with Music right under them, both two wide: drawn as one tile, unless that was turned off. They stay two in the layout. */
+export function joins(page: Page, cell: number): Map<string, Join> {
+  const out = new Map<string, Join>();
+  for (const top of page) {
+    if (top.kind !== "lyrics" || top.size === "1x1" || top.options?.join === false) continue;
+    const { h } = spanOf(top.size);
+    const under = page.find((i) => i.kind === "music" && i.size !== "1x1" && i.col === top.col && i.row === top.row + h);
+    if (!under) continue;
+    const from = tileSize(top.size, cell).height + GAP;
+    const full = from + tileSize(under.size, cell).height;
+    out.set(top.id, { part: "top", from: 0, full });
+    out.set(under.id, { part: "bottom", from, full });
+  }
+  return out;
+}
 
 /** Without places: they fill the first rows, on 3 columns as on 4. */
 export const DEFAULT_PAGES: Page[] = [

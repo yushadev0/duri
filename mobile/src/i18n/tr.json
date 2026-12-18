@@ -31,7 +31,10 @@
       "ram": "Bellek",
       "network": "Ağ",
       "disk": "Disk",
-      "mixer": "Uygulama Sesleri"
+      "mixer": "Uygulama Sesleri",
+      "lyrics": "Şarkı Sözleri",
+      "sleep": "Uyku",
+      "shutdown": "Bilgisayarı Kapat"
     },
     "about": {
       "clock": "Boyutuna göre dijital ya da analog",
@@ -45,7 +48,10 @@
       "ram": "Kullanılan bellek, son bir dakikasıyla",
       "network": "İndirme ve yükleme hızı",
       "disk": "Boş alan, okuma ve yazma",
-      "mixer": "Her uygulamanın kendi sesi ve sessize alması"
+      "mixer": "Her uygulamanın kendi sesi ve sessize alması",
+      "lyrics": "Söylenen satır. Hemen altına Müzik koyarsan ikisi birleşir",
+      "sleep": "Bilgisayarı uyku moduna alır",
+      "shutdown": "Sana sorduktan sonra bilgisayarı kapatır"
     },
     "buttons": "Düğmeler",
     "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
@@ -92,7 +98,13 @@
       "driveDetail": "{{total}} diskte {{free}} boş",
       "driveGone": "Bulunamadı",
       "driveHint": "En büyük boyutta diğer diskler bunun altında görünür.",
-      "drivesOffline": "Diskler bilgisayar bağlanınca görünür."
+      "drivesOffline": "Diskler bilgisayar bağlanınca görünür.",
+      "seconds": "Saniyeleri Göster",
+      "forecast": "Tahmin",
+      "days3": "3 Gün",
+      "days7": "7 Gün",
+      "join": "Müzik ile Birleştir",
+      "joinHint": "Hemen altında aynı genişlikte bir Müzik widget'ı varsa ikisi tek parça görünür."
     },
     "mixer": {
       "system": "Sistem Sesleri",
@@ -108,7 +120,17 @@
       "note": "Bilgisayarın sesi nereden vereceğini değiştirir.",
       "offline": "Çıkışlar bilgisayar bağlanınca görünür."
     },
-    "stopMacro": "Makroyu durdurur"
+    "stopMacro": "Makroyu durdurur",
+    "power": {
+      "sleep": "Uykuya geçiyor",
+      "shutdown": "Kapanıyor",
+      "confirmTitle": "{{name}} kapatılsın mı?",
+      "confirmText": "Kaydedilmemiş işi olan bir program kapanmayı bekletebilir. Bilgisayarı buradan geri açamazsın.",
+      "offline": "Bilgisayar çevrimdışı",
+      "update": "Bilgisayardaki Duri'yi güncelle",
+      "unsupported": "Bu bilgisayar uyuyamıyor",
+      "failed": "Olmadı"
+    }
   },
   "music": {
     "title": "Müzik",
@@ -269,5 +291,66 @@
     "deny": "Reddet",
     "terminal": "Bilgisayarda Yanıtla",
     "failed": "Yanıt bilgisayara ulaşmadı. Tekrar dene."
+  },
+  "themes": {
+    "title": "Tema",
+    "app": "Uygulama",
+    "idle": "Bekleme",
+    "mode": "Açık ve Koyu",
+    "alwaysDark": "Bu tema her zaman koyudur.",
+    "same": "Uygulamayla Aynı",
+    "idleHint": "Bekleme bütün gece açık kalabildiği için temayı daha karanlık gösterir. Müzik sayfası renklerini kapaktan alır.",
+    "plain": "Sade",
+    "pastel": "Pastel",
+    "fantasy": "Fantastik",
+    "choosePhoto": "Fotoğraf Seç",
+    "changePhoto": "Başka Fotoğraf Seç",
+    "photoHint": "Yazılar rahat okunsun diye biraz karartılır. Fotoğraf bu cihazda kalır.",
+    "photoFailed": "Bu fotoğraf açılamadı. Başka birini dene.",
+    "names": {
+      "duri": "Duri",
+      "graphite": "Grafit",
+      "midnight": "Gece Mavisi",
+      "forest": "Orman",
+      "burgundy": "Bordo",
+      "lavender": "Lavanta",
+      "mint": "Nane",
+      "peach": "Şeftali",
+      "rose": "Gül",
+      "sky": "Gökyüzü",
+      "vanilla": "Vanilya",
+      "durian": "Durian",
+      "nebula": "Nebula",
+      "aurora": "Aurora",
+      "ocean": "Derin Okyanus",
+      "sunset": "Gün Batımı",
+      "photo": "Kendi Fotoğrafın"
+    }
+  },
+  "deckSettings": {
+    "awake": "Ekranı Açık Tut",
+    "awakeHint": "Panel açıkken ve bilgisayar bağlıyken."
+  },
+  "welcome": {
+    "skip": "Atla",
+    "next": "Devam",
+    "later": "Şimdi Değil",
+    "gotIt": "Anladım",
+    "again": "Tanıtımı Göster",
+    "page": "{{count}} sayfanın {{page}}. sayfası",
+    "deckTitle": "Bilgisayarın Telefonunda",
+    "deckText": "Müzik, ses, hava durumu, bilgisayarın ne kadar meşgul olduğu ve kendi yaptığın düğmeler. Hepsini Panel'de istediğin gibi dizersin.",
+    "idleTitle": "Şarjdayken Saat",
+    "idleText": "Bekleme; saati, havayı ve çalan şarkıyı sözleriyle gösterir. Yukarıdaki ay simgesiyle açılır.",
+    "themeTitle": "Kendine Göre Yap",
+    "themeText": "Başlamak için birini seç. Ayarlar'da daha fazlası var, kendi fotoğrafını da koyabilirsin.",
+    "pairTitle": "Bilgisayarınla Eşleştir",
+    "pairText": "Bir dakika sürer, hesap gerekmez.",
+    "steps": {
+      "install": "Windows bilgisayarına github.com/yushadev0/duri adresinden Duri'yi kur",
+      "network": "İkisini de aynı ağa bağla",
+      "scan": "Bilgisayarda Duri Ayarlar › Duri Mobile bölümünü aç ve kodu okut"
+    },
+    "tip": "Widget taşımak, boyutlandırmak ya da eklemek için Panel'e basılı tut."
   }
 }

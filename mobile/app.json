@@ -2,7 +2,7 @@
   "expo": {
     "name": "Duri",
     "slug": "duri-mobile",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "scheme": "duri",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -40,6 +40,7 @@
     "locales": {
       "tr": {
         "ios": {
+          "NSPhotoLibraryUsageDescription": "Duri seçtiğin bir fotoğrafı uygulamanın arka planı yapar. Fotoğraf bu cihazda kalır.",
           "NSCameraUsageDescription": "Duri kamerayı bilgisayarının gösterdiği eşleştirme kodunu okumak için kullanır.",
           "NSLocationWhenInUseUsageDescription": "Duri yaklaşık konumunu bulunduğun yerin hava durumunu göstermek için kullanır.",
           "NSLocalNetworkUsageDescription": "Duri, müziğini göstermek ve onu kontrol etmek için yerel ağındaki bilgisayarına bağlanır."
@@ -60,6 +61,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Duri shows a photo you choose as the app's background. It stays on this device.",
+          "cameraPermission": "Duri uses the camera to scan the pairing code your PC shows.",
+          "microphonePermission": false
         }
       ],
       [

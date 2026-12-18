@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { add, arrange, cellAt, columnsFor, DEFAULT_PAGES, GAP, gridFor, monthWeeks, nearestSize, paginate, prune, put, readPages, resize, spanOf, step, turn, type Item, type Page, type Size } from "./grid";
+import { add, arrange, cellAt, columnsFor, DEFAULT_PAGES, GAP, gridFor, joins, monthWeeks, nearestSize, paginate, prune, put, readPages, resize, spanOf, step, turn, type Item, type Page, type Size } from "./grid";
 
 const tile = (id: string, size: Size = "1x1", col = -1, row = -1): Item => ({ id, kind: "clock", size, col, row });
 /** Where each tile is: { a: "page:col,row" }. */
@@ -179,4 +179,16 @@ it("lays a month out in weeks", () => {
   expect(monthWeeks(2026, 11, 2)[0]).toEqual([null, 1, 2, 3, 4, 5, 6]);
   expect(monthWeeks(2026, 11, 1)[0]).toEqual([null, null, 1, 2, 3, 4, 5]);
   expect(monthWeeks(2026, 11, 2).flat().filter(Boolean)).toHaveLength(31);
+});
+
+it("joins lyrics and the music right under them", () => {
+  const lyrics: Item = { id: "l", kind: "lyrics", size: "2x2", col: 1, row: 0 };
+  const music: Item = { id: "m", kind: "music", size: "2x1", col: 1, row: 2 };
+  const both = joins([music, lyrics], 100);
+  expect(both.get("l")).toEqual({ part: "top", from: 0, full: 300 + 2 * GAP });
+  expect(both.get("m")).toEqual({ part: "bottom", from: 200 + 2 * GAP, full: 300 + 2 * GAP });
+  expect(joins([lyrics, { ...music, col: 0 }], 100).size).toBe(0);
+  expect(joins([lyrics, { ...music, row: 3 }], 100).size).toBe(0);
+  expect(joins([lyrics, { ...music, size: "1x1" }], 100).size).toBe(0);
+  expect(joins([{ ...lyrics, options: { join: false } }, music], 100).size).toBe(0);
 });

@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Minus, Plus } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View, type ColorValue } from "react-native";
-import { type, useColors } from "@/theme";
+import { type, useColors, useTile } from "@/theme";
 
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const c = useColors();
@@ -84,6 +84,46 @@ export function SwitchRow({ title, detail, value, onChange }: { title: string; d
   );
 }
 
+interface SegmentsProps<T> {
+  /** For screen readers. */
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange(v: T): void;
+  disabled?: boolean;
+}
+
+/** A segmented control, as wide as its labels, or as its box when that stretches it. */
+export function Segments<T extends string | number>({ label, value, options, onChange, disabled }: SegmentsProps<T>) {
+  const c = useColors();
+  return (
+    <View style={[s.segments, { backgroundColor: c.fill, opacity: disabled ? 0.5 : 1 }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            disabled={disabled}
+            onPress={() => {
+              if (on) return;
+              Haptics.selectionAsync().catch(() => {});
+              onChange(o.value);
+            }}
+            accessibilityRole="radio"
+            accessibilityLabel={o.label}
+            accessibilityState={{ selected: on, checked: on, disabled }}
+            style={[s.segment, on && { backgroundColor: c.surface, ...s.segmentOn }]}
+          >
+            <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** A row with a small segmented control, for two to four choices. */
 export function ChoiceRow<T extends string | number>({
   title,
@@ -91,9 +131,11 @@ export function ChoiceRow<T extends string | number>({
   value,
   options,
   onChange,
+  disabled,
 }: {
   title: string;
   detail?: string;
+  disabled?: boolean;
   value: T;
   options: { value: T; label: string }[];
   onChange(v: T): void;
@@ -105,29 +147,7 @@ export function ChoiceRow<T extends string | number>({
         <Text style={[type.body, { color: c.label }]}>{title}</Text>
         {detail ? <Text style={[type.footnote, { color: c.secondaryLabel }]}>{detail}</Text> : null}
       </View>
-      <View style={[s.segments, { backgroundColor: c.fill }]} accessibilityRole="radiogroup" accessibilityLabel={title}>
-        {options.map((o) => {
-          const on = o.value === value;
-          return (
-            <Pressable
-              key={String(o.value)}
-              onPress={() => {
-                if (on) return;
-                Haptics.selectionAsync().catch(() => {});
-                onChange(o.value);
-              }}
-              accessibilityRole="radio"
-              accessibilityLabel={o.label}
-              accessibilityState={{ selected: on, checked: on }}
-              style={[s.segment, on && { backgroundColor: c.surface, ...s.segmentOn }]}
-            >
-              <Text style={[type.subhead, { color: c.label, fontWeight: on ? "600" : "400" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {o.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segments label={title} value={value} options={options} onChange={onChange} disabled={disabled} />
     </View>
   );
 }
@@ -228,9 +248,16 @@ export function Empty({ icon, title, text, children }: { icon: ReactNode; title:
   );
 }
 
-/** Duri's island as a tile: a black rounded square with one bold colour. */
+/** Duri's island as a tile, with one bold colour on it. */
 export function IslandTile({ children, size = 72 }: { children: ReactNode; size?: number }) {
-  return <View style={[s.tile, { width: size, height: size, borderRadius: size * 0.28 }]}>{children}</View>;
+  const tile = useTile();
+  return <View style={[s.tile, { backgroundColor: tile.solid, width: size, height: size, borderRadius: size * 0.28 }]}>{children}</View>;
+}
+
+/** The icon before a row's title. */
+export function RowIcon({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return <View style={[s.rowIcon, { backgroundColor: c.fill }]}>{children}</View>;
 }
 
 export function Dot({ color }: { color: ColorValue }) {
@@ -248,7 +275,7 @@ const s = StyleSheet.create({
   // With a detail, the choices go under the text.
   choiceText: { width: "100%", gap: 2 },
   segments: { flexDirection: "row", borderRadius: 9, padding: 2, flexShrink: 1, maxWidth: "100%" },
-  segment: { minHeight: 32, minWidth: 44, flexShrink: 1, paddingHorizontal: 10, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  segment: { flexGrow: 1, minHeight: 32, minWidth: 44, flexShrink: 1, paddingHorizontal: 10, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   segmentOn: { shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   stepTitle: { flex: 1 },
   stepValue: { fontVariant: ["tabular-nums"] },
@@ -259,6 +286,7 @@ const s = StyleSheet.create({
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32, maxWidth: 520, alignSelf: "center" },
   emptyActions: { marginTop: 12, alignSelf: "stretch", gap: 10 },
   center: { textAlign: "center" },
-  tile: { backgroundColor: "#000", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  rowIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  tile: { alignItems: "center", justifyContent: "center", marginBottom: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

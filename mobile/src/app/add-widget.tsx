@@ -7,17 +7,18 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, View } from "react-native";
 import { Screen } from "@/components/Screen";
-import { Button, Row, Section, Separator } from "@/components/ui";
+import { Button, Row, RowIcon, Section, Separator } from "@/components/ui";
 import { WIDGETS, type TileKind } from "@/deck/grid";
 import { DECK_ICON_VIEWS } from "@/deck/icons";
 import { addTile } from "@/deck/store";
 import { WIDGET_ICONS } from "@/deck/widgets";
 import { useTopic } from "@/link/topics";
-import { useColors } from "@/theme";
+import { useColors, useTile } from "@/theme";
 
 export default function AddWidget() {
   const { t } = useTranslation();
   const c = useColors();
+  const tile = useTile();
   const buttons = useTopic("deck.buttons");
   const pick = (kind: TileKind, button?: string) => {
     Haptics.selectionAsync().catch(() => {});
@@ -37,7 +38,7 @@ export default function AddWidget() {
                 {i > 0 && <Separator />}
                 <Row
                   title={b.name}
-                  leading={<View style={s.icon}>{b.icon === "app" && b.image ? <Image source={{ uri: b.image }} style={s.image} /> : <Icon size={20} color={deckColor(b.color)} />}</View>}
+                  leading={<RowIcon>{b.icon === "app" && b.image ? <Image source={{ uri: b.image }} style={s.image} /> : <Icon size={20} color={tile.paint(deckColor(b.color))} />}</RowIcon>}
                   trailing={<Plus size={20} color={c.brand} />}
                   onPress={() => pick("button", b.id)}
                 />
@@ -58,9 +59,9 @@ export default function AddWidget() {
                 title={t(`deck.widgets.${kind}`)}
                 detail={t(`deck.about.${kind}`)}
                 leading={
-                  <View style={s.icon}>
-                    <Icon size={20} color={color} />
-                  </View>
+                  <RowIcon>
+                    <Icon size={20} color={tile.paint(color)} />
+                  </RowIcon>
                 }
                 trailing={<Plus size={20} color={c.brand} />}
                 onPress={() => pick(kind)}
@@ -77,7 +78,6 @@ export default function AddWidget() {
 }
 
 const s = StyleSheet.create({
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
   image: { width: 26, height: 26 },
   top: { height: 50 },
   close: { margin: 16 },

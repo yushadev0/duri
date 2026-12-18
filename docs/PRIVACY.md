@@ -1,6 +1,6 @@
 # Duri Mobile Privacy Policy
 
-Last updated: 15 December 2026 · [Türkçe](PRIVACY.tr.md)
+Last updated: 18 December 2026 · [Türkçe](PRIVACY.tr.md)
 
 This is the privacy policy of **Duri Mobile** (listed as "Duri" in the App Store and on Google Play),
 the companion app for [Duri](https://github.com/yushadev0/duri) on Windows. It is made by the
@@ -26,7 +26,8 @@ is end-to-end encrypted between the two, and no other server is involved.
 
 - The keys of the connection, your PC's name and its addresses, in the system's protected storage
   (Keychain on iOS, encrypted with the Keystore on Android).
-- Your Deck's layout, the names of its buttons, the cities you picked and your settings. Your phone's own backup
+- Your Deck's layout, the names of its buttons, the cities you picked, your settings, and a copy of
+  the photo you chose as a background, if any. Your phone's own backup
   (iCloud or Google) may include these.
 
 ## Camera
@@ -38,6 +39,11 @@ diagnostic and usage data: device model and system version, the app's name and v
 per-installation identifier, and performance figures. It doesn't send the picture. See
 [what ML Kit collects](https://developers.google.com/ml-kit/android-data-disclosure) and
 [Google's privacy policy](https://policies.google.com/privacy).
+
+## Photos
+
+Only if you choose one as a background. You pick it in the phone's own photo picker, so the app sees no
+other photo. The copy stays on the phone and is not sent anywhere.
 
 ## Location and weather
 

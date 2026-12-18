@@ -7,6 +7,11 @@ describe("stored options", () => {
   it("keeps what the widget has and drops the rest", () => {
     expect(readOptions("clock", { look: "analog", city: tokyo, drive: "D:" })).toEqual({ look: "analog", city: tokyo });
     expect(readOptions("weather", { look: "analog", city: tokyo })).toEqual({ city: tokyo });
+    expect(readOptions("clock", { seconds: false })).toEqual({ seconds: false });
+    expect(readOptions("weather", { days: 7, seconds: true })).toEqual({ days: 7 });
+    expect(readOptions("weather", { days: 5 })).toBeUndefined();
+    expect(readOptions("lyrics", { join: false })).toEqual({ join: false });
+    expect(readOptions("lyrics", { join: true })).toBeUndefined();
     expect(readOptions("disk", { drive: "D:", city: tokyo })).toEqual({ drive: "D:" });
     expect(readOptions("mixer", { app: { id: "a1", name: "Spotify", path: "x" } })).toEqual({ app: { id: "a1", name: "Spotify" } });
     expect(readOptions("mixer", { app: { id: 5, name: "x" } })).toBeUndefined();

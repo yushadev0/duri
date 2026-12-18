@@ -1,6 +1,6 @@
 # Duri Mobile Gizlilik Politikası
 
-Son güncelleme: 15 Aralık 2026 · [English](PRIVACY.md)
+Son güncelleme: 18 Aralık 2026 · [English](PRIVACY.md)
 
 Bu, Windows için [Duri](https://github.com/yushadev0/duri)'nin yardımcı uygulaması **Duri Mobile**'ın
 (App Store ve Google Play'deki adıyla "Duri") gizlilik politikasıdır. Uygulamayı **yushadev0**
@@ -39,6 +39,11 @@ ve kullanım verisi gönderir: cihaz modeli ve sistem sürümü, uygulamanın ad
 bir kimlik ve performans ölçümleri. Görüntüyü göndermez. Bkz.
 [ML Kit'in topladıkları](https://developers.google.com/ml-kit/android-data-disclosure) ve
 [Google'ın gizlilik politikası](https://policies.google.com/privacy).
+
+## Fotoğraflar
+
+Yalnızca arka plan olarak bir fotoğraf seçersen. Telefonun kendi fotoğraf seçicisinden seçersin, uygulama
+başka bir fotoğrafını görmez. Kopyası telefonda kalır, bir yere gönderilmez.
 
 ## Konum ve hava durumu
 

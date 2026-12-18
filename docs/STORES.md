@@ -7,7 +7,7 @@ start from the same text. Limits checked on 15 December 2026.
 
 2.0.0 (build 5) was sent to App Review on 16 December 2026 and released on the 17th, after
 the desktop 2.0.0 it needs: https://apps.apple.com/app/id6847783982. **2.0.1** was sent to
-App Review on the 17th too; it needs nothing new on the PC. What was chosen for 2.0.0:
+App Review on the 17th too and withdrawn on the 18th; its changes go out with 2.1. What was chosen for 2.0.0:
 
 - **Release:** by hand.
 - **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).
@@ -103,26 +103,36 @@ SANA ÖZEL
 Telefonun ve bilgisayarın aynı ağda olmalı. Hava durumu: Open-Meteo. Claude, Anthropic'in markasıdır; Duri bağımsız bir projedir.
 ```
 
-### What's New in 2.0.1
+### What's New in 2.1
+
+With 2.0.1's changes, which were never released. Release the desktop 2.1 first: Sleep and Shut Down need it.
 
 ```
-• The volume tile is now a slider: slide up or down on the smallest size. A tap still mutes. It works on a tile for a single app's volume too.
-• Tap a line of lyrics in Idle to play the song from there.
-• Set the PC's volume from Idle's Lyrics and Cover looks: tap the screen and the volume bar appears with the controls.
-• Night Mode can turn on and off by itself: choose Auto and the times in Settings › Idle.
-• The Music page dims when the same cover stays on screen for long, to protect OLED screens.
-• A new icon background.
-• Fixed names that were cut off, and buttons that covered text while editing.
+• Themes: plain colors, pastels, and Nebula, Aurora, Durian and more with moving backgrounds. Or use your own photo. Idle can have a different theme.
+• Lyrics widget. Put Music right under it and the two become one.
+• Put your PC to sleep or shut it down from the Deck (needs Duri 2.1 on the PC).
+• Weather widget: choose 3 or 7 days.
+• Idle's Cover look has a progress bar you can drag.
+• The screen stays on while the Deck is open. You can turn this off in Settings.
+• The largest System, Disk and Clock widgets show more, and you can hide the clock's seconds.
+• The small volume widget is now a slider: slide up or down.
+• In Idle, tap a line of lyrics to play the song from there, and set the PC's volume.
+• Night Mode can turn on and off at set times.
+• A short tour for new users, and a new icon background.
 ```
 
 ```
-• Ses kutusu artık bir kaydırıcı: en küçük boydaki ses kutusunda parmağını yukarı ya da aşağı kaydır. Dokununca yine sessize alır. Tek bir uygulamanın sesini gösteren kutuda da çalışır.
-• Beklemede sözlere dokun, şarkı oradan çalsın.
-• Beklemenin Sözler ve Kapak görünümlerinde bilgisayarın sesini ayarla: ekrana dokununca ses çubuğu da gelir.
-• Gece Modu kendiliğinden açılıp kapanabilir: Ayarlar › Bekleme'de Otomatik'i ve saatleri seç.
-• Aynı kapak uzun süre ekranda kalınca Müzik sayfası kararır, OLED ekranını korur.
-• Yeni simge arka planı.
-• Kesilen yazılar ve düzenlerken yazıların üstüne gelen düğmeler düzeltildi.
+• Temalar: sade renkler, pasteller; Nebula, Aurora, Durian ve daha fazlası hareketli arka planlarıyla. İstersen kendi fotoğrafını koy. Bekleme'nin teması ayrı olabilir.
+• Şarkı Sözleri widget'ı. Hemen altına Müzik koy, ikisi birleşsin.
+• Bilgisayarını Panel'den uyut ya da kapat (bilgisayarda Duri 2.1 gerekir).
+• Hava Durumu widget'ında 3 ya da 7 gün seç.
+• Bekleme'nin Kapak görünümünde sürükleyebileceğin bir ilerleme çubuğu var.
+• Panel açıkken ekran açık kalır. Ayarlar'dan kapatabilirsin.
+• En büyük Sistem, Disk ve Saat widget'ları daha çok şey gösterir; saatin saniyesini gizleyebilirsin.
+• Küçük ses widget'ı artık bir kaydırıcı: yukarı ya da aşağı kaydır.
+• Bekleme'de bir söze dokun, şarkı oradan çalsın; bilgisayarın sesini de oradan ayarla.
+• Gece Modu seçtiğin saatlerde kendiliğinden açılıp kapanır.
+• Yeni başlayanlar için kısa bir tanıtım ve yeni simge arka planı.
 ```
 
 ## Pictures

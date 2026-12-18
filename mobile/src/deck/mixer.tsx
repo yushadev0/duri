@@ -14,7 +14,7 @@ import { useLevel } from "@/components/useLevel";
 import { useAppIcon } from "@/link/appIcons";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
-import { accents, island, type } from "@/theme";
+import { accents, tileStyles, type, useTile } from "@/theme";
 import { DeckContext } from "./context";
 import type { Size } from "./grid";
 import { LevelTile } from "./LevelTile";
@@ -40,10 +40,11 @@ export function useAppName() {
 }
 
 export function AppIcon({ id, size }: { id: string; size: number }) {
+  const tile = useTile();
   const icon = useAppIcon(id);
   if (icon) return <Image source={{ uri: icon }} style={{ width: size, height: size }} resizeMode="contain" />;
   const Icon = id === "system" ? Bell : AppWindow;
-  return <Icon size={Math.round(size * 0.8)} color={island.fg2} />;
+  return <Icon size={Math.round(size * 0.8)} color={tile.fg2} />;
 }
 
 interface Shown {
@@ -83,6 +84,7 @@ function useApp({ id, name, app }: Shown) {
 }
 
 function Level({ a, height }: { a: ReturnType<typeof useApp>; height: number }) {
+  const tile = useTile();
   const { hold } = useContext(DeckContext);
   return (
     <Slider
@@ -91,8 +93,8 @@ function Level({ a, height }: { a: ReturnType<typeof useApp>; height: number }) 
       onCommit={a.onCommit}
       onActive={hold}
       height={height}
-      fill={a.muted ? island.fg3 : island.fg}
-      track={island.fill}
+      fill={a.muted ? tile.fg3 : tile.level}
+      track={tile.fill}
       disabled={!a.live}
       accessibilityLabel={a.label}
       accessibilityValue={a.spoken}
@@ -102,6 +104,8 @@ function Level({ a, height }: { a: ReturnType<typeof useApp>; height: number }) 
 
 /** One of several: icon (mutes), bar, percent. */
 function AppRow(props: Shown) {
+  const s = useS();
+  const tile = useTile();
   const a = useApp(props);
   return (
     <View style={[s.row, !a.live && s.dim]}>
@@ -115,7 +119,7 @@ function AppRow(props: Shown) {
       </View>
       <View style={s.percent}>
         {a.muted ? (
-          <VolumeX size={18} color={island.fg2} />
+          <VolumeX size={18} color={tile.fg2} />
         ) : (
           <T style={s.small} numberOfLines={1} maxFontSizeMultiplier={1}>
             {a.percent}
@@ -127,6 +131,7 @@ function AppRow(props: Shown) {
 }
 
 function OneApp({ size, height, ...shown }: Shown & { size: Size; height: number }) {
+  const s = useS();
   const { t } = useTranslation();
   const a = useApp(shown);
   if (size === "1x1") {
@@ -173,12 +178,14 @@ function OneApp({ size, height, ...shown }: Shown & { size: Size; height: number
 }
 
 export function MixerWidget({ size, height, options }: { size: Size; height: number; options?: Options }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const apps = orderApps(useWanted("audio.apps") ?? [], options?.app);
   if (!apps.length) {
     return (
       <View style={[s.center, s.padSides, s.dim]} accessible>
-        <AudioLines size={26} color={MIXER_COLOR} />
+        <AudioLines size={26} color={tile.tint(MIXER_COLOR)} />
         <T style={[s.sub, s.textCenter]} numberOfLines={2}>
           {t(size === "1x1" ? "deck.widgets.mixer" : "deck.mixer.none")}
         </T>
@@ -196,7 +203,7 @@ export function MixerWidget({ size, height, options }: { size: Size; height: num
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   dim: { opacity: 0.5 },
   off: { opacity: 0.35 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 8 },
@@ -209,9 +216,9 @@ const s = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   mute: { width: 36, height: ROW, alignItems: "center", justifyContent: "center", marginVertical: -4 },
   percent: { width: 28, alignItems: "flex-end" },
-  name: { ...type.footnote, fontWeight: "600", color: island.fg },
-  title: { ...type.subhead, fontWeight: "600", color: island.fg },
-  sub: { ...type.footnote, color: island.fg2 },
-  small: { ...type.footnote, fontWeight: "600", color: island.fg, fontVariant: ["tabular-nums"] },
-  value: { ...type.headline, color: island.fg, fontVariant: ["tabular-nums"] },
-});
+  name: { ...type.footnote, fontWeight: "600", color: tile.fg },
+  title: { ...type.subhead, fontWeight: "600", color: tile.fg },
+  sub: { ...type.footnote, color: tile.fg2 },
+  small: { ...type.footnote, fontWeight: "600", color: tile.fg, fontVariant: ["tabular-nums"] },
+  value: { ...type.headline, color: tile.fg, fontVariant: ["tabular-nums"] },
+}));

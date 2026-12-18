@@ -1,7 +1,7 @@
 /**
  * Idle: the island at full size on the desk. Pages, swiped: the Desk (clock,
  * date, weather, now playing) and Music (the island's Idle Mode looks).
- * Always dark (red in Night Mode), screen kept on, content drifting a pixel at
+ * Always dark, the Desk page in its theme (red in Night Mode, on black), screen kept on, content drifting a pixel at
  * a time so OLED screens don't keep an image. A tap shows Done and the controls for a
  * moment; they fade by themselves.
  */
@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { PixelRatio, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Slider } from "@/components/Slider";
+import { Scenery } from "@/components/Scenery";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
 import { MusicPage, shownLook, useReduceMotion } from "@/idle/MusicPage";
 import { NightTint, useNight } from "@/idle/NightTint";
@@ -23,7 +24,9 @@ import { useWeather } from "@/idle/weather";
 import { AnalogClock, DateLine, DigitalClock, NowPlayingWidget, WeatherWidget, useNow } from "@/idle/widgets";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
-import { accents, island } from "@/theme";
+import { useAppearance } from "@/appearance";
+import { island, TileColors, tileStyles } from "@/theme";
+import { idleLook } from "@/themes";
 
 /** How far the content drifts each way (points), and how often it takes a one-pixel step. */
 const DRIFT = 10;
@@ -50,6 +53,11 @@ export default function Idle() {
   const night = useNight();
   const [page, setPage] = useState(0);
   const [chrome, setChrome] = useState(true);
+  /** A finger is on the song's progress. */
+  const [held, setHeld] = useState(false);
+  const { app, idle } = useAppearance();
+  // Night Mode is for a dark room: nothing lit that needn't be.
+  const colors = night ? island : idleLook(idle === "same" ? app : idle);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const look = shownLook(settings.musicLook, useReduceMotion());
 
@@ -70,11 +78,18 @@ export default function Idle() {
 
   return (
     <View style={s.fill}>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEnabled={pages.length > 1}>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEnabled={pages.length > 1 && !held}>
         {pages.map((p) => (
           <Pressable key={p} style={[s.page, { width }]} onPress={() => (chrome ? setChrome(false) : showChrome())} accessible={false}>
-            <View style={[s.fill, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
-              {p === "desk" ? <DeskPage /> : <MusicPage look={settings.musicLook} active={pages[page] === "music"} awake={chrome} night={night} />}
+            {p === "desk" && (
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.solid }]}>{!night && <Scenery place="idle" />}</View>
+            )}
+            <View style={[s.grow, { transform: [{ translateX: drift.x }, { translateY: drift.y }] }]}>
+              {p === "desk" ? (
+                <TileColors value={colors}>
+                  <DeskPage />
+                </TileColors>
+              ) : <MusicPage look={settings.musicLook} active={pages[page] === "music"} awake={chrome} night={night} hold={setHeld} />}
             </View>
           </Pressable>
         ))}
@@ -109,6 +124,7 @@ export default function Idle() {
 }
 
 function DeskPage() {
+  const d = useDesk();
   const { t } = useTranslation();
   const settings = useIdleSettings();
   const { pc, status } = useLink();
@@ -137,8 +153,8 @@ function DeskPage() {
       )}
       {pc && status.state !== "connected" && (
         <View style={s.pc}>
-          <View style={s.pcDot} />
-          <Text style={s.pcText}>{t("idle.offline")}</Text>
+          <View style={d.pcDot} />
+          <Text style={d.pcText}>{t("idle.offline")}</Text>
         </View>
       )}
     </View>
@@ -267,8 +283,14 @@ function Transport({ bottom }: { bottom: number }) {
   );
 }
 
+const useDesk = tileStyles((tile) => ({
+  pcDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: tile.accents.stop },
+  pcText: { color: tile.fg2, fontSize: 15 },
+}));
+
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: island.bg },
+  grow: { flex: 1 },
   // Clipped, or the drift would let a strip of the next page show at the edge.
   page: { overflow: "hidden" },
   desk: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 24 },
@@ -276,8 +298,6 @@ const s = StyleSheet.create({
   widgetsRow: { flexDirection: "row", alignItems: "center" },
   widgetsColumn: { alignItems: "flex-start" },
   pc: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 24 },
-  pcDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accents.stop },
-  pcText: { color: island.fg2, fontSize: 15 },
   done: { position: "absolute", minHeight: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.14)" },
   doneText: { color: island.fg, fontSize: 17, fontWeight: "600" },
   dots: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 8 },

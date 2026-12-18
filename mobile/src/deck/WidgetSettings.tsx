@@ -1,18 +1,18 @@
 /**
  * What is on the back of a widget: the clock's look and city, the weather's
- * city, the disk's drive, the mixer's app, and for the volume, the PC's output. White on black in both appearances, like the tile
- * it is the back of. Changes apply at once; the card turns back with Done.
+ * city, the disk's drive, the mixer's app, and for the volume, the PC's output. In the tile's own
+ * colours. Changes apply at once; the card turns back with Done.
  */
 import * as Haptics from "expo-haptics";
 import { Check, Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { language } from "@/i18n";
 import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
-import { accents, island, type } from "@/theme";
+import { tileStyles, type, useTile } from "@/theme";
 import { bytes, splitOutput } from "./format";
 import { CardList } from "./CardList";
 import type { Item } from "./grid";
@@ -26,6 +26,8 @@ const SEARCH_AFTER = 300;
 const SCALE = 1.5;
 
 function Choice({ title, detail, leading, on, onPress }: { title: string; detail?: string; leading?: ReactNode; on: boolean; onPress(): void }) {
+  const s = useS();
+  const tile = useTile();
   return (
     <Pressable
       onPress={() => {
@@ -48,16 +50,19 @@ function Choice({ title, detail, leading, on, onPress }: { title: string; detail
           </Text>
         )}
       </View>
-      {on && <Check size={20} strokeWidth={2.5} color={accents.go} />}
+      {on && <Check size={20} strokeWidth={2.5} color={tile.accents.go} />}
     </Pressable>
   );
 }
 
-const Note = ({ children }: { children: ReactNode }) => (
-  <Text style={[s.sub, s.note]} maxFontSizeMultiplier={SCALE}>
-    {children}
-  </Text>
-);
+function Note({ children }: { children: ReactNode }) {
+  const s = useS();
+  return (
+    <Text style={[s.sub, s.note]} maxFontSizeMultiplier={SCALE}>
+      {children}
+    </Text>
+  );
+}
 
 /** Cities by name, from Open-Meteo: only what is typed here is sent. */
 function useCitySearch(query: string) {
@@ -86,6 +91,7 @@ function useCitySearch(query: string) {
 
 /** Open-Meteo's licence asks for a link where its data shows; a tile has no room for one, its back does. */
 function WeatherCredit() {
+  const s = useS();
   const { t } = useTranslation();
   return (
     <Pressable onPress={() => void Linking.openURL("https://open-meteo.com/").catch(() => {})} accessibilityRole="link" accessibilityLabel={t("pc.weatherBy")} style={({ pressed }) => [s.credit, pressed && s.pressed]}>
@@ -98,6 +104,8 @@ function WeatherCredit() {
 
 /** Here or a city. `children` is what else the widget has, out of the way while searching. */
 function CityChoice({ here, city, onChange, children, credit }: { here: string; city?: City; onChange(city?: City): void; children?: ReactNode; credit?: ReactNode }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const { typed, loading, cities } = useCitySearch(query);
@@ -105,18 +113,18 @@ function CityChoice({ here, city, onChange, children, credit }: { here: string; 
     <>
       {!typed && children}
       <View style={s.search}>
-        <Search size={18} color={island.fg2} />
+        <Search size={18} color={tile.fg2} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder={t("deck.options.search")}
-          placeholderTextColor={island.fg2}
+          placeholderTextColor={tile.fg2}
           accessibilityLabel={t("deck.options.search")}
           style={s.input}
           maxFontSizeMultiplier={SCALE}
           autoCorrect={false}
           autoCapitalize="words"
-          keyboardAppearance="dark"
+          keyboardAppearance={tile.dark ? "dark" : "light"}
           returnKeyType="search"
           clearButtonMode="while-editing"
         />
@@ -130,7 +138,7 @@ function CityChoice({ here, city, onChange, children, credit }: { here: string; 
             {credit}
           </>
         ) : loading ? (
-          <ActivityIndicator color={island.fg} style={s.note} />
+          <ActivityIndicator color={tile.fg} style={s.note} />
         ) : !cities ? (
           <Note>{t("deck.options.searchError")}</Note>
         ) : !cities.length ? (
@@ -156,32 +164,58 @@ function CityChoice({ here, city, onChange, children, credit }: { here: string; 
 
 const LOOKS = ["auto", "digital", "analog"] as const;
 
-function Looks({ value, onChange }: { value: Options["look"]; onChange(v: Options["look"]): void }) {
-  const { t } = useTranslation();
+/** A segmented control in the tile's colours. */
+function Choices<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange(v: T): void }) {
+  const s = useS();
   return (
-    <View style={s.segments} accessibilityRole="radiogroup" accessibilityLabel={t("deck.options.look")}>
-      {LOOKS.map((look) => {
-        const on = look === (value ?? "auto");
+    <View style={s.segments} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((o) => {
+        const on = o.value === value;
         return (
           <Pressable
-            key={look}
+            key={o.value}
             onPress={() => {
               if (on) return;
               Haptics.selectionAsync().catch(() => {});
-              onChange(look === "auto" ? undefined : look);
+              onChange(o.value);
             }}
             accessibilityRole="radio"
-            accessibilityLabel={t(`deck.options.${look}`)}
+            accessibilityLabel={o.label}
             accessibilityState={{ checked: on }}
             style={[s.segment, on && s.segmentOn]}
           >
             <Text style={[s.segmentText, on && s.segmentTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
-              {t(`deck.options.${look}`)}
+              {o.label}
             </Text>
           </Pressable>
         );
       })}
     </View>
+  );
+}
+
+function Looks({ value, onChange }: { value: Options["look"]; onChange(v: Options["look"]): void }) {
+  const { t } = useTranslation();
+  return (
+    <Choices
+      label={t("deck.options.look")}
+      value={value ?? "auto"}
+      options={LOOKS.map((look) => ({ value: look, label: t(`deck.options.${look}`) }))}
+      onChange={(look) => onChange(look === "auto" ? undefined : look)}
+    />
+  );
+}
+
+function Toggle({ title, value, onChange }: { title: string; value: boolean; onChange(on: boolean): void }) {
+  const s = useS();
+  const tile = useTile();
+  return (
+    <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} style={s.choice}>
+      <Text style={[s.title, s.grow]} maxFontSizeMultiplier={SCALE}>
+        {title}
+      </Text>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: tile.accents.go }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />
+    </Pressable>
   );
 }
 
@@ -256,6 +290,7 @@ export function WidgetSettings({ item }: { item: Item }) {
       return (
         <CityChoice here={t("deck.options.timeHere")} city={options.city} onChange={(city) => change({ city })}>
           <Looks value={options.look} onChange={(look) => change({ look })} />
+          <Toggle title={t("deck.options.seconds")} value={options.seconds ?? item.size === "2x2"} onChange={(seconds) => change({ seconds })} />
         </CityChoice>
       );
     case "weather":
@@ -268,7 +303,24 @@ export function WidgetSettings({ item }: { item: Item }) {
             if (!city) askForLocation().catch(() => {});
           }}
           credit={<WeatherCredit />}
-        />
+        >
+          <Choices
+            label={t("deck.options.forecast")}
+            value={options.days ?? 3}
+            options={[
+              { value: 3, label: t("deck.options.days3") },
+              { value: 7, label: t("deck.options.days7") },
+            ]}
+            onChange={(days) => change({ days })}
+          />
+        </CityChoice>
+      );
+    case "lyrics":
+      return (
+        <View>
+          <Toggle title={t("deck.options.join")} value={options.join !== false} onChange={(on) => change({ join: on ? undefined : false })} />
+          <Note>{t("deck.options.joinHint")}</Note>
+        </View>
       );
     case "disk":
       return <Drives drive={options.drive} onChange={(drive) => change({ drive })} />;
@@ -281,20 +333,20 @@ export function WidgetSettings({ item }: { item: Item }) {
   }
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   grow: { flex: 1, gap: 1 },
   pressed: { opacity: 0.6 },
   choice: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 8 },
-  title: { ...type.body, color: island.fg },
-  sub: { ...type.footnote, color: island.fg2 },
+  title: { ...type.body, color: tile.fg },
+  sub: { ...type.footnote, color: tile.fg2 },
   note: { marginHorizontal: 18, marginVertical: 10 },
   credit: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18 },
-  creditText: { ...type.footnote, color: island.fg2, textDecorationLine: "underline" },
-  search: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 14, marginBottom: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: island.fill },
-  input: { flex: 1, ...type.body, color: island.fg, paddingVertical: 8 },
-  segments: { flexDirection: "row", marginHorizontal: 14, marginBottom: 10, padding: 2, borderRadius: 12, backgroundColor: island.fill },
+  creditText: { ...type.footnote, color: tile.fg2, textDecorationLine: "underline" },
+  search: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 14, marginBottom: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: tile.fill },
+  input: { flex: 1, ...type.body, color: tile.fg, paddingVertical: 8 },
+  segments: { flexDirection: "row", marginHorizontal: 14, marginBottom: 10, padding: 2, borderRadius: 12, backgroundColor: tile.fill },
   segment: { flex: 1, minHeight: 40, paddingHorizontal: 6, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  segmentOn: { backgroundColor: island.fg },
-  segmentText: { ...type.subhead, fontWeight: "500", color: island.fg },
-  segmentTextOn: { color: island.bg, fontWeight: "600" },
-});
+  segmentOn: { backgroundColor: tile.fg },
+  segmentText: { ...type.subhead, fontWeight: "500", color: tile.fg },
+  segmentTextOn: { color: tile.solid, fontWeight: "600" },
+}));

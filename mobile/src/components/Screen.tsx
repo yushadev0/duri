@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { type, useColors } from "@/theme";
 
-export function Screen({ title, action, children, scroll = true }: { title?: string; action?: ReactNode; children: ReactNode; scroll?: boolean }) {
+export function Screen({ title, action, children, scroll = true, behind }: { title?: string; action?: ReactNode; children: ReactNode; scroll?: boolean; /** Under everything, to the screen's edges. */ behind?: ReactNode }) {
   const c = useColors();
   const { bottom } = useSafeAreaInsets();
   const header = title && (
@@ -21,6 +21,7 @@ export function Screen({ title, action, children, scroll = true }: { title?: str
   );
   return (
     <SafeAreaView edges={title ? ["top", "left", "right"] : ["left", "right"]} style={[s.fill, { backgroundColor: c.background }]}>
+      {behind}
       {scroll ? (
         <ScrollView contentContainerStyle={{ paddingBottom: 32 + bottom }}>
           {header}

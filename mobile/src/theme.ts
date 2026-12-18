@@ -1,32 +1,18 @@
 /**
- * Colours by role. iOS uses the system's semantic colours (they follow light,
- * dark, Increase Contrast and elevated sheets by themselves); Android gets the
- * same roles as values. Identity colours are Duri's (src/design/tokens.css).
+ * Colours by role, from the theme in use (themes.ts, appearance.ts):
+ *   useColors()   screens, lists and buttons
+ *   useTile()     a Deck tile and everything on it
+ *   tileStyles()  a StyleSheet made from a tile's colours
+ *   island        white on black in every theme: Idle's Music page, Claude's prompts
  */
-import { Platform, PlatformColor, useColorScheme, type ColorValue } from "react-native";
+import { createContext, useContext } from "react";
+import { Platform, PlatformColor, StyleSheet, useColorScheme, type ColorValue, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
+import { useAppearance } from "./appearance";
+import { alpha, contrast, hasScenery, ISLAND, lookOf, type Look, type TilePalette } from "./themes";
 
-/** One bold colour per app, as on the desktop island. */
-export const accents = {
-  music: "#fa2d48",
-  timer: "#ff9f0a",
-  go: "#30d158",
-  stop: "#ff453a",
-  sessions: "#bf5af2",
-  claude: "#e8875f",
-  clipboard: "#5e9eff",
-  notes: "#ffd60a",
-  convert: "#7d7aff",
-  video: "#5ee0c0",
-} as const;
+export { accents, type TilePalette } from "./themes";
 
-/** The island: black in every appearance. */
-export const island = {
-  bg: "#000000",
-  fg: "#ffffff",
-  fg2: "rgba(255,255,255,0.62)",
-  fg3: "rgba(255,255,255,0.45)",
-  fill: "rgba(255,255,255,0.12)",
-} as const;
+export const island = ISLAND;
 
 export interface Colors {
   background: ColorValue;
@@ -35,51 +21,80 @@ export interface Colors {
   secondaryLabel: ColorValue;
   separator: ColorValue;
   fill: ColorValue;
-  /** Primary actions: durian rind green. White text on light (5.1:1), black on dark (11.1:1); as text on the grouped background 4.6:1 and 9.0:1. */
+  /** Primary actions, and the text on them. */
   brand: string;
   onBrand: string;
   destructive: ColorValue;
   dark: boolean;
 }
 
-const android = {
-  light: {
-    background: "#f2f2f7",
-    surface: "#ffffff",
-    label: "#000000",
-    secondaryLabel: "rgba(60,60,67,0.75)",
-    separator: "rgba(60,60,67,0.29)",
-    fill: "rgba(118,118,128,0.12)",
-    destructive: "#ff3b30",
-  },
-  dark: {
-    background: "#000000",
-    surface: "#1c1c1e",
-    label: "#ffffff",
-    secondaryLabel: "rgba(235,235,245,0.7)",
-    separator: "rgba(84,84,88,0.65)",
-    fill: "rgba(118,118,128,0.24)",
-    destructive: "#ff453a",
-  },
-};
+function useLook(): Look {
+  const { app } = useAppearance();
+  return lookOf(app, useColorScheme() === "dark");
+}
+
+const made = new WeakMap<Look, Colors>();
 
 export function useColors(): Colors {
-  const dark = useColorScheme() === "dark";
-  const brand = dark ? { brand: "#a8c93a", onBrand: "#000000" } : { brand: "#4e7a0e", onBrand: "#ffffff" };
-  if (Platform.OS === "ios") {
-    return {
-      background: PlatformColor("systemGroupedBackground"),
-      surface: PlatformColor("secondarySystemGroupedBackground"),
-      label: PlatformColor("label"),
-      secondaryLabel: PlatformColor("secondaryLabel"),
-      separator: PlatformColor("separator"),
-      fill: PlatformColor("tertiarySystemFill"),
-      destructive: PlatformColor("systemRed"),
-      ...brand,
-      dark,
-    };
+  const { app } = useAppearance();
+  const look = useLook();
+  let colors = made.get(look);
+  if (!colors) {
+    const { dark, seed } = look;
+    const shared = { brand: seed.brand, onBrand: contrast("#ffffff", seed.brand) >= 4.5 ? "#ffffff" : "#000000", dark };
+    colors =
+      Platform.OS === "ios" && app === "duri"
+        ? {
+            // The system's own, which also follow Increase Contrast and elevated sheets.
+            background: PlatformColor("systemGroupedBackground"),
+            surface: PlatformColor("secondarySystemGroupedBackground"),
+            label: PlatformColor("label"),
+            secondaryLabel: PlatformColor("secondaryLabel"),
+            separator: PlatformColor("separator"),
+            fill: PlatformColor("tertiarySystemFill"),
+            destructive: PlatformColor("systemRed"),
+            ...shared,
+          }
+        : {
+            background: seed.page,
+            surface: seed.surface,
+            label: seed.ink,
+            // More of it where it may lie on the scenery.
+            secondaryLabel: alpha(seed.ink, hasScenery(app) ? 0.85 : dark ? 0.7 : 0.75),
+            separator: alpha(seed.ink, dark ? 0.2 : 0.16),
+            fill: alpha(seed.ink, dark ? 0.14 : 0.08),
+            destructive: dark ? "#ff6961" : "#c4161c",
+            ...shared,
+          };
+    made.set(look, colors);
   }
-  return { ...(dark ? android.dark : android.light), ...brand, dark };
+  return colors;
+}
+
+/** Draws the tiles' parts inside with other colours: Idle uses its own. */
+export const TileColors = createContext<TilePalette | null>(null);
+
+export function useTile(): TilePalette {
+  const given = useContext(TileColors);
+  const { tile } = useLook();
+  return given ?? tile;
+}
+
+type Styles<T> = { [K in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
+/**
+ * `StyleSheet.create` for what is drawn on a tile. Gives a hook; one sheet is
+ * made per palette. Pass a palette to the hook to use that instead.
+ */
+export function tileStyles<T extends Styles<T>>(make: (tile: TilePalette) => T & Styles<T>) {
+  const sheets = new WeakMap<TilePalette, T>();
+  return (other?: TilePalette): T => {
+    const own = useTile();
+    const tile = other ?? own;
+    let sheet = sheets.get(tile);
+    if (!sheet) sheets.set(tile, (sheet = StyleSheet.create(make(tile)) as T));
+    return sheet;
+  };
 }
 
 /** Type scale (points), Apple's defaults for the roles used here. */

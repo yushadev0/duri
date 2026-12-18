@@ -14,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { Animated, BackHandler, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReduceMotion } from "@/idle/MusicPage";
-import { island, type, useColors } from "@/theme";
+import { tileStyles, type, useTile } from "@/theme";
 import { hasSettings, type SettingsKind } from "./options";
 import { closeSettings, itemOf, useDeck, type Flip } from "./store";
 import { Tile, WIDGET_ICONS } from "./widgets";
@@ -24,7 +24,7 @@ const TURN_MS = 460;
 const FADE_MS = 180;
 /** The card at most; less on a small screen or over the keyboard. */
 const WIDTH = 380;
-const HEIGHTS: Record<SettingsKind, number> = { clock: 440, weather: 380, disk: 340, volume: 340, mixer: 380 };
+const HEIGHTS: Record<SettingsKind, number> = { clock: 490, weather: 430, lyrics: 220, disk: 340, volume: 340, mixer: 380 };
 const MARGIN = 16;
 
 interface Area {
@@ -58,7 +58,8 @@ export function FlipLayer() {
 
 function Card({ flip, area }: { flip: Flip; area: Area }) {
   const { t } = useTranslation();
-  const c = useColors();
+  const tile = useTile();
+  const s = useS();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   /** 0 in its place on the Deck, 1 turned over. */
@@ -141,7 +142,7 @@ function Card({ flip, area }: { flip: Flip; area: Area }) {
   const still = fades || settled;
   const frontText = turn.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: "clamp" });
   const backText = still ? 1 : turn.interpolate({ inputRange: [0.6, 1], outputRange: [0, 1], extrapolate: "clamp" });
-  const color = c.dark ? "#1c1c1e" : island.bg;
+  const color = tile.solid;
   const { Icon, color: tint } = WIDGET_ICONS[item.kind];
   const name = t(`deck.widgets.${item.kind}`);
 
@@ -188,7 +189,7 @@ function Card({ flip, area }: { flip: Flip; area: Area }) {
         <Animated.View style={[s.card, { backgroundColor: color }, still ? s.flat : backTurn]}>
           <Animated.View style={[s.fill, { opacity: backText }]}>
             <View style={s.head}>
-              <Icon size={20} color={tint} />
+              <Icon size={20} color={tile.paint(tint)} />
               <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3} accessibilityRole="header">
                 {name}
               </Text>
@@ -206,14 +207,14 @@ function Card({ flip, area }: { flip: Flip; area: Area }) {
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
   dim: { backgroundColor: "rgba(0,0,0,0.5)" },
   card: { flex: 1, borderRadius: 22, overflow: "hidden" },
   flat: { transform: [] },
   head: { flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 18, paddingRight: 12, paddingVertical: 10 },
-  name: { ...type.headline, flex: 1, color: island.fg },
-  done: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: island.fill, alignItems: "center", justifyContent: "center" },
-  doneText: { ...type.subhead, fontWeight: "600", color: island.fg },
+  name: { ...type.headline, flex: 1, color: tile.fg },
+  done: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: tile.fill, alignItems: "center", justifyContent: "center" },
+  doneText: { ...type.subhead, fontWeight: "600", color: tile.fg },
   pressed: { opacity: 0.6 },
-});
+}));

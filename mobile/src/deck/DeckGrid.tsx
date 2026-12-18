@@ -16,8 +16,8 @@ import { useTranslation } from "react-i18next";
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type LayoutChangeEvent } from "react-native";
 import { useReduceMotion } from "@/idle/MusicPage";
 import { useLink } from "@/link/LinkProvider";
-import { accents, island, type, useColors } from "@/theme";
-import { cellAt, columnsFor, find, GAP, gridFor, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Page, type Size } from "./grid";
+import { tileStyles, type, useColors, useTile } from "@/theme";
+import { cellAt, columnsFor, find, GAP, gridFor, joins, nearestSize, nextSize, pageOf, paginate, put, readingOrder, remove, resize, step, tileSize, turn, type Grid, type Item, type Join, type Page, type Size } from "./grid";
 import { hasSettings } from "./options";
 import { arrived, layoutFor, openSettings, savePages, setTarget, startEditing, useDeck, type Orientation } from "./store";
 import { DeckContext } from "./context";
@@ -44,6 +44,7 @@ const BITS = Array.from({ length: 12 }, (_, i) => ({ angle: ((i + 0.5) / 12) * 2
 export function DeckGrid() {
   const { t } = useTranslation();
   const c = useColors();
+  const s = useS();
   const deck = useDeck();
   const { editing } = deck;
   const { pc, status } = useLink();
@@ -74,9 +75,11 @@ export function DeckGrid() {
   const order = useRef<string[]>([]);
   if (!held) order.current = pages.flatMap((p) => [...p].sort(readingOrder).map((i) => i.id));
   const tiles = pages
-    .flatMap((p, on) =>
-      p.map((item) => ({ item, x: on * box.w + grid.left + item.col * (grid.cell + GAP), y: grid.top + item.row * (grid.cell + GAP) })),
-    )
+    .flatMap((p, on) => {
+      // Apart while editing: they are two tiles to move.
+      const joined = editing ? null : joins(p, grid.cell);
+      return p.map((item) => ({ item, join: joined?.get(item.id), x: on * box.w + grid.left + item.col * (grid.cell + GAP), y: grid.top + item.row * (grid.cell + GAP) }));
+    })
     .sort((a, b) => order.current.indexOf(a.item.id) - order.current.indexOf(b.item.id));
   const landing = tiles.find((p) => p.item.id === held);
 
@@ -254,6 +257,7 @@ export function DeckGrid() {
               <Tile
                 key={p.item.id}
                 item={p.item}
+                join={p.join}
                 x={p.x}
                 y={p.y}
                 grid={grid}
@@ -261,8 +265,6 @@ export function DeckGrid() {
                 lifted={held === p.item.id}
                 away={deck.flip?.id === p.item.id}
                 reduceMotion={reduceMotion}
-                // On the dark appearance's black page the tiles need an edge.
-                color={c.dark ? "#1c1c1e" : island.bg}
                 actions={actions}
               />
             ))}
@@ -305,6 +307,7 @@ export function DeckGrid() {
 
 /** The empty grid, behind the tiles while editing: every place one can go. */
 const Ghosts = memo(function Ghosts({ pages, grid, width, color, edge }: { pages: number; grid: Grid; width: number; color: ColorValue; edge: ColorValue }) {
+  const s = useS();
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
@@ -350,6 +353,7 @@ interface TileActions {
 
 interface TileProps {
   item: Item;
+  join?: Join;
   x: number;
   y: number;
   grid: Grid;
@@ -358,11 +362,12 @@ interface TileProps {
   /** Turned over: FlipCard draws it meanwhile. */
   away: boolean;
   reduceMotion: boolean;
-  color: string;
   actions: TileActions;
 }
 
-const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduceMotion, color, actions }: TileProps) {
+const Tile = memo(function Tile({ item, join, x, y, grid, editing, lifted, away, reduceMotion, actions }: TileProps) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const { edit } = useContext(DeckContext);
   const { id, kind, size } = item;
@@ -553,14 +558,14 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduc
           <Pressable
             onLongPress={edit}
             accessible={false}
-            style={[s.card, { backgroundColor: color }]}
+            style={[s.card, join && (join.part === "top" ? s.joinTop : s.joinBottom)]}
             pointerEvents={editing ? "none" : "auto"}
             accessibilityElementsHidden={editing}
             importantForAccessibility={editing ? "no-hide-descendants" : "auto"}
           >
             {/* At its full size, in the middle: the frame uncovers it. */}
-            <Animated.View style={{ width, height, opacity: fade }}>
-              <TileContent item={item} width={width} height={height} />
+            <Animated.View style={{ width, height: join?.part === "top" ? height + GAP : height, opacity: fade }}>
+              <TileContent item={item} width={width} height={height} join={join} />
             </Animated.View>
           </Pressable>
           {editing && (
@@ -591,24 +596,24 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduc
               {settable && (
                 <View pointerEvents="none" style={[s.handle, s.settingsAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                   <View style={[s.badge, { transform: [{ translateX: BADGE_OUT_RIGHT }, { translateY: badgeUp }] }]}>
-                    <SlidersHorizontal size={14} strokeWidth={2.5} color="#000" />
+                    <SlidersHorizontal size={14} strokeWidth={2.5} color={tile.solid} />
                   </View>
                 </View>
               )}
               <Pressable onPress={pop} hitSlop={BADGE_OUT} style={[s.handle, s.removeAt]} accessibilityRole="button" accessibilityLabel={t("deck.remove", { name })}>
                 <View style={[s.badge, { transform: [{ translateX: -BADGE_OUT }, { translateY: badgeUp }] }]}>
-                  <Minus size={16} strokeWidth={3} color="#000" />
+                  <Minus size={16} strokeWidth={3} color={tile.solid} />
                 </View>
               </Pressable>
               <View {...corner.panHandlers} style={[s.handle, s.resizeAt]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                 <View style={s.badge}>
-                  <MoveDiagonal2 size={15} strokeWidth={2.5} color="#000" />
+                  <MoveDiagonal2 size={15} strokeWidth={2.5} color={tile.solid} />
                 </View>
               </View>
             </>
           )}
         </Animated.View>
-        {popping && !reduceMotion && <Burst progress={burst} width={width} height={height} color={tint === island.fg ? "#8e8e93" : tint} />}
+        {popping && !reduceMotion && <Burst progress={burst} width={width} height={height} color={tile.paint(tint)} />}
       </Animated.View>
     </Animated.View>
   );
@@ -616,6 +621,7 @@ const Tile = memo(function Tile({ item, x, y, grid, editing, lifted, away, reduc
 
 /** The bits flying off a popped tile, from inside its edge to a little outside. */
 function Burst({ progress, width, height, color }: { progress: Animated.Value; width: number; height: number; color: string }) {
+  const s = useS();
   const along = (from: number, to: number) => progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [from, from, to] });
   const opacity = progress.interpolate({ inputRange: [0, 0.34, 0.36, 0.7, 1], outputRange: [0, 0, 1, 1, 0] });
   return (
@@ -642,10 +648,13 @@ function Burst({ progress, width, height, color }: { progress: Animated.Value; w
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
   tile: { position: "absolute", left: 0, top: 0 },
-  card: { flex: 1, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  card: { flex: 1, backgroundColor: tile.bg, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  // Over the gap, to meet the tile below.
+  joinTop: { marginBottom: -GAP, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, justifyContent: "flex-start" },
+  joinBottom: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   burst: { alignItems: "center", justifyContent: "center" },
   ghost: { position: "absolute", borderRadius: 22, borderWidth: 1 },
   landing: { position: "absolute", borderRadius: 22, borderWidth: 2 },
@@ -654,12 +663,12 @@ const s = StyleSheet.create({
   removeAt: { left: 0, top: 0, alignItems: "flex-start", justifyContent: "flex-start" },
   settingsAt: { right: 0, top: 0, alignItems: "flex-end", justifyContent: "flex-start" },
   resizeAt: { right: 0, bottom: 0, padding: 4, alignItems: "flex-end", justifyContent: "flex-end" },
-  badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#e5e5ea", alignItems: "center", justifyContent: "center" },
+  badge: { width: 26, height: 26, borderRadius: 13, backgroundColor: tile.fg, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", justifyContent: "center", padding: 40 },
   emptyText: { textAlign: "center" },
   foot: { height: 32, justifyContent: "center" },
   dots: { alignSelf: "center", flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   offline: { position: "absolute", left: 20, top: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 6 },
-  offlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: accents.stop },
-});
+  offlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: tile.accents.stop },
+}));

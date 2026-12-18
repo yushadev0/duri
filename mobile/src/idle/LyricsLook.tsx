@@ -17,13 +17,12 @@
  */
 import type { LyricLine, LyricWord, Timeline } from "@duri/idle";
 import { indexAt } from "@duri/idle";
-import { currentPosition, type MusicState } from "@duri/protocol";
-import * as Haptics from "expo-haptics";
+import type { MusicState } from "@duri/protocol";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
-import { useLink } from "@/link/LinkProvider";
 import { island } from "@/theme";
+import { usePosition, useSeek } from "./position";
 import { FlipCover } from "./Vinyl";
 
 const GLIDE_MS = 650;
@@ -51,46 +50,7 @@ function useEdgeFade(offset: Offset, viewport: number, box: { y: number; h: numb
   }, [offset, viewport, box]);
 }
 
-/**
- * Plays the song from a line. The lyrics go there at once, until the PC
- * reports the new position (or 2 seconds pass without one).
- */
-function useSeek(state: MusicState) {
-  const { call, clockOffset, status } = useLink();
-  const [seek, setSeek] = useState<{ ms: number; at: number; from: number } | null>(null);
-  useEffect(() => {
-    if (!seek) return;
-    if (state.positionUpdatedAt !== seek.from) return setSeek(null);
-    const timer = setTimeout(() => setSeek(null), 2000);
-    return () => clearTimeout(timer);
-  }, [seek, state.positionUpdatedAt]);
-  const latest = useRef({ call, clockOffset, from: state.positionUpdatedAt });
-  latest.current = { call, clockOffset, from: state.positionUpdatedAt };
-  const go = useCallback((ms: number) => {
-    const { call, clockOffset, from } = latest.current;
-    Haptics.selectionAsync().catch(() => {});
-    setSeek({ ms, at: Date.now() + clockOffset, from });
-    call("music.seek", { positionMs: Math.round(ms) }).catch(() => setSeek(null));
-  }, []);
-  return {
-    state: seek ? { ...state, positionMs: seek.ms, positionUpdatedAt: seek.at } : state,
-    go: state.canSeek && status.state === "connected" ? go : undefined,
-  };
-}
-
 type When = "past" | "now" | "next";
-
-/** Song position, re-rendering every `ms` while playing. */
-function usePosition(state: MusicState, ms: number) {
-  const { clockOffset } = useLink();
-  const [, set] = useState(0);
-  useEffect(() => {
-    if (!state.playing) return;
-    const timer = setInterval(() => set((n) => n + 1), ms);
-    return () => clearInterval(timer);
-  }, [ms, state.playing]);
-  return currentPosition(state, Date.now(), clockOffset);
-}
 
 export function LyricsLook({
   state,

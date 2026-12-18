@@ -106,7 +106,7 @@ export function setOptions(id: string, options: Options) {
 export const setTarget = (target: DeckState["target"]) => set({ target });
 
 /** Widgets that show little at 1×1 start wider. */
-const WIDE: TileKind[] = ["clock", "music", "volume", "mixer", "system", "network", "disk"];
+const WIDE: TileKind[] = ["clock", "music", "lyrics", "volume", "mixer", "system", "network", "disk"];
 
 /** A widget, or one of the PC's buttons by its id. */
 export function addTile(kind: TileKind, button?: string) {

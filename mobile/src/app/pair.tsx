@@ -12,13 +12,14 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
 import { Button, Empty, IslandTile } from "@/components/ui";
 import { useLink, type PairError } from "@/link/LinkProvider";
-import { accents, island, type, useColors } from "@/theme";
+import { island, type, useColors, useTile } from "@/theme";
 
 type Step = { step: "scan"; wrongCode: boolean } | { step: "pairing"; name: string } | { step: "done"; name: string } | { step: "error"; error: PairError };
 
 export default function Pair() {
   const { t } = useTranslation();
   const c = useColors();
+  const tile = useTile();
   const { pair } = useLink();
   const [permission, requestPermission] = useCameraPermissions();
   const [step, setStep] = useState<Step>({ step: "scan", wrongCode: false });
@@ -55,7 +56,7 @@ export default function Pair() {
       <Empty
         icon={
           <IslandTile>
-            <Check size={34} color={accents.go} />
+            <Check size={34} color={tile.accents.go} />
           </IslandTile>
         }
         title={t("pair.paired", { name: step.name })}
@@ -71,7 +72,7 @@ export default function Pair() {
       <Empty
         icon={
           <IslandTile>
-            <CircleAlert size={34} color={accents.stop} />
+            <CircleAlert size={34} color={tile.accents.stop} />
           </IslandTile>
         }
         title={t("pair.title")}
@@ -91,7 +92,7 @@ export default function Pair() {
       <Empty
         icon={
           <IslandTile>
-            <Camera size={30} color={island.fg} />
+            <Camera size={30} color={tile.fg} />
           </IslandTile>
         }
         title={t("pair.cameraTitle")}

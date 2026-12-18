@@ -21,7 +21,7 @@ function useAutoIdle() {
   const last = useRef(Date.now());
   useEffect(() => {
     last.current = Date.now();
-    if (!autoStart || pathname === "/idle" || pathname === "/pair") return;
+    if (!autoStart || pathname === "/idle" || pathname === "/pair" || pathname === "/welcome") return;
     const timer = setInterval(() => {
       if (AppState.currentState === "active" && Date.now() - last.current >= autoStart * 60_000) {
         last.current = Date.now();
@@ -42,20 +42,23 @@ function useAutoIdle() {
 export default function RootLayout() {
   const { t } = useTranslation();
   const touched = useAutoIdle();
-  const { dark } = useColors();
+  const c = useColors();
+  const base = c.dark ? DarkTheme : DefaultTheme;
   return (
     <View style={{ flex: 1 }} onTouchStart={touched}>
       <LinkProvider>
         <StatusBar style="auto" />
         {/* The navigation bars' colours. */}
-        <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.background as string, card: c.background as string, text: c.label as string } }}>
           <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
             <Stack.Screen name="index" options={{ headerShown: false, title: t("deck.title") }} />
             <Stack.Screen name="music" options={{ title: t("music.title"), headerTransparent: true }} />
             <Stack.Screen name="settings" options={{ title: t("pc.title") }} />
+            <Stack.Screen name="themes" options={{ title: t("themes.title") }} />
             <Stack.Screen name="add-widget" options={{ presentation: "modal", title: t("deck.add") }} />
+            <Stack.Screen name="welcome" options={{ presentation: "fullScreenModal", headerShown: false, animation: "fade" }} />
             <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
-            {/* Idle is the island at full size: always dark, nothing else on screen. */}
+            {/* Always dark, nothing else on screen. */}
             <Stack.Screen
               name="idle"
               options={{

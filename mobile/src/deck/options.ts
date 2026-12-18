@@ -13,8 +13,14 @@ export interface City {
 export interface Options {
   /** Clock: without it, the tile's size decides. */
   look?: "digital" | "analog";
+  /** Clock: without it, only the largest size shows them. */
+  seconds?: boolean;
+  /** Weather at 2×2: without it, three days under the next hours. */
+  days?: 3 | 7;
   /** Clock and weather: without it, here. */
   city?: City;
+  /** Lyrics: false keeps them apart from a Music widget under them. */
+  join?: false;
   /** Disk: the drive shown first, "D:". Without it, Windows' own. */
   drive?: string;
   /** App volumes: the app shown first. Without it, the one heard last. The name is for while it's closed. */
@@ -22,7 +28,7 @@ export interface Options {
 }
 
 /** The widgets with something on their back. The volume's is the PC's output, not an option of the tile. */
-const SETTINGS_KINDS = ["clock", "weather", "disk", "volume", "mixer"] as const;
+const SETTINGS_KINDS = ["clock", "weather", "lyrics", "disk", "volume", "mixer"] as const;
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 export const hasSettings = (kind: string): kind is SettingsKind => (SETTINGS_KINDS as readonly string[]).includes(kind);
 
@@ -40,6 +46,9 @@ export function readOptions(kind: string, raw: unknown): Options | undefined {
   const r = record(raw);
   const out: Options = {};
   if (kind === "clock" && (r.look === "digital" || r.look === "analog")) out.look = r.look;
+  if (kind === "clock" && typeof r.seconds === "boolean") out.seconds = r.seconds;
+  if (kind === "weather" && (r.days === 3 || r.days === 7)) out.days = r.days;
+  if (kind === "lyrics" && r.join === false) out.join = false;
   const city = kind === "clock" || kind === "weather" ? readCity(r.city) : null;
   if (city) out.city = city;
   if (kind === "disk" && typeof r.drive === "string" && r.drive) out.drive = r.drive;

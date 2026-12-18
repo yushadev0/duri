@@ -12,7 +12,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { language } from "@/i18n";
 import { useLink } from "@/link/LinkProvider";
 import { getTopic, onTopic } from "@/link/topics";
-import { accents, island, type } from "@/theme";
+import { accents, tileStyles, type, useTile } from "@/theme";
 import { bytes, graphPath, rate } from "./format";
 import type { Size, SystemKind } from "./grid";
 import { orderDrives, type Options } from "./options";
@@ -61,13 +61,15 @@ interface Props {
 const percent = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${v}%`);
 
 function Ring({ value, size, color, children }: { value: number; size: number; color: string; children?: ReactNode }) {
+  const s = useS();
+  const tile = useTile();
   const stroke = Math.max(5, size * 0.1);
   const r = (size - stroke) / 2;
   const around = 2 * Math.PI * r;
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={island.fill} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={tile.fill} strokeWidth={stroke} fill="none" />
         {value > 0 && (
           <Circle
             cx={size / 2}
@@ -88,7 +90,8 @@ function Ring({ value, size, color, children }: { value: number; size: number; c
 }
 
 /** Lines over the last minute, filling the space they are given. */
-function Graph({ lines, max }: { lines: { values: number[]; color: string }[]; max: number }) {
+function Graph({ lines, max, shade = 0.2 }: { lines: { values: number[]; color: string }[]; max: number; /** Under each line. */ shade?: number }) {
+  const s = useS();
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
     <View style={s.graph} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -99,7 +102,7 @@ function Graph({ lines, max }: { lines: { values: number[]; color: string }[]; m
             const path = graphPath(values, max, box.w, box.h - 2, LENGTH);
             return (
               path && [
-                <Path key={`${color}a`} d={path.area} y={1} fill={color} fillOpacity={0.2} />,
+                <Path key={`${color}a`} d={path.area} y={1} fill={color} fillOpacity={shade} />,
                 <Path key={`${color}l`} d={path.line} y={1} stroke={color} strokeWidth={2} strokeLinejoin="round" fill="none" />,
               ]
             );
@@ -111,6 +114,7 @@ function Graph({ lines, max }: { lines: { values: number[]; color: string }[]; m
 }
 
 function Bar({ value, color }: { value: number; color: string }) {
+  const s = useS();
   return (
     <View style={s.track}>
       <View style={[s.bar, { width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }]} />
@@ -119,6 +123,7 @@ function Bar({ value, color }: { value: number; color: string }) {
 }
 
 function Speed({ up, value, color, big }: { up?: boolean; value: number | undefined; color: string; big?: boolean }) {
+  const s = useS();
   const Icon = up ? ArrowUp : ArrowDown;
   return (
     <View style={s.speed}>
@@ -132,8 +137,10 @@ function Speed({ up, value, color, big }: { up?: boolean; value: number | undefi
 
 /** CPU, GPU and memory: one percentage each. */
 function Usage({ kind, size, width, height, stats, past }: Props & { kind: "cpu" | "gpu" | "ram"; stats?: SystemStats; past: SystemStats[] }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
-  const color = SYSTEM_COLORS[kind];
+  const color = tile.tint(SYSTEM_COLORS[kind]);
   const value = stats?.[kind];
   const name = t(`deck.widgets.${kind}`);
   const detail = kind === "ram" && stats ? t("deck.system.of", { used: bytes(stats.ramUsed, language), total: bytes(stats.ramTotal, language) }) : null;
@@ -174,9 +181,11 @@ function Usage({ kind, size, width, height, stats, past }: Props & { kind: "cpu"
 }
 
 function Network({ size, stats, past }: Props & { stats?: SystemStats; past: SystemStats[] }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
-  const down = SYSTEM_COLORS.network;
-  const up = accents.sessions;
+  const down = tile.tint(SYSTEM_COLORS.network);
+  const up = tile.accents.sessions;
   if (size === "1x1") {
     return (
       <View style={[s.pad, s.middle]}>
@@ -220,9 +229,11 @@ function Network({ size, stats, past }: Props & { stats?: SystemStats; past: Sys
 type Drive = SystemStats["drives"][number];
 const usedPart = (d: Drive) => Math.round((1 - d.free / d.total) * 100);
 
-function Disk({ size, width, height, stats, options }: Props & { stats?: SystemStats }) {
+function Disk({ size, width, height, stats, past, options }: Props & { stats?: SystemStats; past: SystemStats[] }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
-  const color = SYSTEM_COLORS.disk;
+  const color = tile.tint(SYSTEM_COLORS.disk);
   const drives = orderDrives(stats?.drives ?? [], options?.drive);
   if (size === "1x1") {
     const ring = Math.min(width, height) - 24;
@@ -243,18 +254,30 @@ function Disk({ size, width, height, stats, options }: Props & { stats?: SystemS
   const big = size === "2x2";
   // As many as the tile holds: about 40 pt each, under the title and the speeds.
   const room = big ? Math.max(1, Math.floor((height - 90) / 42)) : 1;
+  const rows = drives.slice(0, room);
   // One drive's own speeds, or everything's under several.
   const first = drives[0]?.drive;
   const speeds = big ? stats && { diskRead: stats.diskRead, diskWrite: stats.diskWrite } : first && { diskRead: first.read, diskWrite: first.write };
+  // The last minute, where the drives leave room for it.
+  const [reads, writes] = [past.map((p) => p.diskRead), past.map((p) => p.diskWrite)];
+  const graph = big && rows.length * 42 < height - 150 && (
+    <Graph
+      max={Math.max(1024 * 1024, ...reads, ...writes) * 1.1}
+      lines={[
+        { values: reads, color },
+        { values: writes, color: tile.accents.sessions },
+      ]}
+    />
+  );
   return (
-    <View style={[s.pad, s.spread]}>
+    <View style={[s.pad, graph ? s.parts : s.spread]}>
       {big && (
         <T style={[s.title, { color }]} numberOfLines={1}>
           {t("deck.widgets.disk")}
         </T>
       )}
       <View style={s.drives}>
-        {drives.slice(0, room).map(({ name, drive: d }) => (
+        {rows.map(({ name, drive: d }) => (
           <View key={name} style={s.drive}>
             <View style={s.head}>
               <T style={[s.title, s.grow]}>{name}</T>
@@ -266,6 +289,7 @@ function Disk({ size, width, height, stats, options }: Props & { stats?: SystemS
           </View>
         ))}
       </View>
+      {graph}
       <View style={s.head}>
         {(["diskRead", "diskWrite"] as const).map((k) => (
           <View key={k} style={s.grow}>
@@ -280,7 +304,9 @@ function Disk({ size, width, height, stats, options }: Props & { stats?: SystemS
 }
 
 /** All of it in one tile. */
-function Overview({ size, width, height, stats }: Props & { stats?: SystemStats }) {
+function Overview({ size, width, height, stats, past }: Props & { stats?: SystemStats; past: SystemStats[] }) {
+  const s = useS();
+  const tile = useTile();
   const { t } = useTranslation();
   const kinds = ["cpu", "gpu", "ram"] as const;
   if (size === "1x1") {
@@ -296,7 +322,7 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
                 {percent(stats?.[k])}
               </T>
             </View>
-            <Bar value={stats?.[k] ?? 0} color={SYSTEM_COLORS[k]} />
+            <Bar value={stats?.[k] ?? 0} color={tile.paint(SYSTEM_COLORS[k])} />
           </View>
         ))}
       </View>
@@ -304,12 +330,12 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
   }
   const big = size === "2x2";
   const drives = stats?.drives.slice(0, 1) ?? [];
-  const ring = Math.floor(Math.min((width - 24 - 20) / 3, big ? height * 0.42 : height - 24));
+  const ring = Math.floor(Math.min((width - 24 - 20) / 3, big ? height * 0.36 : height - 24));
   return (
-    <View style={[s.pad, big ? s.spread : s.middle]}>
+    <View style={[s.pad, big ? s.parts : s.middle]}>
       <View style={s.rings}>
         {kinds.map((k) => (
-          <Ring key={k} value={stats?.[k] ?? 0} size={ring} color={SYSTEM_COLORS[k]}>
+          <Ring key={k} value={stats?.[k] ?? 0} size={ring} color={tile.paint(SYSTEM_COLORS[k])}>
             <T style={[s.value, { fontSize: Math.round(ring * 0.22) }]} maxFontSizeMultiplier={1}>
               {percent(stats?.[k])}
             </T>
@@ -319,6 +345,7 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
           </Ring>
         ))}
       </View>
+      {big && <Graph max={100} lines={kinds.map((k) => ({ values: past.map((p) => p[k] ?? 0), color: tile.paint(SYSTEM_COLORS[k]) }))} shade={0.08} />}
       {big && (
         <View style={s.lines}>
           {/* A column as wide as its longest name, so none is cut. */}
@@ -334,10 +361,10 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
           <View style={[s.grow, s.lineNames]}>
             <View style={s.line}>
               <View style={s.grow}>
-                <Speed value={stats?.down} color={SYSTEM_COLORS.network} />
+                <Speed value={stats?.down} color={tile.tint(SYSTEM_COLORS.network)} />
               </View>
               <View style={s.grow}>
-                <Speed up value={stats?.up} color={accents.sessions} />
+                <Speed up value={stats?.up} color={tile.accents.sessions} />
               </View>
             </View>
             {drives.map((d) => (
@@ -355,6 +382,7 @@ function Overview({ size, width, height, stats }: Props & { stats?: SystemStats 
 }
 
 export function SystemWidget(props: Props) {
+  const s = useS();
   const { t } = useTranslation();
   const { stats, history: past, live } = useStats();
   const { kind } = props;
@@ -376,11 +404,11 @@ export function SystemWidget(props: Props) {
   return (
     <View style={[s.fill, !(live && stats) && s.dim]} accessible accessibilityLabel={`${t(`deck.widgets.${kind}`)}: ${spoken}`}>
       {kind === "system" ? (
-        <Overview {...props} stats={stats} />
+        <Overview {...props} stats={stats} past={past} />
       ) : kind === "network" ? (
         <Network {...props} stats={stats} past={past} />
       ) : kind === "disk" ? (
-        <Disk {...props} stats={stats} />
+        <Disk {...props} stats={stats} past={past} />
       ) : (
         <Usage {...props} kind={kind} stats={stats} past={past} />
       )}
@@ -388,24 +416,25 @@ export function SystemWidget(props: Props) {
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
   dim: { opacity: 0.5 },
   pad: { flex: 1, padding: 12, gap: 6 },
+  parts: { gap: 10 },
   middle: { justifyContent: "center" },
   spread: { justifyContent: "space-between" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
-  title: { ...type.subhead, fontWeight: "600", color: island.fg },
-  sub: { ...type.footnote, color: island.fg2 },
-  small: { ...type.footnote, fontWeight: "600", color: island.fg, fontVariant: ["tabular-nums"] },
+  title: { ...type.subhead, fontWeight: "600", color: tile.fg },
+  sub: { ...type.footnote, color: tile.fg2 },
+  small: { ...type.footnote, fontWeight: "600", color: tile.fg, fontVariant: ["tabular-nums"] },
   tiny: { fontSize: 11 },
-  value: { ...type.headline, color: island.fg, fontVariant: ["tabular-nums"] },
+  value: { ...type.headline, color: tile.fg, fontVariant: ["tabular-nums"] },
   valueBig: { fontSize: 34 },
   graph: { flex: 1, minHeight: 0, overflow: "hidden" },
-  track: { height: 6, borderRadius: 3, backgroundColor: island.fill, overflow: "hidden" },
+  track: { height: 6, borderRadius: 3, backgroundColor: tile.fill, overflow: "hidden" },
   bar: { height: "100%", borderRadius: 3 },
   speed: { flexDirection: "row", alignItems: "center", gap: 4 },
   drives: { gap: 10 },
@@ -417,4 +446,4 @@ const s = StyleSheet.create({
   lineNames: { gap: 4 },
   // One height in both columns, with room for the largest text a tile shows.
   line: { height: 20, flexDirection: "row", alignItems: "center", gap: 8 },
-});
+}));

@@ -1,17 +1,18 @@
 import type { Status } from "@duri/protocol";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { Monitor } from "lucide-react-native";
+import { ChevronRight, Monitor } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, View } from "react-native";
-import { setTheme, THEMES, useTheme } from "@/appearance";
-import { ChoiceRow, Dot, Row, Section, Separator } from "@/components/ui";
+import { ActivityIndicator, Alert, Linking, Platform, View } from "react-native";
+import { useAppearance } from "@/appearance";
+import { Dot, Row, RowIcon, Section, Separator, SwitchRow } from "@/components/ui";
 import { Screen } from "@/components/Screen";
+import { updateDeckSettings, useDeckSettings } from "@/deck/settings";
 import { startEditing } from "@/deck/store";
 import { IdleSettingsSection } from "@/idle/IdleSettingsSection";
 import { useLink } from "@/link/LinkProvider";
-import { accents, island, useColors } from "@/theme";
+import { accents, useColors } from "@/theme";
 
 const PRIVACY = "https://github.com/yushadev0/duri/blob/main/docs/";
 const openLink = (url: string) => void Linking.openURL(url).catch(() => {});
@@ -33,7 +34,8 @@ export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { pc, status, deviceName, forget, retryNow } = useLink();
-  const theme = useTheme();
+  const { app, idle } = useAppearance();
+  const { awake } = useDeckSettings();
   const seconds = useCountdown(status);
 
   let detail: string;
@@ -68,16 +70,16 @@ export default function SettingsScreen() {
   return (
     <Screen>
       {/* iOS's navigation bar reaches over the content, as on the add sheet. */}
-      {Platform.OS === "ios" && <View style={s.top} />}
+      {Platform.OS === "ios" && <View style={{ height: 70 }} />}
       <Section title={t("pc.thisPc")} footer={t("pc.network")}>
         <Row
           title={pc?.name ?? t("pc.notPaired")}
           detail={pc ? detail : undefined}
           accessibilityLabel={pc ? `${pc.name}, ${detail}` : undefined}
           leading={
-            <View style={s.tile}>
-              <Monitor size={18} color={island.fg} />
-            </View>
+            <RowIcon>
+              <Monitor size={20} color={c.label as string} />
+            </RowIcon>
           }
           trailing={pc ? status.state === "connecting" ? <ActivityIndicator /> : <Dot color={dot} /> : undefined}
         />
@@ -98,26 +100,36 @@ export default function SettingsScreen() {
       </Section>
 
       {pc && (
-        <Section title={t("deck.title")} footer={t("deck.editHint")}>
+        <Section title={t("deck.title")}>
           <Row
             title={t("deck.edit")}
+            detail={t("deck.editHint")}
             tone={c.brand}
             onPress={() => {
               startEditing();
               router.back();
             }}
           />
+          <Separator />
+          <SwitchRow title={t("deckSettings.awake")} detail={t("deckSettings.awakeHint")} value={awake} onChange={(on) => updateDeckSettings({ awake: on })} />
         </Section>
       )}
 
       <Section title={t("appearance.title")}>
-        <ChoiceRow title={t("appearance.theme")} value={theme} options={THEMES.map((v) => ({ value: v, label: t(`appearance.${v}`) }))} onChange={setTheme} />
+        <Row
+          title={t("appearance.theme")}
+          detail={idle === "same" ? t(`themes.names.${app}`) : `${t(`themes.names.${app}`)} · ${t("themes.idle")}: ${t(`themes.names.${idle}`)}`}
+          onPress={() => router.push("/themes")}
+          trailing={<ChevronRight size={20} color={c.secondaryLabel as string} />}
+        />
       </Section>
 
       <IdleSettingsSection />
 
       <Section title={t("pc.about")}>
         <Row title={t("pc.version", { version: Constants.expoConfig?.version ?? "" })} detail={t("pc.device", { name: deviceName })} />
+        <Separator />
+        <Row title={t("welcome.again")} tone={c.brand} onPress={() => router.push("/welcome")} />
         <Separator />
         <Row title={t("pc.privacy")} tone={c.brand} onPress={() => openLink(PRIVACY + (i18n.language.startsWith("tr") ? "PRIVACY.tr.md" : "PRIVACY.md"))} />
         <Separator />
@@ -126,8 +138,3 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
-
-const s = StyleSheet.create({
-  top: { height: 70 },
-  tile: { width: 32, height: 32, borderRadius: 9, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
-});

@@ -9,22 +9,27 @@
  */
 import { ChevronDown } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, PanResponder, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { tileStyles, useTile } from "@/theme";
+import { Animated, Easing, PanResponder, Platform, ScrollView, View } from "react-native";
 
 /** How far a flick carries on, in ms of its speed. */
 const GLIDE = 220;
 
 /** Fills its box; with `max`, as tall as what is in it up to that, and it says when there is more below. */
 export function CardList({ children, max }: { children: ReactNode; max?: number }) {
+  const s = useS();
+  const tile = useTile();
   if (Platform.OS === "ios") return <PlainList max={max}>{children}</PlainList>;
   return (
-    <ScrollView style={max ? { maxHeight: max, flexGrow: 0 } : s.fill} persistentScrollbar={!!max} nestedScrollEnabled keyboardShouldPersistTaps="handled" indicatorStyle="white">
+    <ScrollView style={max ? { maxHeight: max, flexGrow: 0 } : s.fill} persistentScrollbar={!!max} nestedScrollEnabled keyboardShouldPersistTaps="handled" indicatorStyle={tile.dark ? "white" : "black"}>
       {children}
     </ScrollView>
   );
 }
 
 function PlainList({ children, max }: { children: ReactNode; max?: number }) {
+  const s = useS();
+  const tile = useTile();
   const [box, setBox] = useState(0);
   const [content, setContent] = useState(0);
   const y = useRef(new Animated.Value(0)).current;
@@ -79,16 +84,16 @@ function PlainList({ children, max }: { children: ReactNode; max?: number }) {
       </Animated.View>
       {more && (
         <View style={s.more} pointerEvents="none">
-          <ChevronDown size={16} color="#000000" strokeWidth={3} />
+          <ChevronDown size={16} color={tile.solid} strokeWidth={3} />
         </View>
       )}
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
   clip: { overflow: "hidden" },
-  more: { position: "absolute", bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#ffffff" },
+  more: { position: "absolute", bottom: 6, right: 6, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: tile.fg },
   content: { position: "absolute", left: 0, right: 0, top: 0 },
-});
+}));

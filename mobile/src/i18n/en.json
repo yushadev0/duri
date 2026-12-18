@@ -31,7 +31,10 @@
       "ram": "Memory",
       "network": "Network",
       "disk": "Disk",
-      "mixer": "App Volumes"
+      "mixer": "App Volumes",
+      "lyrics": "Lyrics",
+      "sleep": "Sleep",
+      "shutdown": "Shut Down"
     },
     "about": {
       "clock": "Digital or analog, by size",
@@ -45,7 +48,10 @@
       "ram": "In use, with the last minute",
       "network": "Download and upload speed",
       "disk": "Free space, reading and writing",
-      "mixer": "Each app's own volume and mute"
+      "mixer": "Each app's own volume and mute",
+      "lyrics": "The line being sung. Put Music right under it and they become one",
+      "sleep": "Puts the PC to sleep",
+      "shutdown": "Shuts the PC down, after asking you"
     },
     "buttons": "Buttons",
     "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
@@ -92,7 +98,13 @@
       "driveDetail": "{{free}} free of {{total}}",
       "driveGone": "Not found",
       "driveHint": "The large size shows the other disks under this one.",
-      "drivesOffline": "The disks show up when the PC is connected."
+      "drivesOffline": "The disks show up when the PC is connected.",
+      "seconds": "Show Seconds",
+      "forecast": "Forecast",
+      "days3": "3 Days",
+      "days7": "7 Days",
+      "join": "Join with Music",
+      "joinHint": "When a Music widget of the same width is right under this one, they are drawn as one."
     },
     "mixer": {
       "system": "System Sounds",
@@ -108,7 +120,17 @@
       "note": "Changes where the PC plays sound.",
       "offline": "The outputs show up when the PC is connected."
     },
-    "stopMacro": "Stops it"
+    "stopMacro": "Stops it",
+    "power": {
+      "sleep": "Going to sleep",
+      "shutdown": "Shutting down",
+      "confirmTitle": "Shut down {{name}}?",
+      "confirmText": "A program with unsaved work can hold it up. You can't turn the PC back on from here.",
+      "offline": "PC offline",
+      "update": "Update Duri on the PC",
+      "unsupported": "This PC can't sleep",
+      "failed": "Didn't work"
+    }
   },
   "music": {
     "title": "Music",
@@ -269,5 +291,66 @@
     "deny": "Deny",
     "terminal": "Answer on the PC",
     "failed": "The answer didn't reach the PC. Try again."
+  },
+  "themes": {
+    "title": "Theme",
+    "app": "App",
+    "idle": "Idle",
+    "mode": "Light and Dark",
+    "alwaysDark": "This theme is always dark.",
+    "same": "Same as the App",
+    "idleHint": "Idle shows the theme darker, as it may be lit all night. Its Music page takes its colors from the cover.",
+    "plain": "Plain",
+    "pastel": "Pastel",
+    "fantasy": "Fantasy",
+    "choosePhoto": "Choose a Photo",
+    "changePhoto": "Choose Another Photo",
+    "photoHint": "It is darkened a little, so text stays easy to read. The photo stays on this device.",
+    "photoFailed": "That photo couldn't be opened. Try another one.",
+    "names": {
+      "duri": "Duri",
+      "graphite": "Graphite",
+      "midnight": "Midnight",
+      "forest": "Forest",
+      "burgundy": "Burgundy",
+      "lavender": "Lavender",
+      "mint": "Mint",
+      "peach": "Peach",
+      "rose": "Rose",
+      "sky": "Sky",
+      "vanilla": "Vanilla",
+      "durian": "Durian",
+      "nebula": "Nebula",
+      "aurora": "Aurora",
+      "ocean": "Deep Ocean",
+      "sunset": "Sunset",
+      "photo": "Your Photo"
+    }
+  },
+  "deckSettings": {
+    "awake": "Keep the Screen On",
+    "awakeHint": "While the Deck is open and the PC is connected."
+  },
+  "welcome": {
+    "skip": "Skip",
+    "next": "Continue",
+    "later": "Not Now",
+    "gotIt": "Got It",
+    "again": "Show the Tour",
+    "page": "Page {{page}} of {{count}}",
+    "deckTitle": "Your PC on Your Phone",
+    "deckText": "Music, volume, the weather, how busy the PC is, and buttons you make yourself. You arrange them on the Deck.",
+    "idleTitle": "A Clock While It Charges",
+    "idleText": "Idle shows the time, the weather and the song playing, with lyrics. The moon at the top opens it.",
+    "themeTitle": "Make It Yours",
+    "themeText": "Pick one to start with. There are more in Settings, and you can use your own photo.",
+    "pairTitle": "Pair with Your PC",
+    "pairText": "It takes a minute, and no account.",
+    "steps": {
+      "install": "Install Duri on your Windows PC from github.com/yushadev0/duri",
+      "network": "Connect both to the same network",
+      "scan": "On the PC, open Duri Settings › Duri Mobile and scan the code"
+    },
+    "tip": "Touch and hold the Deck to move, resize or add widgets."
   }
 }
