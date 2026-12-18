@@ -46,4 +46,6 @@ Done too (1.3.1): update prompt in the island (`src/apps/update/`, a `system` ap
 Done too (1.3.2): Idle Mode Reactive look and circle when no lyrics, vinyl flip with tonearm on the Cover look, seekable progress; clicking the cover in Music's expanded view opens the player (`apps/music_player.rs`).
 Done too (1.4.0): Converter (`apps/convert/`, drop files on the pill; FFmpeg is downloaded on first use from the `ffmpeg-9.0` release; drops arrive through `drop_catcher.rs`, see ARCHITECTURE › Drag and drop).
 Done too (1.4.3): Video (`apps/video/`): yt-dlp downloads from YouTube, Instagram, X…, Ferry's system; links pasted or dragged from a browser onto the pill (`drop_catcher.rs` takes links too). ffmpeg shared with the Converter.
-Next: Duri Mobile, the companion app (Expo, `mobile/`); plan and phases in `docs/MOBILE.md`. Other ideas in TODO.md; TODO.md › Suggestions are Claude's ideas: ask before doing them.
+Done too (2.0.0): Duri Mobile, the companion app (Expo, `mobile/`); plan and phases in `docs/MOBILE.md`.
+Done too (2.1.0): the phone can put the PC to sleep or shut it down (`remote/pc_power.rs`); on the phone, themes (`mobile/src/themes.ts`), the Lyrics widget and a tour.
+Other ideas in TODO.md; TODO.md › Suggestions are Claude's ideas: ask before doing them.

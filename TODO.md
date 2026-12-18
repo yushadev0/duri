@@ -24,7 +24,11 @@
 - [ ] Lyrics, not yet tried live: songs Spotify reports 5 to 6 s short (Çilekeş - Akrep, Pilli Bebek - Berrak, Şebnem Ferah - Utangaç) now match a longer LRCLIB record, on the phone and the island; check that the lines stay in time
 - [ ] Duri Mobile: routers that block mDNS between devices, and Android before 12, can't find a PC that changed address (pair again); if that comes up, look through the last known subnet
 - [ ] Duri Mobile: leave Idle running for a night on the iPad (still on, still connected, no burn-in)
-- [ ] Duri Mobile 2.0.1: sent to App Review on 17 December 2026
+- [ ] Duri 2.1 (phone and desktop): themes, Lyrics widget, Sleep and Shut Down, tour and the rest of the early feedback are built and were seen on the Android emulator (18 December 2026) with a stand-in PC. 2.0.1 was withdrawn from App Review, so its changes ship here too. Left:
+  - [ ] Sleep and Shut Down against a real PC (never run so far), on one with Modern Standby too
+  - [ ] On an iPhone, an iPad and an Android phone: themes, a photo, the joined Lyrics and Music, the tour. Needs new native builds (photo picker)
+  - [ ] The phone's 2.1.0 to the stores (the desktop's is out since 18 December 2026)
+  - [ ] Maybe: dim the Deck after a long time without a touch, now that it keeps the screen on (OLED)
 - [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is out since 17 December 2026); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well; so did a Galaxy S25 Ultra (Android 17) with the 2.0.0-beta.1 installer on another PC, where only SmartScreen got in the way
 

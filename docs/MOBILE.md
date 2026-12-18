@@ -139,7 +139,7 @@ Topics and methods live in `packages/protocol/src/topics.ts` (types) and
 
 Methods: `pc.info`, `music.lyrics {artist, title, album, durationMs}` (the island's LRCLIB lookup
 and cache; run off the connection's thread, since it may go to the internet), `music.control {command}`, `music.seek {positionMs}`, `music.select
-{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`, `audio.setLevel {id, level}`, `audio.setMuted {id, muted}`, `audio.setOutput {id}`, `audio.icon {id}`, `claude.answer {id, answer}`, `deck.press {id}` (off the connection's thread). Anything else gets `unknownMethod`; bad
+{sourceAppId}`, `volume.set {level}`, `volume.toggleMute`, `audio.setLevel {id, level}`, `audio.setMuted {id, muted}`, `audio.setOutput {id}`, `audio.icon {id}`, `claude.answer {id, answer}`, `pc.power {action}` (`sleep` or `shutDown`, since 2.1; the phone shows "Update Duri on the PC" for `unknownMethod`), `deck.press {id}` (off the connection's thread). Anything else gets `unknownMethod`; bad
 arguments get `badArgs`. On `sub` the PC sends each topic's current value first, under the same
 lock as live events, so a snapshot never lands after a newer event. `bye` tells the phone
 whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing (`removed`).
@@ -158,7 +158,8 @@ when the app comes to the foreground or the network changes).
 iOS suspends the app soon after it leaves the screen, and the socket goes with it. Duri Mobile
 works while it is open, which is what a desk clock is. Notifications while the phone is locked
 (say, a Claude permission prompt, which shows only while the app is open) would need Apple's push service and a server: not planned.
-`expo-keep-awake` keeps the screen on while Idle shows.
+`expo-keep-awake` keeps the screen on while Idle shows, and while the Deck does with the PC connected
+(Settings › Deck › Keep the Screen On).
 
 ## Features
 
@@ -168,7 +169,7 @@ works while it is open, which is what a desk clock is. Notifications while the p
 now playing, each on or off in Settings › Idle) and a Music page with the island's Idle Mode looks.
 It has no editing of its own; arranging things is the Deck's job. Starts from the moon on the Deck,
 or by itself after a chosen time without touches. A tap shows Done and the controls, on the Lyrics
-and Cover looks with the PC's volume; a tap on a timed line of lyrics plays the song from there.
+and Cover looks with the PC's volume; the Cover look has a progress bar to seek with; a tap on a timed line of lyrics plays the song from there.
 
 - **Night:** Settings › Idle turns the whole screen monochrome red, always or between two times of day, as StandBy does in
   low light (`mobile/src/idle/NightTint.tsx`, blend modes over everything; Android 10 and later).
@@ -194,14 +195,16 @@ date is the day and month, a 2×2 date can hold the whole month.
 
 | Widget | What it shows |
 | --- | --- |
-| Clock | Digital or analog, 12/24 h following the device, seconds optional |
+| Clock | Digital or analog, 12/24 h following the device, seconds optional, the date under the 2×2 digital one |
 | Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
-| Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city |
+| Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city. At 2×2 the next hours with 3 days, or 7 days |
 | Music | Now playing with controls; a tap opens the Music screen |
+| Lyrics | The line being sung with those around it, over the blurred cover (`deck/LyricsWidget.tsx`). With a Music widget of the same width right under it the two are drawn as one (`grid.ts › joins`); they stay two tiles in the layout, and the widget's settings can turn it off |
 | Volume | The PC's master volume, mute, and its output (tapped, the tile turns over to the list). At 1×1 the tile is the slider: slide up or down on it, tap to mute (`deck/LevelTile.tsx`) |
 | App Volumes | The volume mixer: one app, or as many as fit at 2×2, each with its level and mute; at 1×1 a slider like Volume's |
-| System | CPU, GPU and RAM in one tile; network and disk too at 2×2 |
+| System | CPU, GPU and RAM in one tile; the last minute, network and disk too at 2×2 |
 | Processor, Graphics, Memory, Network, Disk | One each, with the last minute as a graph from 2×1 on |
+| Sleep, Shut Down | `deck/PowerTile.tsx`, `remote/pc_power.rs`. Shut Down asks first and never forces programs closed |
 | Duri (later) | Timers, Claude sessions, a conversion or download in progress |
 
 **Claude permission prompts.** With Settings › Apps › Answer Permission Prompts in Duri on, a prompt
@@ -259,7 +262,7 @@ and each app's volume are on the Deck's Volume and App Volumes widgets.
   as administrator; Settings says so under the buttons.
 - Buttons are created only on the PC. The phone sends a button's id, never a path, keys or a
   command line, so a stolen phone can't run anything that isn't already on the list.
-- Lock, sleep, restart and shut down (phase 4) ask for confirmation on the phone.
+- Shut Down asks for confirmation on the phone; Sleep doesn't, since nothing is lost.
 - Removing a device on the PC drops its connection at once and forgets its key.
 
 ## Design
@@ -270,17 +273,31 @@ Following the `apple-design` skill. Citations are to the skill's HIG pages.
 island with one bold colour per app; Duri Mobile keeps that: the idle screen is the island at full
 size, and each deck tile is a small island.
 
-**Signature element: island tiles.** Deck tiles are black rounded rectangles (the island's
-`--island-bg`) in both appearances, with the app's identity colour on the icon and on the state
-(lit when active). On a light screen they read as physical keys; on a dark one as part of the
-island. This is the one bold thing; everything around it (navigation, sheets, lists, settings) is
-standard and quiet (`branding.md`: identity lives in colour and a few moments, controls stay
-familiar).
+**Signature element: tiles.** Deck tiles are rounded rectangles with the app's identity colour on the
+icon and on the state (lit when active): near black in dark appearance, white or a light tint in light
+(black ones there, as up to 2.0, looked heavy). This is the one bold thing; everything around it
+(navigation, sheets, lists, settings) is standard and quiet (`branding.md`: identity lives in colour
+and a few moments, controls stay familiar).
+
+**Themes** (Settings › Appearance › Theme, `app/themes.tsx`). One for the whole app and, if wanted,
+another for Idle.
+- Plain and pastel ones follow the light and dark appearance, or the choice made there
+  (`src/appearance.ts`). Fantasy ones and the person's own photo are always dark and have a picture
+  behind the Deck (`components/Scenery.tsx`), moving slowly there and still on Idle and with Reduce Motion.
+  Other screens take only the colours.
+- A theme is a few seed colours and maybe a scene in `src/themes.ts`; everything else is worked out
+  from them. **To add one:** an entry there and its name in both languages. `themes.test.ts` checks the
+  contrast of every pair and the names.
+- In components: `useColors()` for screens, `useTile()` and `tileStyles()` for what is on a tile. Any
+  other colour (an app's accent, a button's, a cover's) goes through `tile.tint()` for text (4.5:1) or
+  `tile.paint()` for icons and graphics (3:1), which darken or lighten it only as far as needed. A
+  part that is always dark in a light theme gets `island` from `<TileColors>`.
+
+**First launch.** `app/welcome.tsx`: the Deck, Idle, a theme to pick and what pairing needs, with Skip;
+shown once to a device without a PC, and again from Settings › About. After pairing, the Deck says once
+how it is arranged.
 
 **Appearance.**
-- The app follows the system's light and dark appearance. Settings › Appearance can fix it to light
-  or dark (`src/appearance.ts`): the user's choice, though Apple advises against an app-specific
-  setting (`dark-mode.md › Best practices`).
 - **Idle is always dark**, like the island and StandBy: a screen meant to sit lit on a desk all
   day, often at night, is the rare case the same page allows ("In rare cases, consider using only a
   dark appearance").
@@ -325,7 +342,7 @@ looks are the only continuous motion.
 | **1. Clock and music** (done: bridge, Music screen, volume, Idle with clock, date, weather, now playing and all four Idle Mode looks, night mode) | Idle with clock, date, weather and pages; Music screen; master volume; `packages/idle` moved and rendered on mobile (after the spike) | Idle runs a night on an iPad without burn-in risk or disconnect |
 | **2. Deck** (built: one home screen without tabs, the widget grid, the PC's buttons, finding the PC by name) | Widget grid with pages, sizes and edit mode (clock, date, weather, music, volume); buttons made in desktop Settings (apps, links, files, keys, text, mouse, media), mDNS | A deck built on the iPhone works the same after an IP change |
 | **3. Power tools** (done) | System widgets, macros, per-app volume and output device, Claude permission prompts on the phone | |
-| **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock/sleep/shut down | |
+| **4. Later** | Live Activities in the iPhone's Dynamic Island, touchpad and keyboard, lock and restart | |
 
 Each phase is tested on all four devices: iPhone, iPad, Android phone, Android tablet, in both
 orientations and both appearances, with the largest text size.

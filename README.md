@@ -117,7 +117,7 @@ Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck 
 - **Music and Idle.** What's playing, with its controls and lyrics, and a full-screen clock for a device on its stand, with a red Night Mode.
 - **Claude's permission prompts**, to allow or deny from the phone while the app is open (opt-in).
 
-Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
+Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer, and 2.1.0 to put the PC to sleep or shut it down from the phone. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
 
 **iPhone and iPad:** free on the App Store. **Android:** later, on Google Play.
 
