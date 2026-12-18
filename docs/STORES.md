@@ -15,7 +15,7 @@ App Review on the 17th too and withdrawn on the 18th; its changes go out with 2.
 - **App Privacy:** Coarse Location and Search History ([Privacy forms](#privacy-forms)).
 - **Content Rights:** yes. **Digital Services Act:** not a trader.
 - **Availability:** free, every country but France and China mainland; not on Apple silicon Macs or Vision Pro (never tried there).
-- **Screenshots:** `docs/store/app-store/iphone/final` and `docs/store/app-store/ipad/final`, four in each language (not in git; the README has smaller copies in `docs/media/mobile`).
+- **Screenshots:** `docs/store/app-store/iphone/final` and `docs/store/app-store/ipad/final`, six in each language (not in git; 2.0.0's are in `docs/store/app-store/archive/2.0.0`; the README has smaller copies in `docs/media/mobile`).
 - **Notes and video:** the [notes](#notes-for-the-reviewer) as edited in App Store Connect, with the demo video (YouTube, unlisted) at the top.
 
 ## Listing
@@ -51,8 +51,12 @@ BUTTONS FOR YOUR PC
 • Put several in a row as a macro, with waits between them.
 • You make buttons on the PC. What they do stays there; the phone only knows their names and looks.
 
-MUSIC
-• See what's playing on the PC, with its cover and lyrics. Play, skip, seek.
+MUSIC AND LYRICS
+• See what's playing on the PC, with its cover. Play, skip, seek.
+• Follow the lyrics line by line, in a widget or on the full screen. Tap a line to play the song from there. Lyrics are shown when they are found for a song.
+
+THEMES
+• Plain colors, pastels and moving backgrounds, or your own photo. Idle can have a different one.
 
 IDLE
 • A full-screen clock with the date, weather and music for a device on its stand.
@@ -86,8 +90,12 @@ BİLGİSAYARIN İÇİN DÜĞMELER
 • Birkaçını aralarında beklemelerle arka arkaya dizip makro yap.
 • Düğmeleri bilgisayarda yaparsın. Ne yaptıkları orada kalır; telefon yalnızca adlarını ve görünüşlerini bilir.
 
-MÜZİK
-• Bilgisayarda çalanı kapağı ve sözleriyle gör. Oynat, geç, ileri sar.
+MÜZİK VE ŞARKI SÖZLERİ
+• Bilgisayarda çalanı kapağıyla gör. Oynat, geç, ileri sar.
+• Sözleri satır satır takip et, ister widget'ta ister tam ekranda. Bir satıra dokun, şarkı oradan çalsın. Sözler, o şarkı için bulunabildiğinde görünür.
+
+TEMALAR
+• Sade renkler, pasteller, hareketli arka planlar ya da kendi fotoğrafın. Bekleme'nin teması ayrı olabilir.
 
 BEKLEME
 • Standında duran cihaz için tarih, hava durumu ve müzikle tam ekran saat.
@@ -146,9 +154,10 @@ With 2.0.1's changes, which were never released. Release the desktop 2.1 first: 
 | Play, icon | 1 | `store/play-icon.png`, 512 × 512 |
 | Play, feature graphic | 1 | `store/play-feature.png`, 1024 × 500 |
 
-Show the Deck, Idle's clock, Music, a button being made. Use a song, cover and lyrics we may show
-(our own or freely licensed), no private names on the buttons, and no Android device or status bar in
-Apple's pictures.
+The pictures of 2.1 show the Deck, lyrics, Idle's clock, the widgets, themes and arranging the Deck. The song in
+them ("Night Road" / "Gece Yolu"), its cover and its lyrics were made for the pictures, as were the
+apps' icons: never show a real song, cover, lyrics or logo. No private names on the buttons, and no
+Android device or status bar in Apple's pictures.
 
 ## Privacy forms
 
