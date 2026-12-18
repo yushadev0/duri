@@ -106,15 +106,18 @@ Duri's features are called **apps**. Each one can be switched off in Settings �
 Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck of buttons for it.
 
 <p align="center">
-  <img src="docs/media/mobile/iphone-1.png" width="24%" alt="Duri Mobile's Deck: clock, weather, volume, date, how busy the PC is, and buttons" />
-  <img src="docs/media/mobile/iphone-2.png" width="24%" alt="Idle: a full-screen clock with the date and the weather" />
-  <img src="docs/media/mobile/iphone-3.png" width="24%" alt="Widgets for the processor, graphics, memory, network and disk" />
-  <img src="docs/media/mobile/iphone-4.png" width="24%" alt="Arranging the Deck: moving, resizing and removing widgets" />
+  <img src="docs/media/mobile/iphone-1.png" width="32%" alt="Duri Mobile's Deck: clock, weather, volume, music, how busy the PC is, date and buttons" />
+  <img src="docs/media/mobile/iphone-2.png" width="32%" alt="The Lyrics widget joined with Music: the song's lyrics line by line over its cover" />
+  <img src="docs/media/mobile/iphone-3.png" width="32%" alt="Idle: a full-screen clock with the date, the weather and the song" />
+  <img src="docs/media/mobile/iphone-4.png" width="32%" alt="Widgets for the processor, graphics, memory, network, weather and date" />
+  <img src="docs/media/mobile/iphone-5.png" width="32%" alt="One Deck in three themes: Nebula, Lavender and Durian" />
+  <img src="docs/media/mobile/iphone-6.png" width="32%" alt="Arranging the Deck: moving, resizing and removing widgets" />
 </p>
 
 - **The Deck.** A grid of widgets you arrange yourself: clock, world clocks, date, weather, music, volume, the volume of each app, and the PC's processor, graphics, memory, network and disks.
 - **Buttons.** Made on the PC in Settings › Duri Mobile: open an app, a website or a file, press keys, type text, click, control media, or several in a row as a macro. What a button does stays on the PC; the phone only knows its name and its looks.
 - **Music and Idle.** What's playing, with its controls and lyrics, and a full-screen clock for a device on its stand, with a red Night Mode.
+- **Themes.** Plain colors, pastels, moving backgrounds or your own photo; Idle can have a different one.
 - **Claude's permission prompts**, to allow or deny from the phone while the app is open (opt-in).
 
 Pair it once in **Settings › Duri Mobile** by scanning a code; it needs Duri 2.0.0 or newer, and 2.1.0 to put the PC to sleep or shut it down from the phone. The connection stays on your own network and is encrypted from the PC to the phone, with no account and no server in between ([privacy policy](docs/PRIVACY.md)).
