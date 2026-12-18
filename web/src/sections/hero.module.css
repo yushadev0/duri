@@ -220,14 +220,11 @@
   .taskbar {
     text-align: center;
   }
-  .sun {
-    width: 120px;
-  }
 }
 
-/* A phone at night: the durian keeps its room even if the page grows past the screen,
-   and the moon is small and dim, beside it and below the text. */
-@media (max-width: 700px) and (prefers-color-scheme: dark) {
+/* On a phone the durian keeps its room even if the page grows past the screen, and the
+   sun (the moon, at night) is small, beside it and below the text. */
+@media (max-width: 700px) {
   .desktop {
     height: auto;
     min-height: max(620px, 100svh);
@@ -241,6 +238,11 @@
     left: auto;
     right: 26px;
     bottom: calc(var(--sea) + min(40vw, 230px));
+    box-shadow: 0 0 50px 14px var(--sun-glow);
+  }
+}
+@media (max-width: 700px) and (prefers-color-scheme: dark) {
+  .sun {
     background: #c9cbb8;
     box-shadow: 0 0 50px 14px rgb(190 214 200 / 0.16);
   }
