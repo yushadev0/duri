@@ -11,7 +11,8 @@ describe("stored options", () => {
     expect(readOptions("weather", { days: 7, seconds: true })).toEqual({ days: 7 });
     expect(readOptions("weather", { days: 5 })).toBeUndefined();
     expect(readOptions("lyrics", { join: false })).toEqual({ join: false });
-    expect(readOptions("lyrics", { join: true })).toBeUndefined();
+    expect(readOptions("lyrics", { join: true, background: "cover", cover: true })).toBeUndefined();
+    expect(readOptions("lyrics", { background: "theme", cover: false })).toEqual({ background: "theme", cover: false });
     expect(readOptions("disk", { drive: "D:", city: tokyo })).toEqual({ drive: "D:" });
     expect(readOptions("mixer", { app: { id: "a1", name: "Spotify", path: "x" } })).toEqual({ app: { id: "a1", name: "Spotify" } });
     expect(readOptions("mixer", { app: { id: 5, name: "x" } })).toBeUndefined();

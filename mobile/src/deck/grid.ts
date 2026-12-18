@@ -244,6 +244,9 @@ export interface Join {
   part: "top" | "bottom";
   from: number;
   full: number;
+  /** Both as the Lyrics widget says: on the theme's tile, and without the picture of the cover. */
+  plain: boolean;
+  bare: boolean;
 }
 
 /** Lyrics with Music right under them, both two wide: drawn as one tile, unless that was turned off. They stay two in the layout. */
@@ -256,8 +259,9 @@ export function joins(page: Page, cell: number): Map<string, Join> {
     if (!under) continue;
     const from = tileSize(top.size, cell).height + GAP;
     const full = from + tileSize(under.size, cell).height;
-    out.set(top.id, { part: "top", from: 0, full });
-    out.set(under.id, { part: "bottom", from, full });
+    const look = { plain: top.options?.background === "theme", bare: top.options?.cover === false };
+    out.set(top.id, { part: "top", from: 0, full, ...look });
+    out.set(under.id, { part: "bottom", from, full, ...look });
   }
   return out;
 }

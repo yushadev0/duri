@@ -5,7 +5,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
-import { add, DEFAULT_PAGES, find, prune, readPages, type Grid, type Page, type Size, type TileKind } from "./grid";
+import { add, DEFAULT_PAGES, find, joins, prune, readPages, type Grid, type Page, type Size, type TileKind } from "./grid";
 import { readOptions, type Options } from "./options";
 
 export type Orientation = "portrait" | "landscape";
@@ -85,6 +85,9 @@ export const closeSettings = () => set({ flip: null });
 
 /** A tile by its id, whichever layout it is in. */
 export const itemOf = (id: string) => ORIENTATIONS.map((o) => find(state.layouts[o] ?? [], id)).find(Boolean) ?? find(DEFAULT_PAGES, id);
+
+/** Whether Lyrics is drawn as one with a Music widget, in a layout that was saved. */
+export const isJoined = (id: string) => ORIENTATIONS.some((o) => state.layouts[o]?.some((page) => joins(page, 1).has(id)));
 
 /** What was set on a widget's back, in both layouts: it is the same widget in each. */
 export function setOptions(id: string, options: Options) {

@@ -86,7 +86,7 @@ export default function Deck() {
       {awake && focused && status.state === "connected" && <Awake />}
       {/* Behind an open card, nothing for a screen reader to land on. */}
       <View style={s.fill} importantForAccessibility={flip ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={!!flip}>
-        <Screen title={t("deck.title")} action={actions} scroll={false} behind={<Scenery place="app" still={!focused} />}>
+        <Screen title={t("deck.title")} action={actions} scroll={false} behind={<Scenery place="app" still={!focused} dim={!pc || status.state === "failed"} />}>
           {/* The clock and the weather work without the PC; its own tiles dim. */}
           <PcGate has>
             <View style={s.grid}>

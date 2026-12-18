@@ -2,10 +2,9 @@ import "@/i18n";
 import "@/appearance";
 import { Stack, router, usePathname } from "expo-router";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { useIdleSettings } from "@/idle/settings";
 import { PermissionLayer } from "@/claude/PermissionLayer";
 import { LinkProvider } from "@/link/LinkProvider";
@@ -39,6 +38,9 @@ function useAutoIdle() {
   };
 }
 
+/** On iOS the bar always lies over the page, blurred; Screen leaves room for its real height. */
+const BAR = Platform.OS === "ios" ? ({ headerTransparent: true, headerBlurEffect: "regular" } as const) : {};
+
 export default function RootLayout() {
   const { t } = useTranslation();
   const touched = useAutoIdle();
@@ -47,15 +49,14 @@ export default function RootLayout() {
   return (
     <View style={{ flex: 1 }} onTouchStart={touched}>
       <LinkProvider>
-        <StatusBar style="auto" />
         {/* The navigation bars' colours. */}
         <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: c.brand, background: c.background as string, card: c.background as string, text: c.label as string } }}>
-          <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
-            <Stack.Screen name="index" options={{ headerShown: false, title: t("deck.title") }} />
+          <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal", statusBarStyle: c.dark ? "light" : "dark" }}>
+            <Stack.Screen name="index" options={{ headerShown: false, title: t("deck.title"), statusBarHidden: true, navigationBarHidden: true }} />
             <Stack.Screen name="music" options={{ title: t("music.title"), headerTransparent: true }} />
-            <Stack.Screen name="settings" options={{ title: t("pc.title") }} />
-            <Stack.Screen name="themes" options={{ title: t("themes.title") }} />
-            <Stack.Screen name="add-widget" options={{ presentation: "modal", title: t("deck.add") }} />
+            <Stack.Screen name="settings" options={{ title: t("pc.title"), ...BAR }} />
+            <Stack.Screen name="themes" options={{ title: t("themes.title"), ...BAR }} />
+            <Stack.Screen name="add-widget" options={{ presentation: "modal", title: t("deck.add"), ...BAR }} />
             <Stack.Screen name="welcome" options={{ presentation: "fullScreenModal", headerShown: false, animation: "fade" }} />
             <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
             {/* Always dark, nothing else on screen. */}
@@ -68,6 +69,8 @@ export default function RootLayout() {
                 // The screen's own options: iOS ignores expo-status-bar over a modal.
                 statusBarHidden: true,
                 autoHideHomeIndicator: true,
+                // The same on Android, here and on the Deck: a swipe from the edge shows it for a moment.
+                navigationBarHidden: true,
               }}
             />
           </Stack>

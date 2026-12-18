@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { photoUri, useAppearance, type Place } from "@/appearance";
 import { ScenePicture } from "@/components/Scenery";
+import { useReduceMotion } from "@/idle/MusicPage";
 import { DigitalClock, useNow } from "@/idle/widgets";
 import { accents, TileColors, type, useColors } from "@/theme";
 import { idleLook, lookOf, PHOTO_DIM, THEME_DEFS, type ThemeId } from "@/themes";
@@ -15,6 +16,7 @@ export function Preview({ place, theme }: { place: Place; theme: ThemeId }) {
   const c = useColors();
   const appearance = useAppearance();
   const now = useNow(60_000);
+  const reduceMotion = useReduceMotion();
   const idle = place === "idle";
   const look = lookOf(theme, c.dark);
   const tile = idle ? idleLook(theme) : look.tile;
@@ -28,7 +30,7 @@ export function Preview({ place, theme }: { place: Place; theme: ThemeId }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {scene && <ScenePicture scene={scene} {...PREVIEW} />}
+      {scene && <ScenePicture key={theme} scene={scene} {...PREVIEW} still={idle || reduceMotion} />}
       {uri && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" resizeMethod="resize" />}
       {(uri || (idle && scene)) && <View style={[StyleSheet.absoluteFill, { backgroundColor: "#000000", opacity: uri ? PHOTO_DIM : 0.55 }]} />}
       <TileColors value={tile}>

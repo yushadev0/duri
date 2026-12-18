@@ -69,8 +69,6 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      {/* iOS's navigation bar reaches over the content, as on the add sheet. */}
-      {Platform.OS === "ios" && <View style={{ height: 70 }} />}
       <Section title={t("pc.thisPc")} footer={t("pc.network")}>
         <Row
           title={pc?.name ?? t("pc.notPaired")}

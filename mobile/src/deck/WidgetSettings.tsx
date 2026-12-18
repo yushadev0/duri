@@ -7,7 +7,7 @@ import * as Haptics from "expo-haptics";
 import { Check, Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Linking, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { language } from "@/i18n";
 import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
@@ -18,7 +18,7 @@ import { CardList } from "./CardList";
 import type { Item } from "./grid";
 import { AppIcon, useAppName, useWanted } from "./mixer";
 import { orderApps, orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
-import { setOptions } from "./store";
+import { isJoined, setOptions } from "./store";
 
 const SEARCH_AFTER = 300;
 
@@ -214,7 +214,7 @@ function Toggle({ title, value, onChange }: { title: string; value: boolean; onC
       <Text style={[s.title, s.grow]} maxFontSizeMultiplier={SCALE}>
         {title}
       </Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: tile.accents.go }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: tile.accents.go }} thumbColor={Platform.OS === "android" && value ? "#ffffff" : undefined} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden />
     </Pressable>
   );
 }
@@ -317,10 +317,21 @@ export function WidgetSettings({ item }: { item: Item }) {
       );
     case "lyrics":
       return (
-        <View>
+        <CardList>
+          <Note>{t("deck.options.background")}</Note>
+          <Choices
+            label={t("deck.options.background")}
+            value={options.background ?? "cover"}
+            options={[
+              { value: "cover", label: t("deck.options.backgroundCover") },
+              { value: "theme", label: t("deck.options.backgroundTheme") },
+            ]}
+            onChange={(to) => change({ background: to === "theme" ? "theme" : undefined })}
+          />
           <Toggle title={t("deck.options.join")} value={options.join !== false} onChange={(on) => change({ join: on ? undefined : false })} />
+          {isJoined(item.id) && <Toggle title={t("deck.options.hideCover")} value={options.cover === false} onChange={(hide) => change({ cover: hide ? false : undefined })} />}
           <Note>{t("deck.options.joinHint")}</Note>
-        </View>
+        </CardList>
       );
     case "disk":
       return <Drives drive={options.drive} onChange={(drive) => change({ drive })} />;

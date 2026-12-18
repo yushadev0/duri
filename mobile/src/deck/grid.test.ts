@@ -185,8 +185,9 @@ it("joins lyrics and the music right under them", () => {
   const lyrics: Item = { id: "l", kind: "lyrics", size: "2x2", col: 1, row: 0 };
   const music: Item = { id: "m", kind: "music", size: "2x1", col: 1, row: 2 };
   const both = joins([music, lyrics], 100);
-  expect(both.get("l")).toEqual({ part: "top", from: 0, full: 300 + 2 * GAP });
-  expect(both.get("m")).toEqual({ part: "bottom", from: 200 + 2 * GAP, full: 300 + 2 * GAP });
+  expect(both.get("l")).toEqual({ part: "top", from: 0, full: 300 + 2 * GAP, plain: false, bare: false });
+  expect(both.get("m")).toEqual({ part: "bottom", from: 200 + 2 * GAP, full: 300 + 2 * GAP, plain: false, bare: false });
+  expect(joins([{ ...lyrics, options: { background: "theme", cover: false } }, music], 100).get("m")).toMatchObject({ plain: true, bare: true });
   expect(joins([lyrics, { ...music, col: 0 }], 100).size).toBe(0);
   expect(joins([lyrics, { ...music, row: 3 }], 100).size).toBe(0);
   expect(joins([lyrics, { ...music, size: "1x1" }], 100).size).toBe(0);

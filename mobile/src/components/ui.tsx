@@ -6,7 +6,7 @@
 import * as Haptics from "expo-haptics";
 import { Minus, Plus } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View, type ColorValue } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View, type ColorValue } from "react-native";
 import { type, useColors, useTile } from "@/theme";
 
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
@@ -76,6 +76,8 @@ export function SwitchRow({ title, detail, value, onChange }: { title: string; d
           value={value}
           onValueChange={onChange}
           trackColor={{ true: c.brand }}
+          // Android's own is teal in every theme.
+          thumbColor={Platform.OS === "android" && value ? c.onBrand : undefined}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
         />

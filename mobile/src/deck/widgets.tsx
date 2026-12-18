@@ -124,7 +124,10 @@ function ClockWidget({ size, width, height, options }: Props) {
   const face = analog ? (
     <AnalogClock now={now} seconds={seconds} size={Math.min(width, height - room) - 20} />
   ) : (
-    <DigitalClock now={now} seconds={seconds} size={Math.round(Math.min((height - room) * 0.5, width * (seconds ? 0.2 : 0.28)))} />
+    // As wide as the tile, and a new text when the seconds come or go, so it is never cut to the width of the one before.
+    <View key={seconds ? "seconds" : "minutes"} style={s.city}>
+      <DigitalClock now={now} seconds={seconds} size={Math.round(Math.min((height - room) * 0.5, width * (seconds ? 0.2 : 0.28)))} />
+    </View>
   );
   return (
     <View
@@ -382,10 +385,13 @@ function MusicWidget({ size, width, height, join }: Props) {
   const live = status.state === "connected";
   const playing = !!state?.available && !!state.title;
   const mine = playing && artwork?.trackKey === state.trackKey;
-  const cover = mine ? artwork.dataUrl : null;
+  const picture = mine ? artwork.dataUrl : null;
+  // Joined to the lyrics above, their settings say what shows.
+  const cover = join?.bare ? null : picture;
+  const backdrop = join && !join.plain && size !== "1x1" ? picture : null;
   // On the cover, darkened, it is white in every theme.
   const own = useTile();
-  const tile = cover && (size === "2x2" || join) ? island : own;
+  const tile = (cover && size === "2x2") || backdrop ? island : own;
   const s = useS(tile);
   const accent = mine ? tile.tint(artwork.accent) : tile.accents.music;
   const open = () => router.push("/music");
@@ -436,7 +442,8 @@ function MusicWidget({ size, width, height, join }: Props) {
 
   if (big) {
     return (
-      <View style={[s.fill, dim]}>
+      <View style={[s.fill, join?.bare && s.middle, dim]}>
+        {!cover && backdrop && join && <Backdrop cover={backdrop} width={width} height={height} join={join} />}
         {cover && (
           <>
             <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} />
@@ -444,8 +451,8 @@ function MusicWidget({ size, width, height, join }: Props) {
             <View style={s.foot} />
           </>
         )}
-        <Tap label={label} hint={t("music.open")} onPress={open} style={s.bigSong}>
-          {!cover && (
+        <Tap label={label} hint={t("music.open")} onPress={open} style={join?.bare ? undefined : s.bigSong}>
+          {!cover && !join?.bare && (
             <View style={s.bigIcon}>
               <Music size={Math.round(height * 0.24)} color={accent} />
             </View>
@@ -459,8 +466,8 @@ function MusicWidget({ size, width, height, join }: Props) {
   const side = Math.min(height - 24, Math.round(width * 0.36));
   return (
     <View style={[s.pad, s.row, dim]}>
-      {cover && join && <Backdrop cover={cover} width={width} height={height} join={join} />}
-      <Tap label={label} hint={t("music.open")} onPress={open}>
+      {backdrop && join && <Backdrop cover={backdrop} width={width} height={height} join={join} />}
+      {!join?.bare && <Tap label={label} hint={t("music.open")} onPress={open}>
         {cover ? (
           <Image source={{ uri: cover }} style={{ width: side, height: side, borderRadius: 12 }} />
         ) : (
@@ -468,9 +475,9 @@ function MusicWidget({ size, width, height, join }: Props) {
             <Music size={Math.round(side * 0.4)} color={accent} />
           </View>
         )}
-      </Tap>
-      <View style={s.grow}>
-        <Tap hidden onPress={open}>
+      </Tap>}
+      <View style={[s.grow, join?.bare && s.bareNames]}>
+        <Tap label={label} hint={t("music.open")} hidden={!join?.bare} onPress={open}>
           {names}
         </Tap>
         {controls}
@@ -724,6 +731,7 @@ const useS = tileStyles((tile) => ({
   degrees: { width: 30, textAlign: "right", fontVariant: ["tabular-nums"] },
   range: { flex: 1, height: 5, borderRadius: 2.5, backgroundColor: tile.fill },
   rangeFill: { position: "absolute", top: 0, bottom: 0, minWidth: 5, borderRadius: 2.5, backgroundColor: tile.paint(accents.timer) },
+  bareNames: { paddingHorizontal: 4 },
   noCover: { borderRadius: 12, backgroundColor: tile.well, alignItems: "center", justifyContent: "center" },
   controls: { flexDirection: "row", justifyContent: "space-between" },
   controlsBig: { justifyContent: "space-evenly", height: 56, paddingBottom: 6 },

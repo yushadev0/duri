@@ -159,7 +159,8 @@ iOS suspends the app soon after it leaves the screen, and the socket goes with i
 works while it is open, which is what a desk clock is. Notifications while the phone is locked
 (say, a Claude permission prompt, which shows only while the app is open) would need Apple's push service and a server: not planned.
 `expo-keep-awake` keeps the screen on while Idle shows, and while the Deck does with the PC connected
-(Settings › Deck › Keep the Screen On).
+(Settings › Deck › Keep the Screen On). Both fill the screen: the time and battery at the top
+and the system's bar at the bottom are hidden (`statusBarHidden`, `navigationBarHidden`).
 
 ## Features
 
@@ -199,7 +200,7 @@ date is the day and month, a 2×2 date can hold the whole month.
 | Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
 | Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city. At 2×2 the next hours with 3 days, or 7 days |
 | Music | Now playing with controls; a tap opens the Music screen |
-| Lyrics | The line being sung with those around it, over the blurred cover (`deck/LyricsWidget.tsx`). With a Music widget of the same width right under it the two are drawn as one (`grid.ts › joins`); they stay two tiles in the layout, and the widget's settings can turn it off |
+| Lyrics | The line being sung with those around it, over the blurred cover (`deck/LyricsWidget.tsx`). With a Music widget of the same width right under it the two are drawn as one (`grid.ts › joins`); they stay two tiles in the layout, and the widget's settings can turn it off, put both on the theme's tile instead of the cover, or leave the cover's picture out |
 | Volume | The PC's master volume, mute, and its output (tapped, the tile turns over to the list). At 1×1 the tile is the slider: slide up or down on it, tap to mute (`deck/LevelTile.tsx`) |
 | App Volumes | The volume mixer: one app, or as many as fit at 2×2, each with its level and mute; at 1×1 a slider like Volume's |
 | System | CPU, GPU and RAM in one tile; the last minute, network and disk too at 2×2 |
@@ -282,7 +283,7 @@ and a few moments, controls stay familiar).
 **Themes** (Settings › Appearance › Theme, `app/themes.tsx`). One for the whole app and, if wanted,
 another for Idle.
 - Plain and pastel ones follow the light and dark appearance, or the choice made there
-  (`src/appearance.ts`). Fantasy ones and the person's own photo are always dark and have a picture
+  (`src/appearance.ts`). Moving ones and the person's own photo are always dark and have a picture
   behind the Deck (`components/Scenery.tsx`), moving slowly there and still on Idle and with Reduce Motion.
   Other screens take only the colours.
 - A theme is a few seed colours and maybe a scene in `src/themes.ts`; everything else is worked out

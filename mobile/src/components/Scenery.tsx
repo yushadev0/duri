@@ -1,5 +1,5 @@
 /**
- * What lies behind the Deck and Idle in a fantasy theme or with the person's
+ * What lies behind the Deck and Idle in a moving theme or with the person's
  * own photo. The lights are pictures drawn once and moved by the native
  * driver, so nothing runs in JavaScript while they drift. Plain themes have
  * none of it.
@@ -58,7 +58,36 @@ function Detail({ kind, w, h }: { kind: Scene["detail"]; w: number; h: number })
   }
 }
 
-/** The sky and its details, without the lights. */
+/** Details that drift: how far in one round, in screens, and how long it takes. Two copies follow each other, so there is no seam. */
+const DRIFT: Partial<Record<Scene["detail"], { x: number; y: number; ms: number }>> = {
+  stars: { x: -1, y: 0, ms: 70_000 },
+  bubbles: { x: 0, y: -1, ms: 32_000 },
+};
+
+/** Stars pass by slowly; bubbles rise. */
+const Drifting = memo(function Drifting({ kind, w, h, still }: { kind: Scene["detail"]; w: number; h: number; still: boolean }) {
+  const at = useRef(new Animated.Value(0)).current;
+  const { x, y, ms } = DRIFT[kind]!;
+  useEffect(() => {
+    if (still) return;
+    at.setValue(0);
+    const loop = Animated.loop(Animated.timing(at, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [at, ms, still]);
+  const by = (n: number) => at.interpolate({ inputRange: [0, 1], outputRange: [0, n] });
+  return (
+    <Animated.View style={{ position: "absolute", left: 0, top: 0, width: w, height: h, transform: [{ translateX: by(x * w) }, { translateY: by(y * h) }] }}>
+      {[0, 1].map((i) => (
+        <Svg key={i} width={w} height={h} style={{ position: "absolute", left: -x * w * i, top: -y * h * i }}>
+          <Detail kind={kind} w={w} h={h} />
+        </Svg>
+      ))}
+    </Animated.View>
+  );
+});
+
+/** The sky, and the details that stay put. */
 const Sky = memo(function Sky({ scene, w, h, plain }: { scene: Scene; w: number; h: number; plain?: boolean }) {
   const last = scene.sky.length - 1;
   return (
@@ -75,21 +104,28 @@ const Sky = memo(function Sky({ scene, w, h, plain }: { scene: Scene; w: number;
         </LinearGradient>
       </Defs>
       <Rect width={w} height={h} fill="url(#sky)" />
-      {!plain && <Detail kind={scene.detail} w={w} h={h} />}
+      {!plain && !DRIFT[scene.detail] && <Detail kind={scene.detail} w={w} h={h} />}
     </Svg>
   );
 });
 
-/** One light, at its place. It swings out and back, each at its own pace. */
-const Light = memo(function Light({ glow, w, h, pace, still }: { glow: Glow; w: number; h: number; pace: number; still: boolean }) {
+/** Swings between -1 and 1 for ever, `pace` ms from the middle to an end. */
+function useSwing(pace: number, still: boolean) {
   const at = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (still) return;
-    const swing = (toValue: number, duration: number) => Animated.timing(at, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([swing(1, pace), swing(-1, pace * 2), swing(0, pace)]));
+    const swing = (toValue: number, duration: number, easing: (v: number) => number) => Animated.timing(at, { toValue, duration, easing, useNativeDriver: true });
+    const both = Easing.inOut(Easing.sin);
+    const loop = Animated.loop(Animated.sequence([swing(1, pace, Easing.out(Easing.sin)), swing(-1, pace * 2, both), swing(0, pace, Easing.in(Easing.sin))]));
     loop.start();
     return () => loop.stop();
   }, [at, pace, still]);
+  return at;
+}
+
+/** One light, at its place. Each swings out and back at its own pace, the other way from the one before. */
+const Light = memo(function Light({ glow, w, h, pace, way, still }: { glow: Glow; w: number; h: number; pace: number; way: 1 | -1; still: boolean }) {
+  const at = useSwing(pace, still);
   const width = 2 * glow.rx * w;
   const height = 2 * glow.ry * h;
   const by = (n: number) => at.interpolate({ inputRange: [-1, 1], outputRange: [-n, n] });
@@ -102,10 +138,10 @@ const Light = memo(function Light({ glow, w, h, pace, still }: { glow: Glow; w: 
         width,
         height,
         transform: [
-          { translateX: by(w * 0.12) },
-          { translateY: by(h * -0.035) },
+          { translateX: by(w * 0.32 * way) },
+          { translateY: by(h * -0.07) },
           { rotate: `${glow.turn ?? 0}deg` },
-          { scale: at.interpolate({ inputRange: [-1, 1], outputRange: [0.92, 1.12] }) },
+          { scale: at.interpolate({ inputRange: [-1, 1], outputRange: [0.8, 1.2] }) },
         ],
       }}
     >
@@ -129,8 +165,9 @@ export function ScenePicture({ scene, w, h, still = true, plain }: { scene: Scen
     <>
       <Sky scene={scene} w={w} h={h} plain={plain} />
       {scene.glows.map((glow, i) => (
-        <Light key={i} glow={glow} w={w} h={h} pace={9000 + i * 2600} still={still} />
+        <Light key={i} glow={glow} w={w} h={h} pace={3600 + i * 1100} way={i % 2 ? -1 : 1} still={still} />
       ))}
+      {!plain && DRIFT[scene.detail] && <Drifting kind={scene.detail} w={w} h={h} still={still} />}
     </>
   );
 }
@@ -138,8 +175,8 @@ export function ScenePicture({ scene, w, h, still = true, plain }: { scene: Scen
 /** What Idle keeps of a scene: it is lit for hours, often at night. */
 const IDLE_DIM = 0.55;
 
-/** `still`: not moving, as while another screen covers it. Idle never moves. */
-export function Scenery({ place, still }: { place: Place; still?: boolean }) {
+/** `still`: not moving, as while another screen covers it. Idle never moves. `dim`: text lies right on it. */
+export function Scenery({ place, still, dim }: { place: Place; still?: boolean; dim?: boolean }) {
   const appearance = useAppearance();
   const { width: w, height: h } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
@@ -151,7 +188,7 @@ export function Scenery({ place, still }: { place: Place; still?: boolean }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.clip]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {scene ? <ScenePicture scene={scene} w={w} h={h} still={still || idle || reduceMotion} /> : <Image source={{ uri: uri! }} style={StyleSheet.absoluteFill} resizeMode="cover" resizeMethod="resize" />}
-      {(idle || uri) && <View style={[StyleSheet.absoluteFill, { backgroundColor: "#000000", opacity: uri ? PHOTO_DIM : IDLE_DIM }]} />}
+      {(idle || dim || uri) && <View style={[StyleSheet.absoluteFill, { backgroundColor: "#000000", opacity: uri ? PHOTO_DIM : IDLE_DIM }]} />}
     </View>
   );
 }

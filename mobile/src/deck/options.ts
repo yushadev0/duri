@@ -21,6 +21,10 @@ export interface Options {
   city?: City;
   /** Lyrics: false keeps them apart from a Music widget under them. */
   join?: false;
+  /** Lyrics: on the theme's own tile. Without it, over the song's cover, blurred. */
+  background?: "theme";
+  /** Lyrics: false leaves the cover out of the Music widget joined to it. */
+  cover?: false;
   /** Disk: the drive shown first, "D:". Without it, Windows' own. */
   drive?: string;
   /** App volumes: the app shown first. Without it, the one heard last. The name is for while it's closed. */
@@ -49,6 +53,8 @@ export function readOptions(kind: string, raw: unknown): Options | undefined {
   if (kind === "clock" && typeof r.seconds === "boolean") out.seconds = r.seconds;
   if (kind === "weather" && (r.days === 3 || r.days === 7)) out.days = r.days;
   if (kind === "lyrics" && r.join === false) out.join = false;
+  if (kind === "lyrics" && r.background === "theme") out.background = "theme";
+  if (kind === "lyrics" && r.cover === false) out.cover = false;
   const city = kind === "clock" || kind === "weather" ? readCity(r.city) : null;
   if (city) out.city = city;
   if (kind === "disk" && typeof r.drive === "string" && r.drive) out.drive = r.drive;

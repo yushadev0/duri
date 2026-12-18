@@ -13,7 +13,7 @@ import * as Haptics from "expo-haptics";
 import { Minus, MoveDiagonal2, SlidersHorizontal } from "lucide-react-native";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type LayoutChangeEvent } from "react-native";
+import { Animated, PanResponder, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type LayoutChangeEvent } from "react-native";
 import { useReduceMotion } from "@/idle/MusicPage";
 import { useLink } from "@/link/LinkProvider";
 import { tileStyles, type, useColors, useTile } from "@/theme";
@@ -76,9 +76,11 @@ export function DeckGrid() {
   if (!held) order.current = pages.flatMap((p) => [...p].sort(readingOrder).map((i) => i.id));
   const tiles = pages
     .flatMap((p, on) => {
+      // On whole pixels, or a joined pair shows a hairline between its parts.
+      const whole = PixelRatio.roundToNearestPixel;
       // Apart while editing: they are two tiles to move.
       const joined = editing ? null : joins(p, grid.cell);
-      return p.map((item) => ({ item, join: joined?.get(item.id), x: on * box.w + grid.left + item.col * (grid.cell + GAP), y: grid.top + item.row * (grid.cell + GAP) }));
+      return p.map((item) => ({ item, join: joined?.get(item.id), x: whole(on * box.w + grid.left + item.col * (grid.cell + GAP)), y: whole(grid.top + item.row * (grid.cell + GAP)) }));
     })
     .sort((a, b) => order.current.indexOf(a.item.id) - order.current.indexOf(b.item.id));
   const landing = tiles.find((p) => p.item.id === held);
@@ -558,13 +560,13 @@ const Tile = memo(function Tile({ item, join, x, y, grid, editing, lifted, away,
           <Pressable
             onLongPress={edit}
             accessible={false}
-            style={[s.card, join && (join.part === "top" ? s.joinTop : s.joinBottom)]}
+            style={[s.card, join && (join.part === "top" ? [s.joinTop, !join.plain && s.overlap] : s.joinBottom)]}
             pointerEvents={editing ? "none" : "auto"}
             accessibilityElementsHidden={editing}
             importantForAccessibility={editing ? "no-hide-descendants" : "auto"}
           >
             {/* At its full size, in the middle: the frame uncovers it. */}
-            <Animated.View style={{ width, height: join?.part === "top" ? height + GAP : height, opacity: fade }}>
+            <Animated.View style={{ width, height: join?.part === "top" ? height + GAP + 1 : height, opacity: fade }}>
               <TileContent item={item} width={width} height={height} join={join} />
             </Animated.View>
           </Pressable>
@@ -654,6 +656,8 @@ const useS = tileStyles((tile) => ({
   card: { flex: 1, backgroundColor: tile.bg, borderRadius: 22, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   // Over the gap, to meet the tile below.
   joinTop: { marginBottom: -GAP, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, justifyContent: "flex-start" },
+  // A little under it: where they only touch, a hairline of the tiles' own colour shows.
+  overlap: { marginBottom: -GAP - 1 },
   joinBottom: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   burst: { alignItems: "center", justifyContent: "center" },
   ghost: { position: "absolute", borderRadius: 22, borderWidth: 1 },

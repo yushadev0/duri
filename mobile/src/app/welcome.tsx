@@ -94,7 +94,7 @@ export default function Welcome() {
 
   return (
     <View style={[s.fill, { backgroundColor: c.background, paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>
-      <Scenery place="app" still />
+      <Scenery place="app" still dim />
       <View style={s.top}>
         {!last && (
           <Pressable onPress={close} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [s.skip, pressed && s.pressed]}>

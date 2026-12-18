@@ -29,8 +29,6 @@ export default function Themes() {
 
   return (
     <Screen>
-      {/* iOS's navigation bar reaches over the content, as on Settings. */}
-      {Platform.OS === "ios" && <View style={s.top} />}
       <View style={s.places}>
         <Segments<Place>
           label={t("appearance.theme")}
@@ -84,7 +82,6 @@ export default function Themes() {
 }
 
 const s = StyleSheet.create({
-  top: { height: 70 },
   places: { marginHorizontal: 16, marginTop: 16 },
   swatches: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 8, paddingVertical: 12, rowGap: 12 },
   thumb: { width: 36, height: 36, borderRadius: 8 },

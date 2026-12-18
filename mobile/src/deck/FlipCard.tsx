@@ -24,7 +24,7 @@ const TURN_MS = 460;
 const FADE_MS = 180;
 /** The card at most; less on a small screen or over the keyboard. */
 const WIDTH = 380;
-const HEIGHTS: Record<SettingsKind, number> = { clock: 490, weather: 430, lyrics: 220, disk: 340, volume: 340, mixer: 380 };
+const HEIGHTS: Record<SettingsKind, number> = { clock: 490, weather: 430, lyrics: 330, disk: 340, volume: 340, mixer: 380 };
 const MARGIN = 16;
 
 interface Area {
@@ -73,7 +73,9 @@ function Card({ flip, area }: { flip: Flip; area: Area }) {
   const moved = opened.w !== area.w || opened.h > area.h + 100;
   const fades = reduceMotion || moved;
 
-  const item = itemOf(flip.id);
+  // As large as it is on screen: the other orientation may have it in another size, and what is on by itself depends on it.
+  const found = itemOf(flip.id);
+  const item = found && { ...found, size: flip.size };
 
   useEffect(() => {
     Animated.timing(turn, { toValue: 1, duration: reduceMotion ? FADE_MS : TURN_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && setSettled(true));
@@ -169,7 +171,7 @@ function Card({ flip, area }: { flip: Flip; area: Area }) {
         >
           <Animated.View style={[s.card, { backgroundColor: color }, frontTurn]}>
             <Animated.View style={[s.fill, { opacity: frontText }]}>
-              <Tile item={{ ...item, size: flip.size }} width={flip.width} height={flip.height} />
+              <Tile item={item} width={flip.width} height={flip.height} />
             </Animated.View>
           </Animated.View>
         </Animated.View>

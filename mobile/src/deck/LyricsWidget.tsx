@@ -17,6 +17,7 @@ import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { accents, island, tileStyles, type, useTile } from "@/theme";
 import type { Join, Size } from "./grid";
+import type { Options } from "./options";
 import { T } from "./T";
 import { Tap } from "./Tap";
 
@@ -28,7 +29,7 @@ const AROUND = 4;
 export function Backdrop({ cover, width, height, join }: { cover: string; width: number; height: number; join?: Join }) {
   const full = join?.full ?? height;
   return (
-    <View style={{ position: "absolute", left: 0, top: -(join?.from ?? 0), width, height: full }} pointerEvents="none">
+    <View style={{ position: "absolute", left: 0, top: -(join?.from ?? 0), width: width + 1, height: full + 1 }} pointerEvents="none">
       <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} blurRadius={40} resizeMode="cover" />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.65)" }]} />
     </View>
@@ -42,11 +43,12 @@ export function useCover(state: MusicState | undefined) {
   return { cover: mine ? artwork.dataUrl : null, accent: mine ? artwork.accent : accents.music };
 }
 
-export function LyricsWidget({ size, width, height, join }: { size: Size; width: number; height: number; join?: Join }) {
+export function LyricsWidget({ size, width, height, join, options }: { options?: Options; size: Size; width: number; height: number; join?: Join }) {
   const { t } = useTranslation();
   const { status } = useLink();
   const state = useTopic("music.state");
-  const { cover, accent } = useCover(state);
+  const { cover: picture, accent } = useCover(state);
+  const cover = options?.background === "theme" ? null : picture;
   const own = useTile();
   const tile = cover ? island : own;
   const s = useS(tile);

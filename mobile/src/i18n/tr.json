@@ -104,7 +104,11 @@
       "days3": "3 Gün",
       "days7": "7 Gün",
       "join": "Müzik ile Birleştir",
-      "joinHint": "Hemen altında aynı genişlikte bir Müzik widget'ı varsa ikisi tek parça görünür."
+      "joinHint": "Hemen altında aynı genişlikte bir Müzik widget'ı varsa ikisi tek parça görünür.",
+      "background": "Arka Plan",
+      "backgroundCover": "Kapak",
+      "backgroundTheme": "Tema",
+      "hideCover": "Kapağı Gizle"
     },
     "mixer": {
       "system": "Sistem Sesleri",
@@ -302,7 +306,7 @@
     "idleHint": "Bekleme bütün gece açık kalabildiği için temayı daha karanlık gösterir. Müzik sayfası renklerini kapaktan alır.",
     "plain": "Sade",
     "pastel": "Pastel",
-    "fantasy": "Fantastik",
+    "moving": "Hareketli",
     "choosePhoto": "Fotoğraf Seç",
     "changePhoto": "Başka Fotoğraf Seç",
     "photoHint": "Yazılar rahat okunsun diye biraz karartılır. Fotoğraf bu cihazda kalır.",

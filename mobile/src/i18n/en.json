@@ -104,7 +104,11 @@
       "days3": "3 Days",
       "days7": "7 Days",
       "join": "Join with Music",
-      "joinHint": "When a Music widget of the same width is right under this one, they are drawn as one."
+      "joinHint": "When a Music widget of the same width is right under this one, they are drawn as one.",
+      "background": "Background",
+      "backgroundCover": "Cover",
+      "backgroundTheme": "Theme",
+      "hideCover": "Hide the Cover"
     },
     "mixer": {
       "system": "System Sounds",
@@ -302,7 +306,7 @@
     "idleHint": "Idle shows the theme darker, as it may be lit all night. Its Music page takes its colors from the cover.",
     "plain": "Plain",
     "pastel": "Pastel",
-    "fantasy": "Fantasy",
+    "moving": "Moving",
     "choosePhoto": "Choose a Photo",
     "changePhoto": "Choose Another Photo",
     "photoHint": "It is darkened a little, so text stays easy to read. The photo stays on this device.",

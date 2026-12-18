@@ -31,7 +31,7 @@ export interface Glow {
   turn?: number;
 }
 
-/** What is painted behind the tiles in a fantasy theme (Scenery.tsx). */
+/** What is painted behind the tiles in a moving theme (Scenery.tsx). */
 export interface Scene {
   /** From the top to the bottom. */
   sky: string[];
@@ -39,7 +39,7 @@ export interface Scene {
   detail: "stars" | "spikes" | "bubbles" | "sun";
 }
 
-export type ThemeGroup = "plain" | "pastel" | "fantasy";
+export type ThemeGroup = "plain" | "pastel" | "moving";
 
 interface ThemeDef {
   group: ThemeGroup;
@@ -106,7 +106,7 @@ const DEFS = {
     dark: { page: "#1a1710", surface: "#2d291d", tile: "#2d291d", ink: "#ffffff", brand: "#f3dc94" },
   },
   durian: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#141c08", surface: "#242f12", tile: "#17200a", ink: "#ffffff", brand: "#f0d24a" },
     scene: {
       sky: ["#41561a", "#26350f", "#121a07"],
@@ -119,7 +119,7 @@ const DEFS = {
     },
   },
   nebula: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#120a22", surface: "#231638", tile: "#150c28", ink: "#ffffff", brand: "#f09cf0" },
     scene: {
       sky: ["#1b0f3a", "#150a2c", "#0a0618"],
@@ -132,7 +132,7 @@ const DEFS = {
     },
   },
   aurora: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#061619", surface: "#10292d", tile: "#081a1e", ink: "#ffffff", brand: "#79f0c6" },
     scene: {
       sky: ["#06131f", "#07232b", "#04100f"],
@@ -145,7 +145,7 @@ const DEFS = {
     },
   },
   ocean: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#041226", surface: "#0e2542", tile: "#06182f", ink: "#ffffff", brand: "#76d3ff" },
     scene: {
       sky: ["#0c4a77", "#07294f", "#030d20"],
@@ -158,7 +158,7 @@ const DEFS = {
     },
   },
   sunset: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#1d0d1f", surface: "#351a35", tile: "#210e24", ink: "#ffffff", brand: "#ffb27a" },
     scene: {
       sky: ["#2f1b54", "#70284f", "#963a2c", "#2a0f25"],
@@ -172,7 +172,7 @@ const DEFS = {
   },
   /** The person's own picture, darkened behind the tiles. */
   photo: {
-    group: "fantasy",
+    group: "moving",
     dark: { page: "#101012", surface: "#1f1f22", tile: "#101012", ink: "#ffffff", brand: "#ffffff" },
   },
 } satisfies Record<string, ThemeDef>;
@@ -180,7 +180,7 @@ const DEFS = {
 export type ThemeId = keyof typeof DEFS;
 export const THEME_DEFS: Record<ThemeId, ThemeDef> = DEFS;
 export const THEME_IDS = Object.keys(DEFS) as ThemeId[];
-export const THEME_GROUPS: ThemeGroup[] = ["plain", "pastel", "fantasy"];
+export const THEME_GROUPS: ThemeGroup[] = ["plain", "pastel", "moving"];
 export const isThemeId = (v: unknown): v is ThemeId => typeof v === "string" && v in DEFS;
 export const alwaysDark = (id: ThemeId) => !THEME_DEFS[id].light;
 /** Themes with something behind the tiles, which then let a little of it through. */
