@@ -2,6 +2,7 @@
 // GMAIL_USER and GMAIL_APP_PASSWORD come from the environment (see README.md), never from the repo.
 import { createServer } from "node:http";
 import nodemailer from "nodemailer";
+import { letter } from "./letter.mjs";
 
 const { GMAIL_USER, GMAIL_APP_PASSWORD, MAIL_TO = GMAIL_USER, ORIGIN = "https://yusa.app", PORT = "8055", SMTP_TEST_PORT } = process.env;
 if (!GMAIL_USER || !GMAIL_APP_PASSWORD) throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD are needed");
@@ -12,7 +13,6 @@ const MAX_FILES = 5;
 const MAX_FILE_BYTES = 15 * MB;
 const MAX_BODY = MAX_FILE_BYTES + MB;
 const TYPES = /\.(png|jpe?g|gif|webp|heic|heif|mp4|mov|webm|pdf|txt|log|json|zip)$/i;
-const TOPICS = { problem: "Problem", question: "Question", idea: "Idea", other: "Other" };
 const HOUR = 3_600_000;
 const PER_PERSON = 5;
 const PER_HOUR = 40;
@@ -85,8 +85,8 @@ async function read(req) {
     // People don't see this field; programs that fill in every form do.
     trap: text("website", 100) !== "",
     name: oneLine(text("name", 80)),
-    topic: TOPICS[text("topic", 20)] ?? TOPICS.other,
-    lang: text("lang", 2) === "tr" ? "Turkish" : "English",
+    topic: text("topic", 20),
+    lang: text("lang", 2),
     email,
     message,
     attachments: await Promise.all(files.map(async (file) => ({ filename: oneLine(file.name).replace(/[\\/]/g, "_").slice(-120), content: Buffer.from(await file.arrayBuffer()) }))),
@@ -99,21 +99,19 @@ async function contact(req) {
   if (working >= AT_ONCE) throw new Refused(503, "busy");
   working++;
   try {
-    const { trap, name, topic, lang, email, message, attachments } = await read(req);
+    const { trap, ...written } = await read(req);
     // Said here only: a program shouldn't learn it was caught, but a person caught by mistake should be findable.
     if (trap) return console.log("dropped: the hidden field was filled in");
     // nginx sets it; what the visitor sends under this name is replaced there.
     countIn(req.headers["x-real-ip"] ?? req.socket.remoteAddress);
-    const start = oneLine(message);
     const { response, accepted, rejected } = await mail.sendMail({
       from: { name: "Duri support", address: GMAIL_USER },
       to: MAIL_TO,
-      replyTo: { name, address: email },
-      subject: `[Duri] ${topic}: ${start.length > 60 ? `${start.slice(0, 60)}…` : start}`,
-      text: `${message}\n\n--\n${name || "(no name)"} <${email}>\n${topic}, written in ${lang}. Reply to this mail to answer them.`,
-      attachments,
+      replyTo: { name: written.name, address: written.email },
+      ...letter(written),
+      attachments: written.attachments,
     });
-    console.log(`sent: ${accepted.length} accepted, ${rejected.length} rejected, ${attachments.length} files, ${response}`);
+    console.log(`sent: ${accepted.length} accepted, ${rejected.length} rejected, ${written.attachments.length} files, ${response}`);
   } finally {
     working--;
   }
