@@ -1,17 +1,18 @@
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
-import { App } from "./App";
+import { App, metaOf } from "./App";
 import en from "./i18n/en.json";
 import { HOME } from "./lib/links";
 
 const SITE = "https://yusa.app";
-export const pages = ["", "privacy/"];
+export const pages = ["", "privacy/", "support/"];
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 export function render(path: string) {
-  const title = escape(path ? en.meta.privacy : en.meta.title);
-  const description = escape(path ? en.meta.privacy : en.meta.description);
+  const meta = metaOf(path, en);
+  const title = escape(meta.title);
+  const description = escape(meta.description);
   const url = SITE + HOME;
   const head = [
     `<title>${title}</title>`,

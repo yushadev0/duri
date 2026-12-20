@@ -1,0 +1,14 @@
+{
+  "name": "@duri/contact",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Receives the website's support form and mails it through Gmail",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.8"
+  }
+}

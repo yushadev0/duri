@@ -3,7 +3,9 @@
   "meta": {
     "title": "Duri: Windows gets an island too",
     "description": "Like the island on an iPhone, but on Windows. Your music, Claude Code sessions, clipboard, notes and timers at the top of the screen. Free and open source.",
-    "privacy": "Duri Mobile Privacy Policy"
+    "privacy": "Duri Mobile Privacy Policy",
+    "support": "Duri Support",
+    "supportDescription": "Write to Duri's developer about a problem, a question or an idea."
   },
   "nav": {
     "features": "Features",
@@ -232,6 +234,45 @@
       "That’s it, Duri is at the top of your screen. Right-click it for Settings."
     ],
     "updates": "When there’s a new version Duri tells you, and installs it if you want."
+  },
+  "support": {
+    "title": "Something wrong, or an idea?",
+    "lead": "Write to me here. It comes straight to my inbox, and I answer by email.",
+    "topic": "What is it about?",
+    "topics": {
+      "problem": "A problem",
+      "question": "A question",
+      "idea": "An idea",
+      "other": "Something else"
+    },
+    "email": "Your email",
+    "name": "Your name",
+    "optional": "(optional)",
+    "message": "Your message",
+    "messageHint": "If something doesn’t work, tell me what you did and what happened. Your Windows or phone version helps too.",
+    "attach": "Add files",
+    "filesHint": "Screenshots, videos, PDFs, logs or a zip. Up to 5 files, 15 MB in all.",
+    "remove": "Remove {{name}}",
+    "send": "Send",
+    "sending": "Sending…",
+    "privacy": "I only use your email to answer you.",
+    "public": "Fine with everyone seeing it?",
+    "publicLink": "Open an issue on GitHub",
+    "noscript": "The form needs JavaScript. You can open an issue on GitHub instead.",
+    "sent": {
+      "title": "Got it, thank you",
+      "text": "I’ll write back to {{email}}.",
+      "again": "Write Another"
+    },
+    "errors": {
+      "email": "Enter an email address I can answer, like name@example.com.",
+      "message": "Write a message first.",
+      "size": "The files are over 15 MB together. Remove one, or put a link in your message.",
+      "type": "That kind of file can’t be sent. Put it in a zip, or send a screenshot.",
+      "count": "Up to 5 files fit. Put them in a zip to send more.",
+      "busy": "Too many messages right now. Try again in an hour; what you wrote stays here while this page is open.",
+      "mail": "It couldn’t be sent. Check your connection and try again; what you wrote is still here."
+    }
   },
   "footer": {
     "privacy": "Privacy",

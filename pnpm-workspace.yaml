@@ -2,3 +2,4 @@ packages:
   - packages/*
   - mobile
   - web
+  - web/contact

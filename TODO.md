@@ -9,6 +9,8 @@
 - [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is out since 17 December 2026); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well; so did a Galaxy S25 Ultra (Android 17) with the 2.0.0-beta.1 installer on another PC, where only SmartScreen got in the way
 
+- [ ] Ideas from the user (20 December 2026), to plan: a USB connection between the phone and the PC; sending files between the phone and the PC
+
 ## Suggestions (from Claude, to discuss)
 
 - [ ] **Multi-monitor:** choose a monitor or follow the one with the cursor

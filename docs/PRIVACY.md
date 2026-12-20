@@ -1,13 +1,13 @@
 # Duri Mobile Privacy Policy
 
-Last updated: 18 December 2026 · [Türkçe](PRIVACY.tr.md)
+Last updated: 20 December 2026 · [Türkçe](PRIVACY.tr.md)
 
 This is the privacy policy of **Duri Mobile** (listed as "Duri" in the App Store and on Google Play),
 the companion app for [Duri](https://github.com/yushadev0/duri) on Windows. It is made by the
 developer **yushadev0** and its source code is public.
 
 **In short:** there is no account, no ads, no tracking, and no server of ours. Your phone talks to
-your own PC, encrypted. The developer receives nothing. Two things do reach other companies: the weather
+your own PC, encrypted. The app sends the developer nothing. Two things do reach other companies: the weather
 you turn on, and, on Android, usage data from the Google library that reads the pairing code.
 
 ## What stays between your phone and your PC
@@ -67,6 +67,14 @@ IP addresses and coordinates, for 90 days, and doesn't link them to people. See
 Lyrics are looked up by Duri on your PC, not by the phone. The PC sends the song's title, artist,
 album and length to [LRCLIB](https://lrclib.net).
 
+## If you write to us
+
+The form on [Duri's support page](https://yusa.app/duri/support/) is optional and not part of the app.
+Your email address, your message, and your name and files if you add them, are sent by email to the
+developer's Gmail inbox, so Google processes them too. They are used only to answer you and to fix what you report. The
+website's server passes them on without keeping a copy; like any web server, it logs IP addresses. Ask
+in the same way and your messages are deleted.
+
 ## What we don't do
 
 The developer doesn't collect, sell or share your data, and the app has no analytics or advertising
@@ -74,7 +82,7 @@ of the developer's own.
 
 ## Keeping and deleting
 
-The developer holds no data about you, so there is nothing for us to delete. On your side:
+Unless you have written to us, the developer holds no data about you, so there is nothing for us to delete. On your side:
 
 - **Forget This PC** in the app's settings deletes the PC and its addresses from the phone. **Remove** in
   Duri's Settings › Duri Mobile on the PC deletes the phone from there.
@@ -92,5 +100,5 @@ The app is not directed at children.
 ## Changes and contact
 
 Changes to this policy are published on this page, with their history in the repository. Questions:
-[open an issue](https://github.com/yushadev0/duri/issues). Issues are public, so please leave
-personal details out.
+[write to us](https://yusa.app/duri/support/), or [open an issue](https://github.com/yushadev0/duri/issues).
+Issues are public, so please leave personal details out of them.

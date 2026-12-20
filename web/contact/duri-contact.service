@@ -1,0 +1,21 @@
+[Unit]
+Description=Duri's support form
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/duri-contact
+EnvironmentFile=/etc/duri-contact.env
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=5
+DynamicUser=true
+MemoryMax=400M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

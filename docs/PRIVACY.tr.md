@@ -1,13 +1,13 @@
 # Duri Mobile Gizlilik Politikası
 
-Son güncelleme: 18 Aralık 2026 · [English](PRIVACY.md)
+Son güncelleme: 20 Aralık 2026 · [English](PRIVACY.md)
 
 Bu, Windows için [Duri](https://github.com/yushadev0/duri)'nin yardımcı uygulaması **Duri Mobile**'ın
 (App Store ve Google Play'deki adıyla "Duri") gizlilik politikasıdır. Uygulamayı **yushadev0**
 geliştirir, kaynak kodu herkese açıktır.
 
 **Kısaca:** hesap yok, reklam yok, izleme yok, bize ait bir sunucu yok. Telefonun kendi
-bilgisayarınla şifreli konuşur. Geliştiriciye hiçbir şey gelmez. Başka şirketlere giden iki şey var: açarsan hava
+bilgisayarınla şifreli konuşur. Uygulama geliştiriciye hiçbir şey göndermez. Başka şirketlere giden iki şey var: açarsan hava
 durumu ve Android'de eşleştirme kodunu okuyan Google kütüphanesinin kullanım verisi.
 
 ## Telefonunla bilgisayarın arasında kalanlar
@@ -67,6 +67,14 @@ içerebilen kayıtları 90 gün tutar ve kişilerle ilişkilendirmez. Bkz.
 Sözleri telefon değil, bilgisayarındaki Duri arar. Bilgisayar şarkının adını, sanatçısını, albümünü
 ve süresini [LRCLIB](https://lrclib.net)'e gönderir.
 
+## Bize yazarsan
+
+[Duri'nin destek sayfasındaki](https://yusa.app/duri/support/) formu kullanmak isteğe bağlıdır, form uygulamanın parçası
+değildir. E-posta adresin, mesajın ve eklersen adınla dosyaların geliştiricinin Gmail kutusuna e-postayla
+gider, yani Google da bunları işler. Yalnızca sana cevap vermek ve bildirdiğin sorunu çözmek için kullanılır. Sitenin
+sunucusu bunları iletir, kopyasını tutmaz; her web sunucusu gibi IP adreslerini kaydeder. Aynı
+yoldan istersen mesajların silinir.
+
 ## Yapmadıklarımız
 
 Geliştirici verilerini toplamaz, satmaz, paylaşmaz. Uygulamada geliştiriciye ait bir analiz ya da
@@ -74,7 +82,7 @@ reklam aracı yoktur.
 
 ## Saklama ve silme
 
-Geliştiricide sana ait bir veri olmadığı için silinecek bir şey de yoktur. Senin tarafında:
+Bize yazmadıysan geliştiricide sana ait bir veri yoktur, silinecek bir şey de olmaz. Senin tarafında:
 
 - Uygulamanın ayarlarındaki **Bu Bilgisayarı Unut**, bilgisayarı ve adreslerini telefondan siler. Bilgisayarda
   Duri'nin Ayarlar › Duri Mobile bölümündeki **Kaldır** da telefonu oradan siler.
@@ -92,5 +100,5 @@ Uygulama çocuklara yönelik değildir.
 ## Değişiklikler ve iletişim
 
 Bu politikadaki değişiklikler bu sayfada yayımlanır, geçmişi depoda durur. Soruların için
-[issue açabilirsin](https://github.com/yushadev0/duri/issues). Issue'lar herkese açıktır, kişisel
-bilgilerini yazma.
+[bize yazabilir](https://yusa.app/duri/support/) ya da [issue açabilirsin](https://github.com/yushadev0/duri/issues).
+Issue'lar herkese açıktır, oraya kişisel bilgilerini yazma.

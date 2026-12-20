@@ -21,6 +21,6 @@ export default defineConfig({
   base: "/duri/",
   plugins: [markdown, react()],
   define: { __VERSION__: JSON.stringify(version) },
-  server: { port: 5180, strictPort: true, fs: { allow: [".."] } },
+  server: { port: 5180, strictPort: true, proxy: { "/duri/api": "http://127.0.0.1:8055" }, fs: { allow: [".."] } },
   preview: { port: 5181, strictPort: true },
 });

@@ -3,12 +3,13 @@ import privacyTr from "../../docs/PRIVACY.tr.md";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import s from "./app.module.css";
-import { setLanguage, useContent, type Lang } from "./i18n";
-import { HOME, LINKS, PRIVACY } from "./lib/links";
+import { setLanguage, useContent, type Content, type Lang } from "./i18n";
+import { HOME, LINKS, PRIVACY, SUPPORT } from "./lib/links";
 import { Features } from "./sections/Features";
 import { Hero } from "./sections/Hero";
 import { Idle } from "./sections/Idle";
 import { Mobile } from "./sections/Mobile";
+import { Support } from "./sections/Support";
 
 const icon = `${HOME}icon.svg`;
 
@@ -90,7 +91,7 @@ function Footer() {
       <div className="wrap">
         <span>
           <a href={PRIVACY}>{f.privacy}</a>
-          <a href={LINKS.support}>{f.support}</a>
+          <a href={SUPPORT}>{f.support}</a>
           <a href={LINKS.source}>{f.source}</a>
           <a href={LINKS.releases}>{f.releases}</a>
           <a href={LINKS.license}>{f.license}</a>
@@ -101,14 +102,24 @@ function Footer() {
   );
 }
 
+export const pageOf = (path: string) => (path.startsWith("privacy") ? "privacy/" : path.startsWith("support") ? "support/" : "");
+
+/** The browser's title and the search engines' description. */
+export function metaOf(page: string, { meta }: Pick<Content, "meta">) {
+  if (page === "privacy/") return { title: meta.privacy, description: meta.privacy };
+  if (page === "support/") return { title: meta.support, description: meta.supportDescription };
+  return { title: meta.title, description: meta.description };
+}
+
 /** `path` is what follows /duri/. */
 export function App({ path }: { path: string }) {
   const t = useContent();
-  const page = path.startsWith("privacy") ? "privacy/" : "";
+  const page = pageOf(path);
   useEffect(() => {
     document.documentElement.lang = t.lang;
-    document.title = page ? t.meta.privacy : t.meta.title;
-    document.querySelector('meta[name="description"]')?.setAttribute("content", page ? t.meta.privacy : t.meta.description);
+    const { title, description } = metaOf(page, t);
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", description);
     document.documentElement.classList.remove("wait");
   }, [t, page]);
   return (
@@ -118,7 +129,9 @@ export function App({ path }: { path: string }) {
       </a>
       <Nav page={page} />
       <main id="main">
-        {page ? (
+        {page === "support/" ? (
+          <Support />
+        ) : page ? (
           <article className={`wrap ${s.article}`} dangerouslySetInnerHTML={{ __html: t.lang === "tr" ? privacyTr : privacyEn }} />
         ) : (
           <>

@@ -30,8 +30,8 @@ App Review on the 17th too and withdrawn on the 18th; its changes went out with
 | Keywords (Apple, bytes) | 100 | stream,macro,remote,volume,mixer,music,lyrics,widget,shortcut,control,standby,monitor | makro,kumanda,ses,müzik,söz,bileşen,kısayol,kontrol,uzaktan,bilgisayar,masaüstü |
 
 Category: Utilities (Apple), Tools (Play). Price: free, no in-app purchases, no ads.
-Privacy policy: `https://yusa.app/duri/privacy/?lang=en` (Turkish: `?lang=tr`). Support and website:
-`https://yusa.app/duri/?lang=en` (Turkish: `?lang=tr`); the page links to the GitHub issues.
+Privacy policy: `https://yusa.app/duri/privacy/?lang=en` (Turkish: `?lang=tr`). Support:
+`https://yusa.app/duri/support/?lang=en`. Website: `https://yusa.app/duri/?lang=en` (Turkish: `?lang=tr` on both).
 
 ### Description, English
 

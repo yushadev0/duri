@@ -15,6 +15,7 @@
   --line: #dfe4d4;
   --brand: #46700b;
   --on-brand: #ffffff;
+  --bad: #b3261e;
   --quiet: rgb(255 255 255 / 0.62);
 
   --sky-ink: #1a2408;
@@ -37,6 +38,7 @@
     --line: #2b3022;
     --brand: #b4d546;
     --on-brand: #141a04;
+    --bad: #ff9a8f;
     --quiet: rgb(255 255 255 / 0.14);
 
     --sky-ink: #f3f5ec;

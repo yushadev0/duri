@@ -1,0 +1,198 @@
+.page {
+  max-width: 720px;
+  padding-block: 110px 90px;
+}
+.page h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  outline: none;
+}
+.again {
+  margin-top: 32px;
+}
+
+.form {
+  margin-top: 44px;
+  display: grid;
+  /* Not 1fr: a long file name would widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.form label,
+.form legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.form label small {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 20px;
+}
+
+/* The border is darker than --line: it alone shows where to write (3:1). */
+.form :is(input:not([type]), input[type="email"], textarea) {
+  --edge: color-mix(in srgb, var(--ink-2) 80%, var(--page));
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.form textarea {
+  resize: vertical;
+}
+.form :is(input, textarea)[aria-invalid="true"] {
+  border-color: var(--bad);
+  box-shadow: 0 0 0 1px var(--bad);
+}
+.form :is(input:not([type]), input[type="email"], textarea):focus-visible {
+  outline-offset: 0;
+}
+
+.topics {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topics label {
+  position: relative;
+  margin: 0;
+}
+.topics input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.topics span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  font-weight: 500;
+  background: var(--panel);
+}
+.topics input:checked + span {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+.topics input:focus-visible + span {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.files {
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--panel);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.files[data-over] {
+  outline-color: var(--brand);
+}
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--brand);
+}
+.attach:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.files ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+}
+.files li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files li small {
+  color: var(--ink-2);
+}
+.files li button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+}
+
+.hint,
+.error {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+}
+.files .hint {
+  margin-top: 0;
+}
+.hint {
+  color: var(--ink-2);
+}
+.error {
+  color: var(--bad);
+  font-weight: 600;
+}
+.end .error {
+  margin: 0 0 16px;
+}
+.end .hint {
+  margin-top: 14px;
+}
+.end button {
+  font-variant-numeric: tabular-nums;
+}
+.end button[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: default;
+}
+.public {
+  margin: 44px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.trap {
+  position: absolute !important;
+  left: -9999px;
+}
+
+@media (max-width: 600px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

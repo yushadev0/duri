@@ -3,7 +3,9 @@
   "meta": {
     "title": "Duri: Windows’a da ada geldi",
     "description": "iPhone’daki ada gibi, ama Windows’ta. Çalan şarkı, Claude Code oturumları, pano, notlar ve zamanlayıcı ekranın tepesinde. Ücretsiz, kodu da açık.",
-    "privacy": "Duri Mobile Gizlilik Politikası"
+    "privacy": "Duri Mobile Gizlilik Politikası",
+    "support": "Duri Destek",
+    "supportDescription": "Bir sorun, soru ya da fikir için Duri’nin geliştiricisine yaz."
   },
   "nav": {
     "features": "Özellikler",
@@ -232,6 +234,45 @@
       "Bu kadar, Duri ekranın tepesinde. Ayarlar için sağ tıkla."
     ],
     "updates": "Yeni sürüm çıkınca Duri haber veriyor, sen istersen kuruyor."
+  },
+  "support": {
+    "title": "Bir sorun mu var, yoksa bir fikrin mi?",
+    "lead": "Buradan bana yaz. Doğrudan posta kutuma düşüyor, e-postayla cevap veriyorum.",
+    "topic": "Ne hakkında?",
+    "topics": {
+      "problem": "Bir sorun",
+      "question": "Bir soru",
+      "idea": "Bir fikir",
+      "other": "Başka bir şey"
+    },
+    "email": "E-postan",
+    "name": "Adın",
+    "optional": "(istersen)",
+    "message": "Mesajın",
+    "messageHint": "Çalışmayan bir şey varsa ne yaptığını ve ne olduğunu anlat. Windows ya da telefon sürümün de işe yarar.",
+    "attach": "Dosya ekle",
+    "filesHint": "Ekran görüntüsü, video, PDF, log ya da zip. En çok 5 dosya, toplam 15 MB.",
+    "remove": "{{name}} dosyasını kaldır",
+    "send": "Gönder",
+    "sending": "Gönderiliyor…",
+    "privacy": "E-postanı yalnızca sana cevap yazmak için kullanırım.",
+    "public": "Herkes görse de olur mu?",
+    "publicLink": "GitHub’da issue aç",
+    "noscript": "Form için JavaScript gerekiyor. İstersen GitHub’da issue açabilirsin.",
+    "sent": {
+      "title": "Geldi, teşekkürler",
+      "text": "Cevabı {{email}} adresine yazacağım.",
+      "again": "Bir Mesaj Daha Yaz"
+    },
+    "errors": {
+      "email": "Cevap yazabileceğim bir e-posta gir, ad@ornek.com gibi.",
+      "message": "Önce bir mesaj yaz.",
+      "size": "Dosyalar toplamda 15 MB’ı geçiyor. Birini çıkar ya da mesajına link koy.",
+      "type": "Bu tür dosya gönderilemiyor. Zip’e koy ya da ekran görüntüsü gönder.",
+      "count": "En çok 5 dosya olur. Daha fazlası için hepsini zip’e koy.",
+      "busy": "Şu an çok fazla mesaj var. Bir saat sonra tekrar dene; bu sayfa açık kaldıkça yazdıkların durur.",
+      "mail": "Gönderilemedi. Bağlantına bakıp tekrar dene, yazdıkların duruyor."
+    }
   },
   "footer": {
     "privacy": "Gizlilik",

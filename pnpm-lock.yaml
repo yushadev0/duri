@@ -413,6 +413,12 @@ importers:
         specifier: ^8.0.16
         version: 8.3.5(@types/node@26.6.6)(terser@5.51.4)
 
+  web/contact:
+    dependencies:
+      nodemailer:
+        specifier: ^10.6.8
+        version: 10.6.8
+
 packages:
 
   2g@1.0.1:
@@ -3239,6 +3245,10 @@ packages:
   node-releases@2.0.63:
     resolution: {integrity: sha512-6li2QanLsAXpIH2R6j77MzRyvOyrvdTqlKtO4CgBdHGNvN99ZZfyxszHc5o5+IZBWD5u6Hzwg83JoGXmqZNG9Q==}
     engines: {node: '>=18'}
+
+  nodemailer@10.6.8:
+    resolution: {integrity: sha512-Z4WeCSM29G73P3h4ootS2M78AmFIqj5Th4mPT4oiJCZQr+UARQjS41qrqVGvdnt6roD341TXliqT0tuqD1Gg1A==}
+    engines: {node: '>=20.0.0'}
 
   noxcturnal@0.2.3:
     resolution: {integrity: sha512-8I8TF+FKJNiQzrq/mEZK52QOBz9KDKR3GsiuG8XfJEdXMtlpL1FXObeE5kEp5zqI+ICtNzQB77fifIiKNmAtHw==}
@@ -7281,6 +7291,8 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.63: {}
+
+  nodemailer@10.6.8: {}
 
   noxcturnal@0.2.3:
     dependencies:
