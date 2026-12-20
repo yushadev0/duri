@@ -100,11 +100,12 @@ async function contact(req) {
   working++;
   try {
     const { trap, name, topic, lang, email, message, attachments } = await read(req);
-    if (trap) return;
+    // Said here only: a program shouldn't learn it was caught, but a person caught by mistake should be findable.
+    if (trap) return console.log("dropped: the hidden field was filled in");
     // nginx sets it; what the visitor sends under this name is replaced there.
     countIn(req.headers["x-real-ip"] ?? req.socket.remoteAddress);
     const start = oneLine(message);
-    await mail.sendMail({
+    const { response, accepted, rejected } = await mail.sendMail({
       from: { name: "Duri support", address: GMAIL_USER },
       to: MAIL_TO,
       replyTo: { name, address: email },
@@ -112,6 +113,7 @@ async function contact(req) {
       text: `${message}\n\n--\n${name || "(no name)"} <${email}>\n${topic}, written in ${lang}. Reply to this mail to answer them.`,
       attachments,
     });
+    console.log(`sent: ${accepted.length} accepted, ${rejected.length} rejected, ${attachments.length} files, ${response}`);
   } finally {
     working--;
   }
