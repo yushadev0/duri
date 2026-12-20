@@ -2,11 +2,12 @@
  * The app's one connection to the paired PC, for every screen: its status,
  * pairing, forgetting. Wraps LinkClient from packages/protocol.
  */
-import { LinkClient, ON_DEMAND, TOPICS, type DeckButton, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
+import { CABLE, LinkClient, ON_DEMAND, TOPICS, type DeckButton, type Method, type Methods, type PairOffer, type Pc, type SocketLike, type Status, type Topic } from "@duri/protocol";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
+import DuriNative from "../../modules/duri-native";
 import { forgetButtons, keepButtons, restoreButtons } from "./buttons";
 import { forgetPc, loadIdentity, loadPc, savePc, type Identity } from "./store";
 import { clearTopics, setTopic } from "./topics";
@@ -32,6 +33,10 @@ interface Link {
 }
 
 const LinkContext = createContext<Link | null>(null);
+
+/** How often to look for a cable, in ms, and how long to leave one alone that led nowhere. */
+const CABLE_LOOK = 3000;
+const CABLE_REST = 60_000;
 
 export const deviceName = Device.modelName ?? Device.deviceName ?? (Platform.OS === "ios" ? "iPhone" : "Android");
 const appName = `Duri Mobile ${Constants.expoConfig?.version ?? ""}`.trim();
@@ -61,6 +66,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
       name: deviceName,
       platform: Platform.OS,
       app: appName,
+      cable: true,
       onStatus: (s) => {
         if (client.current !== c) return;
         setStatus(s);
@@ -95,6 +101,7 @@ export function LinkProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let live = true;
+    DuriNative?.startRelay();
     (async () => {
       identity.current = await loadIdentity();
       const saved = await loadPc();
@@ -117,6 +124,22 @@ export function LinkProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, []);
+
+  // On Wi-Fi with a cable in: over to the cable. Where that didn't work (it is
+  // another PC's), it rests a while.
+  const host = status.state === "connected" ? status.host : null;
+  const tried = useRef(0);
+  useEffect(() => {
+    if (host === CABLE) tried.current = 0;
+    if (!DuriNative || !host || host === CABLE) return;
+    const timer = setInterval(async () => {
+      if (AppState.currentState !== "active" || Date.now() - tried.current < CABLE_REST) return;
+      if (!(await DuriNative?.cableReady().catch(() => false))) return;
+      tried.current = Date.now();
+      client.current?.preferCable();
+    }, CABLE_LOOK);
+    return () => clearInterval(timer);
+  }, [host]);
 
   const pair = useCallback(
     (offer: PairOffer) =>

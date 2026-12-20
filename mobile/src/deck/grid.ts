@@ -11,8 +11,8 @@ export const SYSTEM_KINDS = ["system", "cpu", "gpu", "ram", "network", "disk"] a
 export type SystemKind = (typeof SYSTEM_KINDS)[number];
 export const POWER_KINDS = ["sleep", "shutdown"] as const;
 export type PowerKind = (typeof POWER_KINDS)[number];
-export type WidgetKind = "clock" | "date" | "weather" | "music" | "lyrics" | "volume" | "mixer" | SystemKind | PowerKind;
-export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "lyrics", "volume", "mixer", ...SYSTEM_KINDS, ...POWER_KINDS];
+export type WidgetKind = "clock" | "date" | "weather" | "music" | "lyrics" | "volume" | "mixer" | "files" | SystemKind | PowerKind;
+export const WIDGETS: WidgetKind[] = ["clock", "date", "weather", "music", "lyrics", "volume", "mixer", "files", ...SYSTEM_KINDS, ...POWER_KINDS];
 
 /** "button" is one made on the PC; `Item.button` says which. */
 export type TileKind = WidgetKind | "button";

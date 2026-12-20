@@ -3,6 +3,7 @@ import { bluetoothApp } from "./bluetooth";
 import { brightnessApp } from "./brightness";
 import { clipboardApp } from "./clipboard";
 import { convertApp } from "./convert";
+import { filesApp } from "./files";
 import { keysApp } from "./keys";
 import { musicApp } from "./music";
 import { notesApp } from "./notes";
@@ -28,6 +29,7 @@ export const registry: DuriApp[] = [
   notesApp,
   convertApp,
   videoApp,
+  filesApp,
   timerApp,
   stopwatchApp,
   volumeApp,

@@ -6,14 +6,17 @@
 //! Later phases bridge the apps' events and an allowlist of calls.
 
 mod accent;
+pub mod adb;
 mod bridge;
 pub mod crypto;
 pub mod deck;
+mod files;
 mod net;
 mod pc_power;
 mod server;
 mod stats;
 mod store;
+mod usb;
 
 use crate::db::Db;
 use crypto::KeyPair;
@@ -50,6 +53,8 @@ pub enum Out {
 struct Conn {
     id: u64,
     device: String,
+    /// Over a USB cable, not the network.
+    cable: bool,
     tx: Sender<Out>,
     /// What it subscribed to (`bridge::TOPICS`).
     topics: Vec<String>,
@@ -76,6 +81,10 @@ pub struct Remote {
     /// Tells the UI something changed (`remote://changed`); a no-op in tests.
     changed: Box<dyn Fn() + Send + Sync>,
     bridge: Box<dyn bridge::Bridge>,
+    files: files::Files,
+    adb: adb::Adb,
+    /// iPhones and iPads on the cable; None without Apple's service.
+    apple: Mutex<Option<usize>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -84,6 +93,7 @@ pub struct DeviceView {
     #[serde(flatten)]
     device: store::Device,
     connected: bool,
+    cable: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -106,6 +116,27 @@ pub struct Snapshot {
     devices: Vec<DeviceView>,
     pairing: Option<Pairing>,
     just_paired: Option<String>,
+    usb: Usb,
+}
+
+/// Settings › Duri Mobile › USB Cable.
+#[derive(Serialize, Clone)]
+pub struct Usb {
+    apple: Option<usize>,
+    android: adb::View,
+}
+
+/// A phone on the link now that can take files (Duri Mobile 2.2 and later).
+#[derive(Serialize, Clone)]
+pub struct Phone {
+    id: String,
+    name: String,
+}
+
+#[derive(Serialize, Clone)]
+pub struct FilesView {
+    phones: Vec<Phone>,
+    transfers: Vec<files::Transfer>,
 }
 
 pub fn now_ms() -> u64 {
@@ -113,7 +144,14 @@ pub fn now_ms() -> u64 {
 }
 
 impl Remote {
-    fn new(db: Arc<Db>, pc_name: String, changed: Box<dyn Fn() + Send + Sync>, bridge: Box<dyn bridge::Bridge>) -> Result<Self, String> {
+    fn new(
+        db: Arc<Db>,
+        pc_name: String,
+        changed: Box<dyn Fn() + Send + Sync>,
+        bridge: Box<dyn bridge::Bridge>,
+        files: files::Files,
+        adb_dir: std::path::PathBuf,
+    ) -> Result<Self, String> {
         Ok(Remote {
             identity: store::identity(&db)?,
             db,
@@ -130,7 +168,23 @@ impl Remote {
             }),
             changed,
             bridge,
+            files,
+            adb: adb::Adb::new(adb_dir),
+            apple: Mutex::new(None),
         })
+    }
+
+    fn device_name(&self, id: &str) -> String {
+        self.db.with_conn(|c| store::get(c, id)).ok().flatten().map(|d| d.name).unwrap_or_default()
+    }
+
+    /// Everything the island shows about files.
+    fn files_view(&self) -> FilesView {
+        let phones: Vec<String> = {
+            let s = self.inner.lock().unwrap();
+            s.conns.iter().filter(|c| c.topics.iter().any(|t| t == bridge::FILES)).map(|c| c.device.clone()).collect()
+        };
+        FilesView { phones: phones.into_iter().map(|id| Phone { name: self.device_name(&id), id }).collect(), transfers: self.files.list() }
     }
 
     fn snapshot(&self) -> Snapshot {
@@ -147,7 +201,10 @@ impl Remote {
             pc_name: self.pc_name.clone(),
             devices: devices
                 .into_iter()
-                .map(|d| DeviceView { connected: s.conns.iter().any(|c| c.device == d.id), device: d })
+                .map(|d| {
+                    let conn = s.conns.iter().find(|c| c.device == d.id);
+                    DeviceView { connected: conn.is_some(), cable: conn.is_some_and(|c| c.cable), device: d }
+                })
                 .collect(),
             pairing: s.offer.as_ref().map(|o| Pairing {
                 url: o.url.clone(),
@@ -156,6 +213,7 @@ impl Remote {
                 hosts: hosts_of(&o.url),
             }),
             just_paired: s.just_paired.clone(),
+            usb: Usb { apple: *self.apple.lock().unwrap(), android: self.adb.view() },
         }
     }
 
@@ -172,6 +230,8 @@ impl Remote {
         }
         drop(s);
         self.refresh_interest();
+        // Which phones take files is part of what the island shows.
+        (self.changed)();
     }
 
     /// Starts or stops what feeds the on-demand topics, to match the subscriptions.
@@ -231,15 +291,35 @@ pub(crate) fn publish(app: &AppHandle, topic: &str, json: &str) {
 pub fn emit(app: &AppHandle) {
     if let Some(state) = app.try_state::<Arc<Remote>>() {
         let _ = app.emit("remote://changed", state.snapshot());
+        let _ = app.emit("files://changed", state.files_view());
     }
 }
 
 pub fn init(app: &AppHandle, db: Arc<Db>) {
     let pc_name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into());
-    let enabled = crate::settings::load(&db).mobile_remote;
+    let settings = crate::settings::load(&db);
+    let adb_dir = app.path().local_data_dir().unwrap_or_else(|_| std::env::temp_dir()).join("Duri").join("adb");
     let handle = app.clone();
     let bridge = Box::new(bridge::AppBridge(app.clone()));
-    match Remote::new(db, pc_name, Box::new(move || emit(&handle)), bridge) {
+    let teller = app.clone();
+    let downloads = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().home_dir().map(|h| h.join("Downloads")))
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let files = files::Files::new(
+        downloads.join("Duri"),
+        Box::new(move |change| {
+            if let Some(state) = teller.try_state::<Arc<Remote>>() {
+                let _ = teller.emit("files://changed", state.files_view());
+            }
+            if change == files::Change::List {
+                let _ = teller.emit(bridge::FILES_EVENT, now_ms());
+            }
+        }),
+    );
+    files.sweep();
+    match Remote::new(db, pc_name, Box::new(move || emit(&handle)), bridge, files, adb_dir) {
         Ok(remote) => {
             let remote = Arc::new(remote);
             app.manage(remote.clone());
@@ -249,15 +329,16 @@ pub fn init(app: &AppHandle, db: Arc<Db>) {
                     r.publish(topic, payload);
                 }
             });
-            apply(app, enabled);
+            apply(app, settings.mobile_remote, settings.mobile_usb_android);
         }
         Err(e) => log::error!("Duri Mobile: no PC key ({e}); the feature stays off"),
     }
 }
 
-/// Starts or stops the server to match the setting.
-pub fn apply(app: &AppHandle, enabled: bool) {
+/// Starts or stops the server, and the cable for Android, to match the settings.
+pub fn apply(app: &AppHandle, enabled: bool, android: bool) {
     let Some(state) = app.try_state::<Arc<Remote>>().map(|s| s.inner().clone()) else { return };
+    state.adb.set_on(android);
     let generation = {
         let mut s = state.inner.lock().unwrap();
         if s.enabled == enabled {
@@ -273,12 +354,23 @@ pub fn apply(app: &AppHandle, enabled: bool) {
         s.generation
     };
     if enabled {
+        let usb = state.clone();
+        std::thread::Builder::new()
+            .name("duri-cables".into())
+            .spawn(move || usb::watch(usb, generation))
+            .expect("failed to spawn the cable watcher");
+        let android = state.clone();
+        std::thread::Builder::new()
+            .name("duri-adb".into())
+            .spawn(move || adb::watch(android, generation))
+            .expect("failed to spawn the adb watcher");
         std::thread::Builder::new()
             .name("duri-remote".into())
             .spawn(move || listen(state, generation, PORT))
             .expect("failed to spawn the Duri Mobile listener");
     } else {
         state.tell(None, || Out::Close(Some("disabled")));
+        state.files.cancel_all(None);
         emit(app);
     }
 }
@@ -318,6 +410,13 @@ fn listen(state: Arc<Remote>, generation: u64, port: u16) {
     }
     drop(s);
     (state.changed)();
+}
+
+/// Duri is closing.
+pub fn exit(app: &AppHandle) {
+    if let Some(state) = app.try_state::<Arc<Remote>>() {
+        state.adb.stop();
+    }
 }
 
 /// The QR's link (packages/protocol/src/pair.ts › pairUrl).
@@ -381,8 +480,30 @@ pub fn remote_pair_cancel(app: AppHandle, state: State<'_, Arc<Remote>>) {
 pub fn remote_remove(app: AppHandle, state: State<'_, Arc<Remote>>, id: String) -> Result<(), String> {
     state.db.with_conn(|c| store::remove(c, &id))?;
     state.tell(Some(&id), || Out::Close(Some("removed")));
+    state.files.cancel_all(Some(&id));
     emit(&app);
     Ok(())
+}
+
+#[tauri::command]
+pub fn files_get(state: State<'_, Arc<Remote>>) -> FilesView {
+    state.files_view()
+}
+
+/// How many of `paths` are on their way to the phone (not folders).
+#[tauri::command]
+pub fn files_send(state: State<'_, Arc<Remote>>, phone: String, paths: Vec<String>) -> usize {
+    state.files.send(&phone, &state.device_name(&phone), &paths)
+}
+
+#[tauri::command]
+pub fn files_cancel(state: State<'_, Arc<Remote>>, id: String) {
+    state.files.cancel(&id);
+}
+
+#[tauri::command]
+pub fn files_clear(state: State<'_, Arc<Remote>>) {
+    state.files.clear();
 }
 
 #[cfg(test)]
@@ -426,16 +547,18 @@ mod tests {
             }
         }
 
-        const TEST_PORT: u16 = 47399;
+        // Any free port: a fixed one may be taken.
+        let test_port = TcpListener::bind(("0.0.0.0", 0)).unwrap().local_addr().unwrap().port();
         let db = Arc::new(Db::open_in_memory().unwrap());
-        let remote = Arc::new(Remote::new(db.clone(), "E2E PC".into(), Box::new(|| {}), Box::new(FakeBridge)).unwrap());
+        let files = files::Files::new(std::env::temp_dir().join("duri-e2e"), Box::new(|_| {}));
+        let remote = Arc::new(Remote::new(db.clone(), "E2E PC".into(), Box::new(|| {}), Box::new(FakeBridge), files, std::env::temp_dir().join("duri-no-adb")).unwrap());
         {
             let mut s = remote.inner.lock().unwrap();
             s.enabled = true;
             s.generation = 1;
         }
         let listener = remote.clone();
-        std::thread::spawn(move || listen(listener, 1, TEST_PORT));
+        std::thread::spawn(move || listen(listener, 1, test_port));
         // Duri's volume moving: an event every 100 ms, for whoever subscribed.
         let ticker = remote.clone();
         std::thread::spawn(move || {
@@ -446,7 +569,7 @@ mod tests {
             }
         });
         let code: [u8; 16] = crypto::random_bytes();
-        let url = pair_url(&["127.0.0.1".into()], &remote.identity.public, &code, "E2E PC").replace("p=47322", &format!("p={TEST_PORT}"));
+        let url = pair_url(&["127.0.0.1".into()], &remote.identity.public, &code, "E2E PC").replace("p=47322", &format!("p={test_port}"));
         remote.inner.lock().unwrap().offer =
             Some(Offer { code, expires: Instant::now() + PAIR_FOR, expires_at: 0, url: url.clone(), svg: String::new() });
 

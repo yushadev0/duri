@@ -12,7 +12,7 @@ you turn on, and, on Android, usage data from the Google library that reads the 
 
 ## What stays between your phone and your PC
 
-The app connects to Duri on your PC over your own network. Everything after the first greeting
+The app connects to Duri on your PC over your own network or a USB cable. Everything after the first greeting
 is end-to-end encrypted between the two, and no other server is involved.
 
 - **From the PC to the phone, to be shown:** what's playing (title, artist, cover, lyrics), volume
@@ -21,6 +21,8 @@ is end-to-end encrypted between the two, and no other server is involved.
   commands and file contents. They are kept in memory only.
 - **From the phone to the PC:** the device's model name and a random id, so you can recognize and
   remove it on the PC, and what you tap.
+- **Files, only those you send:** photos and files you pick or share to Duri go to your PC, into
+  Downloads › Duri. Files you send from the PC come to the phone.
 
 ## What the app keeps on your phone
 
@@ -29,6 +31,8 @@ is end-to-end encrypted between the two, and no other server is involved.
 - Your Deck's layout, the names of its buttons, the cities you picked, your settings, and a copy of
   the photo you chose as a background, if any. Your phone's own backup
   (iCloud or Google) may include these.
+- Files your PC sent, until you remove them from the list in the app. Copies you save to Photos, Files
+  or Downloads are yours to delete there.
 
 ## Camera
 
@@ -42,8 +46,9 @@ per-installation identifier, and performance figures. It doesn't send the pictur
 
 ## Photos
 
-Only if you choose one as a background. You pick it in the phone's own photo picker, so the app sees no
-other photo. The copy stays on the phone and is not sent anywhere.
+Only those you choose, as a background or to send to your PC. You pick them in the phone's own photo picker,
+so the app sees no other photo. A background stays on the phone; what you send goes only to your PC.
+When you save a received photo, the app adds it to your library and can't look at the rest.
 
 ## Location and weather
 

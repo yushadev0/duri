@@ -9,12 +9,13 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, Gauge, HardDrive, MapPinOff, MemoryStick, MicVocal, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, FileUp, Gauge, HardDrive, MapPinOff, MemoryStick, MicVocal, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Animated, Easing, Image, Linking, StyleSheet, Text, View } from "react-native";
 import { Slider } from "@/components/Slider";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
+import { FilesTile } from "@/files/FilesCard";
 import { language } from "@/i18n";
 import { askForLocation, condition, useWeather, type Weather as WeatherData } from "@/idle/weather";
 import { AnalogClock, DigitalClock, useNow, weatherIcon } from "@/idle/widgets";
@@ -42,6 +43,7 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   lyrics: { Icon: MicVocal, color: accents.sessions },
   volume: { Icon: Volume2, color: "#ffffff" },
   mixer: { Icon: AudioLines, color: MIXER_COLOR },
+  files: { Icon: FileUp, color: accents.files },
   system: { Icon: Activity, color: SYSTEM_COLORS.system },
   cpu: { Icon: Cpu, color: SYSTEM_COLORS.cpu },
   gpu: { Icon: Gauge, color: SYSTEM_COLORS.gpu },
@@ -82,6 +84,8 @@ function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
       return <VolumeWidget {...props} />;
     case "mixer":
       return <MixerWidget {...props} />;
+    case "files":
+      return <FilesTile {...props} />;
     case "sleep":
     case "shutdown":
       return <PowerTile kind={kind} {...props} />;

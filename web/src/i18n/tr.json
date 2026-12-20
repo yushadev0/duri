@@ -181,9 +181,9 @@
       "aurora": "Aurora",
       "peach": "Şeftali"
     },
-    "facts": "iPhone ve iPad’de ücretsiz. Bilgisayarında Duri kurulu olsun, ikisi de aynı ağda olsun yeter. Android’e de gelecek.",
+    "facts": "iPhone ve iPad’de ücretsiz. Bilgisayarında Duri kurulu olsun, ikisi de aynı ağda olsun ya da arada bir USB kablosu olsun yeter. Dosya da alıp veriyorlar. Android’e de gelecek.",
     "store": "App Store’dan İndir",
-    "privacy": "Telefonla bilgisayar kendi ağında, şifreli konuşuyor. Hesap açtırmıyor, reklam göstermiyor, seni takip etmiyor."
+    "privacy": "Telefonla bilgisayar doğrudan birbiriyle, şifreli konuşuyor. Hesap açtırmıyor, reklam göstermiyor, seni takip etmiyor."
   },
   "more": {
     "title": "Bir de şunlar var",

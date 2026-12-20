@@ -65,11 +65,15 @@ IDLE
 FOR CLAUDE CODE USERS
 • If you turn it on, permission prompts from Claude Code on your PC appear on the phone while the app is open. Read the whole command, then allow or deny.
 
+FILES AND USB
+• Send photos and files to your PC from any app's Share menu or from the Deck, and get files from it.
+• No Wi-Fi? Use a USB cable. On the PC, iPhone and iPad need Apple Devices or iTunes.
+
 PRIVATE
-• Pair once by scanning a code. The connection stays on your network and is end-to-end encrypted.
+• Pair once by scanning a code. The connection stays between your phone and your PC and is end-to-end encrypted.
 • No account, no ads, no tracking.
 
-Your phone and PC must be on the same network. Weather by Open-Meteo. Claude is a trademark of Anthropic; Duri is an independent project.
+Your phone and PC must be on the same network or joined by a USB cable. Weather by Open-Meteo. Claude is a trademark of Anthropic; Duri is an independent project.
 ```
 
 ### Description, Türkçe
@@ -104,11 +108,35 @@ BEKLEME
 CLAUDE CODE KULLANANLAR İÇİN
 • Açarsan, bilgisayarındaki Claude Code'un izin istekleri uygulama açıkken telefonda da görünür. Komutun tamamını oku, sonra izin ver ya da reddet.
 
+DOSYALAR VE USB
+• Herhangi bir uygulamanın Paylaş menüsünden ya da Deck'ten bilgisayarına fotoğraf ve dosya gönder, ondan dosya al.
+• Wi-Fi yok mu? USB kablosu kullan. iPhone ve iPad için bilgisayarda Apple Devices ya da iTunes gerekir.
+
 SANA ÖZEL
-• Bir kez kod okutarak eşleştir. Bağlantı kendi ağında kalır ve uçtan uca şifrelidir.
+• Bir kez kod okutarak eşleştir. Bağlantı telefonunla bilgisayarın arasında kalır ve uçtan uca şifrelidir.
 • Hesap yok, reklam yok, izleme yok.
 
-Telefonun ve bilgisayarın aynı ağda olmalı. Hava durumu: Open-Meteo. Claude, Anthropic'in markasıdır; Duri bağımsız bir projedir.
+Telefonun ve bilgisayarın aynı ağda ya da USB kablosuyla bağlı olmalı. Hava durumu: Open-Meteo. Claude, Anthropic'in markasıdır; Duri bağımsız bir projedir.
+```
+
+### What's New in 2.2
+
+Release the desktop 2.2 first: files and the cable need it.
+
+```
+• Send photos and files to your PC: share them to Duri from any app, or add the new Send File widget.
+• Get files from your PC. Save them to Photos or Files, or share them.
+• Connect with a USB cable when there's no Wi-Fi. Duri on your PC shows how.
+• Pin a music player, so a video in the browser doesn't take its place.
+• Needs Duri 2.2 on the PC.
+```
+
+```
+• Fotoğraf ve dosyalarını bilgisayarına gönder: herhangi bir uygulamadan Duri'ye paylaş ya da yeni Dosya Gönder widget'ını ekle.
+• Bilgisayarından dosya al. Fotoğraflar'a ya da Dosyalar'a kaydet veya paylaş.
+• Wi-Fi yokken USB kablosuyla bağlan. Nasıl yapılacağını bilgisayarındaki Duri gösterir.
+• Bir müzik oynatıcıyı sabitle, tarayıcıdaki video onun yerini almasın.
+• Bilgisayarda Duri 2.2 gerekir.
 ```
 
 ### What's New in 2.1
@@ -167,7 +195,8 @@ Android device or status bar in Apple's pictures.
 
 The developer gets nothing, but both forms also ask about other companies. Open-Meteo keeps request
 logs for 90 days, so its data is not "ephemeral"; ML Kit (Android's code scanner) reports usage to
-Google. What goes between the phone and the PC is end-to-end encrypted and isn't declared.
+Google. What goes between the phone and the PC is end-to-end encrypted and isn't declared; that
+includes the photos and files people send since 2.2, so neither form changes for them.
 
 **App Store › App Privacy.** Data is collected: yes.
 
@@ -194,7 +223,7 @@ the questionnaire for a utility, no to everything.
 
 ## Encryption (Apple)
 
-The link to the PC uses its own standard encryption (X25519, HKDF, XChaCha20-Poly1305) and not only
+The link to the PC uses its own standard encryption (X25519, HKDF, XChaCha20-Poly1305, and AES-256-GCM for files) and not only
 the system's. `app.json` leaves `ITSAppUsesNonExemptEncryption` out on purpose: `false` would answer
 for us, and `true` is refused without the code Apple gives for uploaded documents (ITMS-90592).
 
@@ -222,7 +251,9 @@ WITH A PC (on the same Wi-Fi):
 
 VIDEO of pairing and using the app with a PC: <link>
 
-The app connects only to the user's own PC on the local network. It does not mirror the PC's screen. Buttons are created on the PC; the phone sends only a button's identifier. The connection is end-to-end encrypted with standard algorithms.
+FILES: share a photo or file to Duri from another app, or add the "Send File" widget to the Deck; it lands in Downloads\\Duri on the PC. Drag a file onto Duri's island on the PC to send it to the phone.
+
+The app connects only to the user's own PC, on the local network or over a USB cable. It does not mirror the PC's screen. Buttons are created on the PC; the phone sends only a button's identifier. The connection is end-to-end encrypted with standard algorithms.
 ```
 
 The PC side has to be downloadable while the app is reviewed, so the Duri release (or its beta)

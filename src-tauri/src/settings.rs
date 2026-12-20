@@ -70,6 +70,8 @@ pub struct Settings {
     pub music_idle_clock: bool,
     /// Duri Mobile: listen on the LAN for paired phones and tablets.
     pub mobile_remote: bool,
+    /// Duri Mobile over a USB cable on Android, through adb.
+    pub mobile_usb_android: bool,
 }
 
 impl Default for Settings {
@@ -110,6 +112,7 @@ impl Default for Settings {
             music_pill_clock: false,
             music_idle_clock: true,
             mobile_remote: false,
+            mobile_usb_android: false,
         }
     }
 }
@@ -142,7 +145,7 @@ pub fn save(app: &AppHandle, db: &Db, settings: &Settings) -> Result<(), String>
         crate::shortcuts::apply(app, settings);
     }
     crate::taskbar_clock::apply(app, db, &previous, settings);
-    crate::remote::apply(app, settings.mobile_remote);
+    crate::remote::apply(app, settings.mobile_remote, settings.mobile_usb_android);
     app.emit("settings://changed", settings).map_err(|e| e.to_string())
 }
 

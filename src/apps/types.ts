@@ -28,6 +28,15 @@ export interface IconProps {
   className?: string;
 }
 
+/** One place to drop files, next to others (`useDropTargets`). */
+export interface DropTarget {
+  key: string;
+  label: string;
+  accent: string;
+  Icon: ComponentType<IconProps>;
+  onDrop: (paths: string[]) => void;
+}
+
 /**
  * The contract every Duri app implements. See docs/ADDING_AN_APP.md.
  *
@@ -103,6 +112,14 @@ export interface DuriApp {
   onDrop?: (paths: string[]) => void;
   Drop?: ComponentType<{ paths: string[] }>;
   dropSize?: Size;
+  /** i18n key: what dropping here does, in a word or two, when there are other places to drop. */
+  dropLabelKey?: string;
+  /**
+   * More places to drop files, beside the app with `onDrop` (Files: each
+   * connected phone). While there are any, the island shows all of them side
+   * by side. Return the same array until something changes.
+   */
+  useDropTargets?: () => DropTarget[];
   /** The same for a web link dragged from a browser (Video). */
   onDropLink?: (link: string) => void;
   DropLink?: ComponentType<{ link: string }>;

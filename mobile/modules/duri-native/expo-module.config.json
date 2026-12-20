@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["DuriNativeModule"] },
+  "android": { "modules": ["com.yushadev0.durinative.DuriNativeModule"] }
+}

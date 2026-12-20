@@ -12,10 +12,11 @@
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
-        "NSLocalNetworkUsageDescription": "Duri connects to your PC over your local network to show its music and control it.",
+        "NSLocalNetworkUsageDescription": "Duri connects to your PC over your local network to show its music, control it, and send and receive files.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
-        }
+        },
+        "NSPhotoLibraryAddUsageDescription": "Duri saves photos and videos your PC sent to your library when you choose to."
       }
     },
     "android": {
@@ -40,10 +41,11 @@
     "locales": {
       "tr": {
         "ios": {
-          "NSPhotoLibraryUsageDescription": "Duri seçtiğin bir fotoğrafı uygulamanın arka planı yapar. Fotoğraf bu cihazda kalır.",
+          "NSPhotoLibraryUsageDescription": "Duri seçtiğin fotoğrafı uygulamanın arka planı yapar ya da seçtiklerini kendi bilgisayarına gönderir.",
           "NSCameraUsageDescription": "Duri kamerayı bilgisayarının gösterdiği eşleştirme kodunu okumak için kullanır.",
           "NSLocationWhenInUseUsageDescription": "Duri yaklaşık konumunu bulunduğun yerin hava durumunu göstermek için kullanır.",
-          "NSLocalNetworkUsageDescription": "Duri, müziğini göstermek ve onu kontrol etmek için yerel ağındaki bilgisayarına bağlanır."
+          "NSLocalNetworkUsageDescription": "Duri, müziğini göstermek, onu kontrol etmek ve dosya alıp göndermek için yerel ağındaki bilgisayarına bağlanır.",
+          "NSPhotoLibraryAddUsageDescription": "Duri, bilgisayarının gönderdiği fotoğraf ve videoları sen istediğinde arşivine kaydeder."
         }
       }
     },
@@ -66,7 +68,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Duri shows a photo you choose as the app's background. It stays on this device.",
+          "photosPermission": "Duri shows a photo you choose as the app's background, or sends the ones you choose to your own PC.",
           "cameraPermission": "Duri uses the camera to scan the pairing code your PC shows.",
           "microphonePermission": false
         }
@@ -94,6 +96,28 @@
         }
       ],
       "expo-font",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsFileWithMaxCount": 50,
+              "supportsImageWithMaxCount": 50,
+              "supportsMovieWithMaxCount": 50
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "*/*"
+            ],
+            "multipleShareMimeTypes": [
+              "*/*"
+            ]
+          }
+        }
+      ],
       "./plugins/with-android"
     ],
     "experiments": {

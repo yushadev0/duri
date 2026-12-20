@@ -102,12 +102,33 @@ export interface SystemStats {
   drives: { name: string; free: number; total: number; read: number; write: number }[];
 }
 
+/** A file between this phone and the PC that isn't finished. */
+export interface FileEntry {
+  id: string;
+  name: string;
+  size: number;
+  /** From the phone to the PC; else the other way. */
+  toPc: boolean;
+}
+
+/** For one connection of the phone's native code (src-tauri/src/remote/files.rs). */
+export interface FileTicket {
+  ticket: string;
+  up: string;
+  down: string;
+  /** Where the file goes on from. */
+  offset: number;
+  size: number;
+}
+
 export interface Topics {
   "music.state": MusicState;
   "music.artwork": Artwork;
   volume: VolumeState;
   /** The buttons made in Duri's Settings on the PC. */
   "deck.buttons": DeckButton[];
+  /** Changes when `files.list` has something new. Since Duri 2.2. */
+  files: number;
   /** The PC's output peak, 0–1, about 30 a second; only while subscribed (the meter runs for it). */
   "audio.level": number;
   /** Once a second; only while subscribed (the PC measures for it). */
@@ -122,7 +143,7 @@ export interface Topics {
 export type Topic = keyof Topics;
 
 /** Always subscribed. */
-export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons"];
+export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons", "files"];
 
 /** Subscribed only while something on screen needs them. */
 export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "claude.prompts"];
@@ -152,6 +173,12 @@ export interface Methods {
    * Fails with "notFound", "missing" (its file is gone), "noOutput", "blocked", "stopped" or "failed".
    */
   "deck.press": { args: { id: string }; result: null };
+  /** Files for the PC, `id` a new UUID each; again after a drop is fine. Fails with "noSpace". Like all of `files.*`, since Duri 2.2. */
+  "files.offer": { args: { files: { id: string; name: string; size: number }[] }; result: null };
+  /** `offset`: how much the phone has, when the file comes from the PC. Fails with "cancelled", "done", "gone", "missing", "changed"… */
+  "files.open": { args: { id: string; offset?: number }; result: FileTicket };
+  "files.cancel": { args: { id: string }; result: null };
+  "files.list": { args: undefined; result: FileEntry[] };
 }
 
 export type Method = keyof Methods;

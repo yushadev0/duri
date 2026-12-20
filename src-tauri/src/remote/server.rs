@@ -58,7 +58,7 @@ fn refuse(ws: &mut Ws, code: &str) {
 }
 
 /// A device id from the phone: a UUID or something like it.
-fn valid_id(id: &str) -> bool {
+pub(super) fn valid_id(id: &str) -> bool {
     (8..=64).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
@@ -68,6 +68,15 @@ fn clip(text: &str, max: usize) -> String {
 
 pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
     let _ = stream.set_read_timeout(Some(HANDSHAKE));
+    // Both kinds of cable come in from this PC itself (usb.rs, adb.rs).
+    let cable = stream.peer_addr().is_ok_and(|a| a.ip().is_loopback());
+    // A WebSocket begins with "GET", a file's connection with its own word.
+    let mut first = [0u8; 1];
+    match stream.peek(&mut first) {
+        Ok(1) if first[0] == super::files::MAGIC[0] => return state.files.serve(stream),
+        Ok(1) => {}
+        _ => return,
+    }
     let config = WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE)).max_frame_size(Some(MAX_MESSAGE));
     let Ok(mut ws) = tungstenite::accept_with_config(stream, Some(config)) else { return };
 
@@ -170,7 +179,7 @@ pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
         }
         let id = s.next_conn;
         s.next_conn += 1;
-        s.conns.push(Conn { id, device: init.device.clone(), tx, topics: Vec::new() });
+        s.conns.push(Conn { id, device: init.device.clone(), cable, tx, topics: Vec::new() });
         id
     };
     (state.changed)();
@@ -250,6 +259,11 @@ fn answer(frame: &Value, state: &Arc<Remote>, conn: u64) -> Option<Value> {
                     // positions (stamped with the PC's clock) extrapolate right.
                     "now": now_ms(),
                 }}),
+                method if method.starts_with("files.") => {
+                    let device = state.inner.lock().unwrap().conns.iter().find(|c| c.id == conn)?.device.clone();
+                    let name = state.device_name(&device);
+                    result(id, state.files.call(&device, &name, method, &frame["args"]))
+                }
                 // Slow calls (they may go to the internet) answer from their own
                 // thread, so events keep flowing to this phone meanwhile.
                 method if state.bridge.slow(method) => {

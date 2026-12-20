@@ -128,6 +128,20 @@ To find the lyrics, the song's title, artist, album and length are sent to LRCLI
 - Or let it hide itself, like an auto-hiding taskbar: it stays out of sight until the pointer reaches the top of the screen (Settings › General).
 - Every app opens at the same size, so the dock stays in place while you switch between them.
 
+## Files and the USB cable (Duri Mobile)
+
+Duri and Duri Mobile 2.2 send files both ways. They go straight between the phone and the PC, encrypted, at any size, and carry on where they stopped if the connection drops.
+
+- **Phone to PC:** share a file to Duri from any app, or add the **Send File** widget to the Deck. It lands in Downloads › Duri. Nothing is overwritten, and nothing opens by itself.
+- **PC to phone:** drag files onto the island while the phone is connected and drop them on its name. On the phone, save them to Photos or Files, or share them.
+
+The phone can also use a USB cable instead of Wi-Fi, for everything Duri Mobile does. Pair it once with the code, then look in **Settings › Duri Mobile › USB Cable**:
+
+- **iPhone and iPad** need Apple Devices (or iTunes) on the PC.
+- **Android** needs USB debugging. Duri shows the steps, and asks before it downloads Google's `adb` (8 MB).
+
+Duri moves to the cable when you plug it in and back to Wi-Fi when you unplug it.
+
 ## Taskbar clock (optional)
 
 Duri can also replace the text of the Windows clock in the taskbar corner with up to three lines of your own, aligned left, center or right. Turn it on in Settings › Taskbar Clock, which lists every value below with a live example; click one to add it to a line.

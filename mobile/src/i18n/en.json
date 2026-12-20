@@ -34,7 +34,8 @@
       "mixer": "App Volumes",
       "lyrics": "Lyrics",
       "sleep": "Sleep",
-      "shutdown": "Shut Down"
+      "shutdown": "Shut Down",
+      "files": "Send File"
     },
     "about": {
       "clock": "Digital or analog, by size",
@@ -51,7 +52,8 @@
       "mixer": "Each app's own volume and mute",
       "lyrics": "The line being sung. Put Music right under it and they become one",
       "sleep": "Puts the PC to sleep",
-      "shutdown": "Shuts the PC down, after asking you"
+      "shutdown": "Shuts the PC down, after asking you",
+      "files": "Photos and files to the PC, into Downloads › Duri"
     },
     "buttons": "Buttons",
     "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
@@ -195,7 +197,8 @@
     "device": "This device: {{name}}",
     "privacy": "Privacy Policy",
     "weatherBy": "Weather data by Open-Meteo.com",
-    "weatherCredit": "CC BY 4.0. Cities from GeoNames."
+    "weatherCredit": "CC BY 4.0. Cities from GeoNames.",
+    "cable": "USB cable"
   },
   "pair": {
     "title": "Pair",
@@ -248,7 +251,7 @@
   },
   "gate": {
     "offlineTitle": "Can't Reach {{name}}",
-    "offlineText": "Make sure the PC is on, Duri is running, and this device is on the same network.",
+    "offlineText": "Make sure the PC is on, Duri is running, and this device is on the same network or plugged in with a USB cable.",
     "connecting": "Connecting to {{name}}…"
   },
   "appearance": {
@@ -364,5 +367,49 @@
       "scan": "On the PC, open Duri Settings › Duri Mobile and scan the code"
     },
     "tip": "Touch and hold the Deck to move, resize or add widgets."
+  },
+  "files": {
+    "title": "Files",
+    "open": "Opens its card",
+    "photos": "Choose Photos",
+    "files": "Choose Files",
+    "where": "Files go to Downloads › Duri on your PC.",
+    "offline": "The PC can't be reached. It goes on when it can.",
+    "keepOpen": "Keep Duri open until it's done.",
+    "unreadable": "That couldn't be opened. Try another file.",
+    "pairFirst": "Pair with your PC first, then share the file again.",
+    "percent": "{{percent}}%",
+    "progress": "{{percent}}% of {{size}}",
+    "waiting": "Waiting",
+    "paused": "Paused, will go on",
+    "cancelled": "Cancelled",
+    "sent": "Sent",
+    "received": "Received",
+    "cancel": "Cancel {{name}}",
+    "dismiss": "Take {{name}} off the list",
+    "fromPc": "From {{name}}",
+    "toPc": "To {{name}}",
+    "saveToPhotos": "Save to Photos",
+    "saveToFiles": "Save to Files",
+    "saveToDownloads": "Save to Downloads",
+    "saved": "Saved",
+    "share": "Share…",
+    "close": "Close",
+    "saveFailed": "Not Saved",
+    "saveFailedPhotos": "Check that Duri may add photos in Settings, or use Share.",
+    "saveFailedFiles": "Try again, or use Share.",
+    "removeTitle": "Remove {{name}}?",
+    "removeText": "It goes from Duri on this phone. What you saved elsewhere stays.",
+    "remove": "Remove",
+    "errors": {
+      "noSpace": "Not enough space on the PC",
+      "unknownMethod": "Update Duri on the PC to send files",
+      "lost": "The connection kept dropping",
+      "disk": "The file couldn't be read or written on this phone",
+      "corrupt": "It arrived damaged. Send it again.",
+      "missing": "The file is gone from the PC",
+      "changed": "The file changed on the PC. Send it again.",
+      "other": "Didn't work"
+    }
   }
 }

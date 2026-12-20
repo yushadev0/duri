@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSS
 import { useTranslation } from "react-i18next";
 import { rankActivities, sameActivity } from "../apps/activity";
 import { registry } from "../apps/registry";
-import type { Activity, DuriApp, Size } from "../apps/types";
+import type { Activity, DropTarget, DuriApp, Size } from "../apps/types";
 import { contentIn, contentOut, morphSpring, reducedTransition, settleSpring } from "../design/motion";
 import { useHour12 } from "../lib/clock";
 import { requestSearchFocus } from "../apps/clipboard/store";
@@ -47,6 +47,7 @@ import {
   minimalRect,
   topInset,
 } from "./geometry";
+import { DropTargets, targetAt, targetsSize } from "./DropTargets";
 import { Home } from "./Home";
 import { IdleInfo } from "./IdleInfo";
 import styles from "./Island.module.css";
@@ -54,6 +55,7 @@ import { initialIslandState, islandReducer, type IslandState } from "./state";
 
 type View =
   | { kind: "drop"; app: DuriApp; link: boolean }
+  | { kind: "targets"; count: number }
   | { kind: "empty" }
   | { kind: "pill"; app: DuriApp }
   | { kind: "home" }
@@ -64,6 +66,8 @@ function sizeOf(view: View): Size {
   switch (view.kind) {
     case "drop":
       return (view.link ? view.app.dropLinkSize : view.app.dropSize) ?? COMPACT_DEFAULT;
+    case "targets":
+      return targetsSize(view.count);
     case "empty":
       return EMPTY_PILL;
     case "pill":
@@ -128,21 +132,27 @@ const PRIVACY_BADGE = 22;
 
 const noBackdrop = () => null;
 const noPillWidth = () => null;
+const NO_TARGETS: DropTarget[] = [];
+const noTargets = () => NO_TARGETS;
 
 interface ProbeProps {
   app: DuriApp;
   report: (id: string, a: Activity | null) => void;
   reportBackdrop: (id: string, b: string | null) => void;
   reportPillWidth: (id: string, w: number | null) => void;
+  reportTargets: (id: string, t: DropTarget[]) => void;
 }
 
 /** Mounts each app's hooks in its own component (hooks can't run in a loop). */
-function AppProbe({ app, report, reportBackdrop, reportPillWidth }: ProbeProps) {
+function AppProbe({ app, report, reportBackdrop, reportPillWidth, reportTargets }: ProbeProps) {
   const activity = app.useActivity();
   const useBackdrop = app.useBackdrop ?? noBackdrop;
   const backdrop = useBackdrop();
   const usePillWidth = app.usePillWidth ?? noPillWidth;
   const pillWidth = usePillWidth();
+  const useDropTargets = app.useDropTargets ?? noTargets;
+  const targets = useDropTargets();
+  useEffect(() => reportTargets(app.id, targets), [app.id, targets, reportTargets]);
   useEffect(() => report(app.id, activity), [app.id, activity, report]);
   useEffect(() => reportBackdrop(app.id, backdrop), [app.id, backdrop, reportBackdrop]);
   useEffect(() => reportPillWidth(app.id, pillWidth), [app.id, pillWidth, reportPillWidth]);
@@ -181,6 +191,11 @@ export function Island() {
   const [backdrops, setBackdrops] = useState<Record<string, string | null>>({});
   const reportBackdrop = useCallback(
     (id: string, b: string | null) => setBackdrops((prev) => (prev[id] === b ? prev : { ...prev, [id]: b })),
+    [],
+  );
+  const [targetsOf, setTargetsOf] = useState<Record<string, DropTarget[]>>({});
+  const reportTargets = useCallback(
+    (id: string, t: DropTarget[]) => setTargetsOf((prev) => ((prev[id] ?? NO_TARGETS) === t ? prev : { ...prev, [id]: t })),
     [],
   );
   const ranked = rankActivities(apps, activities);
@@ -304,25 +319,42 @@ export function Island() {
 
   // Files or a link dragged over the island (see
   // src-tauri/src/drop_catcher.rs): it becomes the drop target of the app
-  // that takes them (the Converter for files, Video for links).
+  // that takes them (the Converter for files, Video for links). Files that
+  // could also go elsewhere (a phone) get every place side by side.
   const dropApp = apps.find((a) => a.onDrop && a.Drop);
   const linkApp = apps.find((a) => a.onDropLink && a.DropLink);
+  const others = apps.flatMap((app) => (targetsOf[app.id] ?? NO_TARGETS).map((target) => ({ app, target })));
+  const targets = others.length
+    ? [
+        ...(dropApp
+          ? [{ app: dropApp, target: { key: dropApp.id, label: t(dropApp.dropLabelKey ?? dropApp.nameKey), accent: dropApp.accent, Icon: dropApp.Icon, onDrop: dropApp.onDrop! } satisfies DropTarget }]
+          : []),
+        ...others,
+      ]
+    : [];
+  const [dragX, setDragX] = useState(0);
   const [dragPaths, setDragPaths] = useState<string[] | null>(null);
   const [dragLink, setDragLink] = useState<string | null>(null);
-  const dropAppRef = useRef({ dropApp, linkApp });
+  const dropAppRef = useRef({ dropApp, linkApp, targets });
   useEffect(() => {
-    dropAppRef.current = { dropApp, linkApp };
+    dropAppRef.current = { dropApp, linkApp, targets };
   });
   useEffect(() => {
-    type Carried = { paths: string[]; link: string | null };
-    type DragEvent = ({ kind: "enter" } & Carried) | { kind: "leave" } | ({ kind: "drop" } & Carried);
+    type Carried = { paths: string[]; link: string | null; x: number };
+    type DragEvent = ({ kind: "enter" } & Carried) | { kind: "over"; x: number } | { kind: "leave" } | ({ kind: "drop" } & Carried);
     const un = listen<DragEvent>("island://drag", (e) => {
-      const { dropApp: files, linkApp: links } = dropAppRef.current;
+      const { dropApp: files, linkApp: links, targets: places } = dropAppRef.current;
       const p = e.payload;
+      if (p.kind !== "leave") setDragX(p.x);
+      if (p.kind === "over") return;
       setDragPaths(p.kind === "enter" && p.paths.length ? p.paths : null);
       setDragLink(p.kind === "enter" && p.link ? p.link : null);
       if (p.kind !== "drop") return;
-      if (p.paths.length && files?.onDrop) {
+      if (p.paths.length && places.length) {
+        const { app, target } = places[targetAt(p.x, places.length)];
+        target.onDrop(p.paths);
+        dispatch({ type: "open", appId: app.id });
+      } else if (p.paths.length && files?.onDrop) {
         files.onDrop(p.paths);
         dispatch({ type: "open", appId: files.id });
       } else if (p.link && links?.onDropLink) {
@@ -341,7 +373,9 @@ export function Island() {
   }, [state.mode, state.appId]);
 
   const resolved: View =
-    dragPaths && dropApp
+    dragPaths && targets.length
+      ? { kind: "targets", count: targets.length }
+      : dragPaths && dropApp
       ? { kind: "drop", app: dropApp, link: false }
       : dragLink && linkApp
         ? { kind: "drop", app: linkApp, link: true }
@@ -485,7 +519,7 @@ export function Island() {
 
   // Files can be dropped on the island only while it shows (not tucked
   // away or auto-hidden); the backend's drop catcher waits for this.
-  const dropFiles = !handle && !away && !!dropApp;
+  const dropFiles = !handle && !away && (!!dropApp || targets.length > 0);
   const dropLinks = !handle && !away && !!linkApp;
   useEffect(() => {
     invoke("island_set_drop", { files: dropFiles, links: dropLinks }).catch(() => {});
@@ -572,6 +606,9 @@ export function Island() {
       }
       break;
     }
+    case "targets":
+      content = <DropTargets targets={targets.map((x) => x.target)} over={targetAt(dragX, targets.length)} />;
+      break;
     case "home":
       content = <Home apps={apps} onOpen={open} onSettings={openSettings} />;
       break;
@@ -597,6 +634,7 @@ export function Island() {
           report={report}
           reportBackdrop={reportBackdrop}
           reportPillWidth={reportPillWidth}
+          reportTargets={reportTargets}
         />
       ))}
 
@@ -615,7 +653,7 @@ export function Island() {
           role="region"
           aria-label={handle ? t("island.handle") : t("island.label")}
           initial={false}
-          animate={{ width: size.w, height: size.h, ...corners(view.kind === "drop" ? "compact" : mode, size, settings.islandStyle) }}
+          animate={{ width: size.w, height: size.h, ...corners(view.kind === "drop" || view.kind === "targets" ? "compact" : mode, size, settings.islandStyle) }}
           style={{ y: dragging ? dragOffset(dragY, tucked) : 0 }}
           transition={transition}
           onClick={onIslandClick}

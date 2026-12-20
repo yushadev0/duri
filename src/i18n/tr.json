@@ -73,6 +73,10 @@
     "update": {
       "name": "Güncellemeler",
       "description": "Duri'nin yeni bir sürümü çıktığında sorar."
+    },
+    "files": {
+      "name": "Dosyalar",
+      "description": "Duri Mobile ile telefonuna dosya gönder, telefonundan dosya al."
     }
   },
   "music": {
@@ -158,7 +162,7 @@
       "about": "Hakkında"
     },
     "mobile": {
-      "intro": "Bir iPhone, iPad ya da Android telefonu veya tableti bu bilgisayar için kumanda olarak kullan: widget'lı bir masa saati ve bir buton paneli. Bir kez eşleştirdikten sonra ağın üzerinden doğrudan ve şifreli olarak bu bilgisayarla konuşur.",
+      "intro": "Bir iPhone, iPad ya da Android telefonu veya tableti bu bilgisayar için kumanda olarak kullan: widget'lı bir masa saati ve bir buton paneli. Bir kez eşleştirdikten sonra ağın ya da bir USB kablosu üzerinden doğrudan ve şifreli olarak bu bilgisayarla konuşur.",
       "enable": "Duri Mobile'a İzin Ver",
       "enableHint": "Cihazların için yerel ağını dinler. Sadece eşleştirdiğin cihazlar bağlanabilir ve gönderdikleri her şey şifrelidir.",
       "firewall": "İlk seferde Windows, Duri'nin özel ağları kullanıp kullanamayacağını sorabilir. İzin ver; yoksa cihazların bu bilgisayara ulaşamaz. Windows ağını Ortak olarak görüyorsa Ayarlar › Ağ ve internet'ten Özel yap.",
@@ -188,6 +192,39 @@
         "noNetwork": "Bu bilgisayar bir ağa bağlı değil. Wi-Fi'ya ya da Ethernet'e bağlan ve tekrar dene.",
         "disabled": "Önce Duri Mobile'ı aç.",
         "other": "Eşleştirme kodu oluşturulamadı. Tekrar dene."
+      },
+      "connectedCable": "USB kablosuyla bağlı",
+      "usb": {
+        "title": "USB Kablosu",
+        "apple": "iPhone ve iPad",
+        "appleMissing": "Bu bilgisayarda Apple Devices ya da iTunes gerekir. Microsoft Store'da ücretsiz; kurduktan sonra bir kez aç.",
+        "appleReady": "Hazır. Cihazı tak, kilidini aç ve sorarsa Güven'e dokun.",
+        "appleOn": "Takılı. Cihazda Duri'yi açınca kabloyu kullanır.",
+        "getApple": "Apple Devices'ı Edin",
+        "android": "Android",
+        "androidHint": "USB hata ayıklama üzerinden bağlanır. Bu, telefonda bir kez açtığın bir geliştirici ayarıdır.",
+        "needsAdb": "Duri'ye Google'ın Bir Aracı Gerekiyor",
+        "needsAdbText": "Duri, kabloyu kullanmak için Google'dan adb'yi ({{size}}) indirir. İndirerek Android SDK koşullarını kabul etmiş olursun.",
+        "terms": "Koşulları Oku",
+        "notNow": "Şimdi Değil",
+        "download": "İndir",
+        "retry": "Yeniden Dene",
+        "failed": "Kablo Hazırlanamadı",
+        "downloading": "İndiriliyor… %{{percent}}",
+        "guide": "Telefonda, Bir Kez",
+        "steps": {
+          "developer": "Ayarlar › Telefon hakkında'yı aç ve Yapı numarası'na yedi kez dokun. Xiaomi telefonlarda adı OS sürümü ya da MIUI sürümüdür.",
+          "debugging": "Geliştirici seçenekleri'ni aç (genelde Ayarlar › Sistem içindedir) ve USB hata ayıklama'yı etkinleştir.",
+          "allow": "Telefonu bu bilgisayara tak ve İzin ver'e dokun. Bir daha sormaması için “Bu bilgisayara her zaman izin ver”i işaretle."
+        },
+        "guideSafety": "USB hata ayıklama, izin verdiğin bilgisayarlara telefonunda geniş erişim sağlar. Yalnızca kendi bilgisayarına izin ver, kabloyu kullanmadığında kapat.",
+        "phone": {
+          "ready": "Hazır. Telefonda Duri'yi açınca kabloyu kullanır.",
+          "unauthorized": "Telefonun kilidini aç ve İzin ver'e dokun.",
+          "offline": "Yanıt vermiyor. Kabloyu çıkarıp yeniden tak.",
+          "failed": "Telefon bağlantıyı reddetti. USB hata ayıklamayı kapatıp aç, sonra yeniden tak."
+        },
+        "note": "Önce bir kez kodla eşleştir. Sonrasında Duri, dosyalar da dahil, Wi-Fi olmadan kabloyla çalışır; kabloyu çıkarınca Wi-Fi'ya döner. Bazı kablolar yalnızca şarj eder, veri taşıyan bir kablo kullan."
       }
     },
     "language": "Dil",
@@ -618,7 +655,8 @@
     "cancel": "İptal",
     "close": "Kapat",
     "open": "Aç",
-    "showInFolder": "Klasörde Göster"
+    "showInFolder": "Klasörde Göster",
+    "dropShort": "Dönüştür"
   },
   "video": {
     "hint": "Bir link yapıştır ya da adaya sürükle",
@@ -777,5 +815,38 @@
       "microphone": "Mikrofonu kullanan: {{apps}}"
     },
     "none": "Kamerayı ya da mikrofonu kullanan uygulama yok"
+  },
+  "files": {
+    "hint": "Telefonuna göndermek için bir dosyayı adaya sürükle",
+    "noPhone": "Bağlı telefon yok",
+    "dropSend": "{{name}} cihazına gönder",
+    "from": "{{name}} gönderdi",
+    "sentTo": "Gönderildi: {{name}}",
+    "waiting": "Bekliyor",
+    "paused": "Durdu, telefon dönünce devam eder",
+    "cancelled": "İptal edildi",
+    "many_one": "{{count}} dosya",
+    "many_other": "{{count}} dosya",
+    "manyFailed_one": "{{count}} dosya ulaşmadı",
+    "manyFailed_other": "{{count}} dosya ulaşmadı",
+    "more_one": "{{count}} dosya daha",
+    "more_other": "{{count}} dosya daha",
+    "open": "Aç",
+    "showInFolder": "Klasörde Göster",
+    "cancel": "Vazgeç",
+    "close": "Kapat",
+    "clear": "Temizle",
+    "refused": "Klasör gönderilemiyor. İçindeki dosyaları ya da ZIP'ini bırak.",
+    "emptyTitle": "Telefonunla Dosya Alışverişi",
+    "emptyText": "Göndermek için dosyaları adaya sürükle. Telefonda dosyayı Duri'ye paylaş ya da Dosya Gönder widget'ını kullan; İndirilenler › Duri klasörüne iner.",
+    "emptyNoPhone": "Bağlamak için telefonunda Duri'yi aç. Yeni bir telefonu Ayarlar › Duri Mobile'dan eşleştir.",
+    "errors": {
+      "noSpace": "Bu bilgisayarda yeterli yer yok",
+      "corrupt": "Bozuk ulaştı",
+      "missing": "Dosya artık yok",
+      "changed": "Dosya yoldayken değişti",
+      "disk": "Dosya okunamadı ya da yazılamadı",
+      "other": "Olmadı"
+    }
   }
 }

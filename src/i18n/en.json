@@ -73,6 +73,10 @@
     "update": {
       "name": "Updates",
       "description": "Asks when a new version of Duri is out."
+    },
+    "files": {
+      "name": "Files",
+      "description": "Send files to your phone and get them from it, with Duri Mobile."
     }
   },
   "music": {
@@ -158,7 +162,7 @@
       "about": "About"
     },
     "mobile": {
-      "intro": "Use an iPhone, iPad or Android phone or tablet as a remote for this PC: a desk clock with widgets, and a deck of buttons. It talks to this PC directly over your network, encrypted, after you pair it once.",
+      "intro": "Use an iPhone, iPad or Android phone or tablet as a remote for this PC: a desk clock with widgets, and a deck of buttons. It talks to this PC directly over your network or a USB cable, encrypted, after you pair it once.",
       "enable": "Allow Duri Mobile",
       "enableHint": "Listen on your local network for your devices. Only devices you've paired can connect, and everything they send is encrypted.",
       "firewall": "The first time, Windows may ask whether Duri can use private networks. Allow it, or your devices can't reach this PC. If Windows calls your network Public, set it to Private in Settings › Network & internet.",
@@ -188,6 +192,39 @@
         "noNetwork": "This PC isn't on a network. Connect to Wi-Fi or Ethernet, then try again.",
         "disabled": "Turn on Duri Mobile first.",
         "other": "Couldn't make a pairing code. Try again."
+      },
+      "connectedCable": "Connected with a USB cable",
+      "usb": {
+        "title": "USB Cable",
+        "apple": "iPhone and iPad",
+        "appleMissing": "Needs Apple Devices or iTunes on this PC. It's free in the Microsoft Store; open it once after installing.",
+        "appleReady": "Ready. Plug the device in, unlock it and tap Trust if it asks.",
+        "appleOn": "Plugged in. Open Duri on it and it uses the cable.",
+        "getApple": "Get Apple Devices",
+        "android": "Android",
+        "androidHint": "Connects through USB debugging, a developer setting you turn on once on the phone.",
+        "needsAdb": "Duri Needs a Tool from Google",
+        "needsAdbText": "To use the cable, Duri downloads adb ({{size}}) from Google. By downloading it you accept the terms of the Android SDK.",
+        "terms": "Read the Terms",
+        "notNow": "Not Now",
+        "download": "Download",
+        "retry": "Try Again",
+        "failed": "Couldn't Get the Cable Ready",
+        "downloading": "Downloading… {{percent}}%",
+        "guide": "On the Phone, Once",
+        "steps": {
+          "developer": "Open Settings › About phone and tap Build number seven times. On Xiaomi phones it's called OS version or MIUI version.",
+          "debugging": "Open Developer options, usually in Settings › System, and turn on USB debugging.",
+          "allow": "Plug the phone into this PC and tap Allow. Tick “Always allow from this computer” so it doesn't ask again."
+        },
+        "guideSafety": "USB debugging gives the computers you allow wide access to the phone. Allow only your own, and turn it off when you don't use the cable.",
+        "phone": {
+          "ready": "Ready. Open Duri on it and it uses the cable.",
+          "unauthorized": "Unlock the phone and tap Allow.",
+          "offline": "Not answering. Unplug the cable and plug it in again.",
+          "failed": "The phone refused the connection. Turn USB debugging off and on, then plug it in again."
+        },
+        "note": "Pair with a code once first. After that Duri works over the cable without Wi-Fi, files too, and goes back to Wi-Fi when you unplug it. Some cables only charge; use one that carries data."
       }
     },
     "language": "Language",
@@ -618,7 +655,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "open": "Open",
-    "showInFolder": "Show in Folder"
+    "showInFolder": "Show in Folder",
+    "dropShort": "Convert"
   },
   "video": {
     "hint": "Paste a link, or drag one onto the island",
@@ -777,5 +815,38 @@
       "microphone": "Microphone in use by {{apps}}"
     },
     "none": "No app is using the camera or microphone"
+  },
+  "files": {
+    "hint": "Drag a file onto the island to send it to your phone",
+    "noPhone": "No phone connected",
+    "dropSend": "Send to {{name}}",
+    "from": "From {{name}}",
+    "sentTo": "Sent to {{name}}",
+    "waiting": "Waiting",
+    "paused": "Paused, goes on when the phone is back",
+    "cancelled": "Cancelled",
+    "many_one": "{{count}} file",
+    "many_other": "{{count}} files",
+    "manyFailed_one": "{{count}} file didn't make it",
+    "manyFailed_other": "{{count}} files didn't make it",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "open": "Open",
+    "showInFolder": "Show in Folder",
+    "cancel": "Cancel",
+    "close": "Close",
+    "clear": "Clear",
+    "refused": "Folders can't be sent. Drop the files in them, or a ZIP.",
+    "emptyTitle": "Files to and from Your Phone",
+    "emptyText": "Drag files onto the island to send them. On the phone, share them to Duri or use the Send File widget; they land in Downloads › Duri.",
+    "emptyNoPhone": "Open Duri on your phone to connect it. Pair a new one in Settings › Duri Mobile.",
+    "errors": {
+      "noSpace": "Not enough space on this PC",
+      "corrupt": "It arrived damaged",
+      "missing": "The file is gone",
+      "changed": "The file changed on the way",
+      "disk": "Couldn't read or write the file",
+      "other": "Didn't work"
+    }
   }
 }

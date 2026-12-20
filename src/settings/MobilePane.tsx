@@ -11,6 +11,7 @@ import { updateSettings, useSettings } from "../lib/settings";
 import { useNow } from "../lib/useNow";
 import { Row, Switch } from "./controls";
 import { DeckButtons } from "./DeckButtons";
+import { UsbCable, type Usb } from "./UsbCable";
 import styles from "./Settings.module.css";
 
 interface Device {
@@ -20,6 +21,7 @@ interface Device {
   pairedAt: number;
   lastSeen: number;
   connected: boolean;
+  cable: boolean;
 }
 
 interface Snapshot {
@@ -31,6 +33,7 @@ interface Snapshot {
   devices: Device[];
   pairing: { url: string; svg: string; expiresAt: number; hosts: string[] } | null;
   justPaired: string | null;
+  usb: Usb;
 }
 
 function useRemote(): Snapshot | null {
@@ -133,7 +136,7 @@ function DeviceRow({ device, now }: { device: Device; now: number }) {
     const timer = setTimeout(() => setConfirm(false), 4000);
     return () => clearTimeout(timer);
   }, [confirm]);
-  const hint = device.connected ? t("settings.mobile.connected") : t("settings.mobile.lastSeen", { when: ago(device.lastSeen, now) });
+  const hint = device.connected ? t(device.cable ? "settings.mobile.connectedCable" : "settings.mobile.connected") : t("settings.mobile.lastSeen", { when: ago(device.lastSeen, now) });
   return (
     <Row
       icon={
@@ -190,6 +193,8 @@ export function MobilePane() {
         )}
       </section>
       <p className={styles.paneNote}>{t("settings.mobile.privacy")}</p>
+
+      {on && snap && <UsbCable usb={snap.usb} />}
 
       <DeckButtons />
     </>

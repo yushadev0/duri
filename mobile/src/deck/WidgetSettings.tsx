@@ -8,6 +8,7 @@ import { Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { FilesCard } from "@/files/FilesCard";
 import { language } from "@/i18n";
 import { PlayerChoices } from "@/components/Players";
 import { askForLocation } from "@/idle/weather";
@@ -305,6 +306,8 @@ export function WidgetSettings({ item }: { item: Item }) {
       return <Outputs />;
     case "mixer":
       return <Apps app={options.app} onChange={(app) => change({ app })} />;
+    case "files":
+      return <FilesCard />;
     default:
       return null;
   }

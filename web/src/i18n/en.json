@@ -181,9 +181,9 @@
       "aurora": "Aurora",
       "peach": "Peach"
     },
-    "facts": "Free on iPhone and iPad. You need Duri on your PC, with both on the same network. Android is on its way.",
+    "facts": "Free on iPhone and iPad. You need Duri on your PC, with both on the same network or a USB cable between them. It passes files back and forth too. Android is on its way.",
     "store": "Download on the App Store",
-    "privacy": "Your phone and PC talk over your own network, encrypted. There’s no account to make, no ads, and nobody’s tracking you."
+    "privacy": "Your phone and PC talk straight to each other, encrypted. There’s no account to make, no ads, and nobody’s tracking you."
   },
   "more": {
     "title": "It does these too",

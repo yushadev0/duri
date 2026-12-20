@@ -756,5 +756,6 @@ export const convertApp: DuriApp = {
   Expanded,
   Drop,
   dropSize: { w: 372, h: 84 },
+  dropLabelKey: "convert.dropShort",
   onDrop: (paths) => convertActions.stage(paths),
 };

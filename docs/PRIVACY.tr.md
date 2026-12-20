@@ -12,7 +12,7 @@ durumu ve Android'de eşleştirme kodunu okuyan Google kütüphanesinin kullanı
 
 ## Telefonunla bilgisayarın arasında kalanlar
 
-Uygulama, bilgisayarındaki Duri'ye kendi ağın üzerinden bağlanır. İlk selamlaşmadan sonraki her şey
+Uygulama, bilgisayarındaki Duri'ye kendi ağın ya da bir USB kablosu üzerinden bağlanır. İlk selamlaşmadan sonraki her şey
 ikisi arasında uçtan uca şifrelidir ve araya başka bir sunucu girmez.
 
 - **Bilgisayardan telefona, gösterilmek için:** çalan şarkı (adı, sanatçısı, kapağı, sözleri), ses
@@ -21,13 +21,17 @@ ikisi arasında uçtan uca şifrelidir ve araya başka bir sunucu girmez.
   komut ve dosya içeriği barındırabilir. Yalnızca bellekte tutulurlar.
 - **Telefondan bilgisayara:** bilgisayarda tanıyıp kaldırabilmen için cihazın model adı ve rastgele
   bir kimlik, bir de dokundukların.
+- **Dosyalar, yalnızca senin gönderdiklerin:** seçtiğin ya da Duri'ye paylaştığın fotoğraf ve dosyalar
+  bilgisayarına, İndirilenler › Duri klasörüne gider. Bilgisayardan gönderdiklerin de telefona gelir.
 
 ## Uygulamanın telefonunda sakladıkları
 
 - Bağlantının anahtarları, bilgisayarının adı ve adresleri; sistemin korumalı alanında (iOS'ta
   Anahtar Zinciri, Android'de Keystore ile şifreli).
-- Deck'in düzeni, düğmelerinin adları, seçtiğin şehirler ve ayarların. Telefonunun kendi yedeği (iCloud ya da Google)
+- Deck'in düzeni, düğmelerinin adları, seçtiğin şehirler, ayarların ve seçtiysen arka plan fotoğrafının bir kopyası. Telefonunun kendi yedeği (iCloud ya da Google)
   bunları içerebilir.
+- Bilgisayarının gönderdiği dosyalar, sen uygulamadaki listeden kaldırana kadar. Fotoğraflar'a, Dosyalar'a
+  ya da İndirilenler'e kaydettiğin kopyaları oradan silersin.
 
 ## Kamera
 
@@ -42,8 +46,9 @@ bir kimlik ve performans ölçümleri. Görüntüyü göndermez. Bkz.
 
 ## Fotoğraflar
 
-Yalnızca arka plan olarak bir fotoğraf seçersen. Telefonun kendi fotoğraf seçicisinden seçersin, uygulama
-başka bir fotoğrafını görmez. Kopyası telefonda kalır, bir yere gönderilmez.
+Yalnızca arka plan yapmak ya da bilgisayarına göndermek için seçtiklerin. Telefonun kendi fotoğraf
+seçicisinden seçersin, uygulama başka bir fotoğrafını görmez. Arka plan telefonda kalır, gönderdiklerin
+yalnızca bilgisayarına gider. Gelen bir fotoğrafı kaydettiğinde uygulama onu arşivine ekler, gerisini göremez.
 
 ## Konum ve hava durumu
 

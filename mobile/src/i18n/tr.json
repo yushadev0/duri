@@ -34,7 +34,8 @@
       "mixer": "Uygulama Sesleri",
       "lyrics": "Şarkı Sözleri",
       "sleep": "Uyku",
-      "shutdown": "Bilgisayarı Kapat"
+      "shutdown": "Bilgisayarı Kapat",
+      "files": "Dosya Gönder"
     },
     "about": {
       "clock": "Boyutuna göre dijital ya da analog",
@@ -51,7 +52,8 @@
       "mixer": "Her uygulamanın kendi sesi ve sessize alması",
       "lyrics": "Söylenen satır. Hemen altına Müzik koyarsan ikisi birleşir",
       "sleep": "Bilgisayarı uyku moduna alır",
-      "shutdown": "Sana sorduktan sonra bilgisayarı kapatır"
+      "shutdown": "Sana sorduktan sonra bilgisayarı kapatır",
+      "files": "Fotoğraf ve dosyaları bilgisayara, İndirilenler › Duri klasörüne gönderir"
     },
     "buttons": "Düğmeler",
     "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
@@ -195,7 +197,8 @@
     "device": "Bu cihaz: {{name}}",
     "privacy": "Gizlilik Politikası",
     "weatherBy": "Hava durumu verisi: Open-Meteo.com",
-    "weatherCredit": "CC BY 4.0. Şehirler: GeoNames."
+    "weatherCredit": "CC BY 4.0. Şehirler: GeoNames.",
+    "cable": "USB kablosu"
   },
   "pair": {
     "title": "Eşleştir",
@@ -248,7 +251,7 @@
   },
   "gate": {
     "offlineTitle": "{{name}} bilgisayarına ulaşılamıyor",
-    "offlineText": "Bilgisayarın açık olduğundan, Duri'nin çalıştığından ve bu cihazın aynı ağda olduğundan emin ol.",
+    "offlineText": "Bilgisayarın açık olduğundan, Duri'nin çalıştığından ve bu cihazın aynı ağda ya da USB kablosuyla takılı olduğundan emin ol.",
     "connecting": "{{name}} bilgisayarına bağlanılıyor…"
   },
   "appearance": {
@@ -364,5 +367,49 @@
       "scan": "Bilgisayarda Duri Ayarlar › Duri Mobile bölümünü aç ve kodu okut"
     },
     "tip": "Widget taşımak, boyutlandırmak ya da eklemek için Panel'e basılı tut."
+  },
+  "files": {
+    "title": "Dosyalar",
+    "open": "Kartını açar",
+    "photos": "Fotoğraf Seç",
+    "files": "Dosya Seç",
+    "where": "Dosyalar bilgisayarında İndirilenler › Duri klasörüne gider.",
+    "offline": "Bilgisayara ulaşılamıyor. Ulaşılınca kaldığı yerden devam eder.",
+    "keepOpen": "Bitene kadar Duri'yi açık tut.",
+    "unreadable": "Bu açılamadı. Başka bir dosya dene.",
+    "pairFirst": "Önce bilgisayarınla eşleştir, sonra dosyayı yeniden paylaş.",
+    "percent": "%{{percent}}",
+    "progress": "%{{percent}} / {{size}}",
+    "waiting": "Bekliyor",
+    "paused": "Durdu, devam edecek",
+    "cancelled": "İptal edildi",
+    "sent": "Gönderildi",
+    "received": "Alındı",
+    "cancel": "İptal et: {{name}}",
+    "dismiss": "Listeden kaldır: {{name}}",
+    "fromPc": "{{name}} gönderdi",
+    "toPc": "Gönderilenler: {{name}}",
+    "saveToPhotos": "Fotoğraflar'a Kaydet",
+    "saveToFiles": "Dosyalar'a Kaydet",
+    "saveToDownloads": "İndirilenler'e Kaydet",
+    "saved": "Kaydedildi",
+    "share": "Paylaş…",
+    "close": "Kapat",
+    "saveFailed": "Kaydedilemedi",
+    "saveFailedPhotos": "Ayarlar'da Duri'nin fotoğraf eklemesine izin verildiğine bak ya da Paylaş'ı kullan.",
+    "saveFailedFiles": "Yeniden dene ya da Paylaş'ı kullan.",
+    "removeTitle": "{{name}} kaldırılsın mı?",
+    "removeText": "Bu telefondaki Duri'den silinir. Başka yere kaydettiğin kopya kalır.",
+    "remove": "Kaldır",
+    "errors": {
+      "noSpace": "Bilgisayarda yeterli yer yok",
+      "unknownMethod": "Dosya göndermek için bilgisayardaki Duri'yi güncelle",
+      "lost": "Bağlantı sürekli koptu",
+      "disk": "Dosya bu telefonda okunamadı ya da yazılamadı",
+      "corrupt": "Bozuk ulaştı. Yeniden gönder.",
+      "missing": "Dosya artık bilgisayarda yok",
+      "changed": "Dosya bilgisayarda değişti. Yeniden gönder.",
+      "other": "Olmadı"
+    }
   }
 }

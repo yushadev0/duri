@@ -18,7 +18,13 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("music://artwork", "music.artwork"),
     ("volume://changed", "volume"),
     (super::deck::EVENT, "deck.buttons"),
+    (FILES_EVENT, FILES),
 ];
+
+/// Says only that a phone should ask for its files again (`files.list`):
+/// what they are is nobody else's business.
+pub const FILES: &str = "files";
+pub const FILES_EVENT: &str = "files://phones";
 
 /// Topics with no Duri event behind them: produced only while a phone listens.
 /// `audio.level` is the output meter, ~30 values a second; `system.stats`
@@ -68,6 +74,7 @@ impl Bridge for AppBridge {
     fn snapshot(&self, topic: &str) -> Option<Value> {
         let app = &self.0;
         match topic {
+            FILES => Some(json!(super::now_ms())),
             "music.state" | "music.artwork" => {
                 let snap = music::music_get(app.try_state::<music::Music>()?).ok()?;
                 let mut data = if topic == "music.state" {

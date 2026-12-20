@@ -31,8 +31,8 @@ export interface Options {
   app?: { id: string; name: string };
 }
 
-/** The widgets with something on their back. The volume's output and the music's player are the PC's, not options of the tile. */
-const SETTINGS_KINDS = ["clock", "weather", "music", "lyrics", "disk", "volume", "mixer"] as const;
+/** The widgets with something on their back. The volume's output and the music's player are the PC's, not options of the tile, and Send File does its work there. */
+const SETTINGS_KINDS = ["clock", "weather", "music", "lyrics", "disk", "volume", "mixer", "files"] as const;
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 export const hasSettings = (kind: string): kind is SettingsKind => (SETTINGS_KINDS as readonly string[]).includes(kind);
 

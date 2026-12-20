@@ -147,6 +147,10 @@ Files dragged from Explorer can't be dropped on the webview: the window under th
 
 The button state changes before the drag loop delivers the drop, so the catcher stays 400 ms after the button comes up (`DROP_GRACE`); otherwise the drop would arrive as a leave. The UI allows drops only while the island shows (not tucked away or auto-hidden) and an app takes them (`island_set_drop { files, links }`; the catcher refuses the other kind, so the cursor shows no drop). While files hover, `Island.tsx` shows the file app's `Drop` view at `dropSize` (the Converter); while a link hovers, the link app's `DropLink` at `dropLinkSize` (Video). On drop it calls `onDrop(paths)` or `onDropLink(link)` and opens that app.
 
+When files could go to more than one place (a phone is connected), the island shows every target side by side
+(`DropTargets.tsx`): the app with `onDrop`, then each app's `useDropTargets`. `island://drag` carries the pointer's `x`
+to tell them apart.
+
 ## Converter
 
 `apps/convert/` turns dropped files into other formats with FFmpeg, run as a separate process (`CREATE_NO_WINDOW`, below normal priority) and never linked, so Duri stays MIT. PDFs are the exception: they need no FFmpeg.

@@ -52,6 +52,8 @@ export interface Settings {
   musicIdleClock: boolean;
   /** Duri Mobile: listen on the LAN for paired phones and tablets. */
   mobileRemote: boolean;
+  /** Duri Mobile over a USB cable on Android, through adb. */
+  mobileUsbAndroid: boolean;
 }
 
 export const settingsStore = createStore<Settings>({
@@ -86,6 +88,7 @@ export const settingsStore = createStore<Settings>({
   musicPillClock: false,
   musicIdleClock: true,
   mobileRemote: false,
+  mobileUsbAndroid: false,
 });
 
 let started = false;

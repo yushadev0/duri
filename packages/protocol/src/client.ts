@@ -37,6 +37,12 @@ export interface Pc {
   name: string;
 }
 
+/**
+ * Where the PC is over a USB cable: on the phone itself. On Android adb
+ * forwards the port to the PC, on iOS the app's CableRelay does.
+ */
+export const CABLE = "127.0.0.1";
+
 export type Status =
   | { state: "connecting"; host: string; attempt: number }
   | { state: "connected"; host: string; pcName: string; app: string }
@@ -58,6 +64,8 @@ export interface ClientOptions {
   name: string;
   platform: string;
   app: string;
+  /** Look for the PC on the cable first. */
+  cable?: boolean;
   onStatus(status: Status): void;
   /** Sealed frames other than hello, pong, result and bye. */
   onFrame?(frame: Frame): void;
@@ -109,6 +117,8 @@ export class LinkClient {
   private calls = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
   private status: Status = { state: "stopped" };
   private topics: string[] = [];
+  /** Moving to the cable: nobody needs to hear of the moment without a link. */
+  private quiet = false;
   /** An address turned us away; another may still be the PC. */
   private refused: ErrorCode | null = null;
 
@@ -142,6 +152,14 @@ export class LinkClient {
     this.connect(0);
   }
 
+  /** The cable is in: go over to it from Wi-Fi. */
+  preferCable() {
+    if (!this.o.cable || this.status.state !== "connected" || this.status.host === CABLE) return;
+    this.teardown();
+    this.quiet = true;
+    this.connect(0);
+  }
+
   send(frame: Frame) {
     if (!this.channel || !this.socket) return false;
     this.socket.send(toBuffer(this.channel.seal(JSON.stringify(frame))));
@@ -164,6 +182,8 @@ export class LinkClient {
 
   private setStatus(s: Status) {
     this.status = s;
+    if (this.quiet && s.state === "connecting") return;
+    this.quiet = false;
     this.o.onStatus(s);
   }
 
@@ -194,7 +214,8 @@ export class LinkClient {
   /** Tries `hosts[index]`; on failure the next one, then waits and starts over. */
   private connect(index: number) {
     if (this.stopped) return;
-    const host = this.o.pc.hosts[index];
+    const hosts = this.o.cable ? [CABLE, ...this.o.pc.hosts] : this.o.pc.hosts;
+    const host = hosts[index];
     if (index === 0) this.refused = null;
     if (host === undefined) {
       if (this.refused) this.fail(this.refused);
@@ -306,7 +327,7 @@ export class LinkClient {
         this.timers.forEach(clearTimeout);
         this.timers = [];
         const before = this.o.pc.hosts;
-        const pc = { ...this.o.pc, hosts: nextHosts(host, before, frame.hosts) };
+        const pc = { ...this.o.pc, hosts: nextHosts(host === CABLE ? (before[0] ?? "") : host, before, frame.hosts).filter((h) => h && h !== CABLE) };
         this.o.pc = pc;
         if (this.mode === "pair") {
           // Resume from now on.

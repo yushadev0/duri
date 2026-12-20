@@ -1,0 +1,188 @@
+/* Files. Identity color: --accent-files (lime, 14:1 on black). */
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.title,
+.detail,
+.name,
+.group {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.detail {
+  font-size: 12px;
+  color: var(--island-fg-2);
+}
+
+.tile {
+  --tone: var(--accent-files);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone);
+}
+
+.tile[data-tone="stop"] {
+  --tone: var(--accent-stop);
+}
+
+.tile[data-size="small"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+/* ---- pill, compact ---- */
+
+.pill {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 0 8px;
+}
+
+.pillText {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-files);
+}
+
+.compact {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+}
+
+/* ---- expanded ---- */
+
+.empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 0 18px;
+}
+
+.bigTile {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent-files) 22%, transparent);
+  color: var(--accent-files);
+  margin-bottom: 4px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.emptyText,
+.note {
+  margin: 0;
+  max-width: 370px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--island-fg-2);
+}
+
+.home {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.group {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--island-fg-3);
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 2px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--island-fill);
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.row[data-status="failed"] .detail {
+  color: var(--accent-stop);
+}
+
+.row[data-status="cancelled"] .name {
+  color: var(--island-fg-3);
+}
+
+.bar {
+  height: 4px;
+  margin: 3px 0 2px;
+  border-radius: 2px;
+  background: var(--island-fill);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-files);
+  transition: width 240ms linear;
+}

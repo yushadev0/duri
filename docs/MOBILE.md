@@ -147,6 +147,30 @@ whether to keep trying (`disabled`, `quit`) or to stop and ask for a new pairing
 A protocol version mismatch is shown on the phone as "Update Duri on your PC" (or the app), never
 as a silent failure.
 
+### Files (since 2.2)
+
+Measured on real phones (Dec 2026), sealing in JavaScript gave 1 to 2 MB/s and React Native's WebSocket 3 to 5, so
+the file itself never passes through JavaScript. The app agrees on it over the link, and native code
+(`mobile/modules/duri-native`) moves it on a TCP connection of its own to the same port:
+
+1. `files.offer` tells the PC what is coming (`files` + `files.list` tell the phone what the PC has for it).
+2. `files.open` gives a ticket for one connection: a random name, a fresh key per direction, and the offset to go on
+   from. Since the keys come over the link, only the paired phone has them.
+3. The connection says `DURIFILE` and the ticket, then frames of a u32 length and AES-256-GCM data, 256 KB a piece, then
+   the SHA-256 of the whole file. The receiver answers with one byte.
+
+After a drop the app asks for a new ticket; the half file waits as `.duri.part` (a week on the PC). Received files go to
+`Downloads\Duri` under a cleaned name, never over another file and never opened by themselves. The queue is
+`mobile/src/files/queue.ts`, the PC's side `src-tauri/src/remote/files.rs`.
+
+### USB cable (since 2.2)
+
+Over the cable the PC is at `127.0.0.1:47322` on the phone, and everything else stays the same: handshake, sealing,
+files. On Android `remote/adb.rs` has adb forward the port (`adb reverse`): it talks to the adb server that is running, or
+downloads Google's adb (pinned, checked, after asking) and starts its own. On iOS only the PC can open connections, so `CableRelay.swift` listens
+on the phone and joins the app's connection to a tunnel `remote/usb.rs` keeps open through Apple's USB service (iTunes or
+Apple Devices). On Wi-Fi, the app looks for a cable every 3 seconds and goes over to it.
+
 ### When the PC is off
 
 The phone still works as a clock: clock, date and weather widgets need no PC. PC widgets show their

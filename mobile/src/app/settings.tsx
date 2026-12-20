@@ -1,4 +1,4 @@
-import type { Status } from "@duri/protocol";
+import { CABLE, type Status } from "@duri/protocol";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { ChevronRight, Monitor } from "lucide-react-native";
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
   let dot = c.secondaryLabel;
   switch (status.state) {
     case "connected":
-      detail = `${t("pc.connected")} · ${status.host}`;
+      detail = `${t("pc.connected")} · ${status.host === CABLE ? t("pc.cable") : status.host}`;
       dot = accents.go;
       break;
     case "connecting":

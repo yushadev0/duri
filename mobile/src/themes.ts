@@ -240,6 +240,7 @@ export const accents = {
   notes: "#ffd60a",
   convert: "#7d7aff",
   video: "#5ee0c0",
+  files: "#b5e655",
 } as const;
 
 /** What a tile and everything on it is drawn with. */

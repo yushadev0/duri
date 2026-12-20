@@ -119,6 +119,12 @@ pub fn run() {
             remote::remote_pair_start,
             remote::remote_pair_cancel,
             remote::remote_remove,
+            remote::adb::remote_adb_install,
+            remote::adb::remote_adb_cancel,
+            remote::files_get,
+            remote::files_send,
+            remote::files_cancel,
+            remote::files_clear,
             remote::deck::deck_buttons,
             remote::deck::deck_button_save,
             remote::deck::deck_outputs,
@@ -150,6 +156,11 @@ pub fn run() {
             apps::timers::stopwatch_lap,
             apps::timers::stopwatch_reset,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Duri");
+        .build(tauri::generate_context!())
+        .expect("error while running Duri")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                remote::exit(app);
+            }
+        });
 }

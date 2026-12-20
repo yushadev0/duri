@@ -8,8 +8,9 @@
 //! lowest that still takes the pointer) and hidden by default. While a drag
 //! is over the island, the hit-test thread puts it right over the island
 //! (`place`), and its `IDropTarget` reports to the UI as `island://drag`:
-//! `{ kind: "enter", paths, link }`, `{ kind: "leave" }`,
-//! `{ kind: "drop", paths, link }`. A drag carries either files (`paths`) or
+//! `{ kind: "enter", paths, link, x }`, `{ kind: "over", x }`,
+//! `{ kind: "leave" }`, `{ kind: "drop", paths, link, x }`, `x` being the
+//! pointer's, from the left of the island's window, in logical pixels. A drag carries either files (`paths`) or
 //! a web link dragged from a browser (`link`, for Video); which of the two
 //! are taken right now is set by [`accept`].
 
@@ -20,9 +21,10 @@ use tauri::{AppHandle, Emitter};
 #[derive(Serialize, Clone)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum DragEvent {
-    Enter { paths: Vec<String>, link: Option<String> },
+    Enter { paths: Vec<String>, link: Option<String>, x: f64 },
+    Over { x: f64 },
     Leave,
-    Drop { paths: Vec<String>, link: Option<String> },
+    Drop { paths: Vec<String>, link: Option<String>, x: f64 },
 }
 
 /// What a drag carries.
@@ -34,12 +36,12 @@ pub enum Payload {
 
 impl Payload {
     #[cfg_attr(not(windows), allow(dead_code))]
-    fn into_event(self, dropped: bool) -> DragEvent {
+    fn into_event(self, dropped: bool, x: f64) -> DragEvent {
         let (paths, link) = match self {
             Payload::Files(paths) => (paths, None),
             Payload::Link(link) => (Vec::new(), Some(link)),
         };
-        if dropped { DragEvent::Drop { paths, link } } else { DragEvent::Enter { paths, link } }
+        if dropped { DragEvent::Drop { paths, link, x } } else { DragEvent::Enter { paths, link, x } }
     }
 }
 
@@ -73,7 +75,7 @@ mod imp {
     use super::{emit, wanted, DragEvent, Payload, Placement};
     use std::cell::Cell;
     use std::sync::atomic::{AtomicIsize, Ordering};
-    use tauri::AppHandle;
+    use tauri::{AppHandle, Manager};
     use windows::core::{implement, w, Ref, Result};
     use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINTL, WPARAM};
     use windows::Win32::System::Com::{IDataObject, DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL};
@@ -162,6 +164,17 @@ mod imp {
         app: AppHandle,
         /// The effect for the drag in progress (none when it isn't taken).
         effect: Cell<DROPEFFECT>,
+        /// The island window's left edge and scale, as the drag came in.
+        window: Cell<(f64, f64)>,
+        /// The last `x` told to the UI.
+        told: Cell<f64>,
+    }
+
+    impl Target {
+        fn x(&self, pt: &POINTL) -> f64 {
+            let (left, scale) = self.window.get();
+            (f64::from(pt.x) - left) / scale
+        }
     }
 
     /// Files are copied; a link is linked (browsers offer copy and link).
@@ -188,20 +201,29 @@ mod imp {
             &self,
             data: Ref<'_, IDataObject>,
             _keys: MODIFIERKEYS_FLAGS,
-            _pt: &POINTL,
+            pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> Result<()> {
+            if let Some(win) = self.app.get_webview_window(crate::island_window::LABEL) {
+                let left = win.outer_position().map_or(0.0, |p| f64::from(p.x));
+                self.window.set((left, win.scale_factor().unwrap_or(1.0)));
+            }
             let found = wanted(payload(data));
             let e = found.as_ref().map_or(DROPEFFECT_NONE, effect_for);
             self.effect.set(e);
             unsafe { *effect = pick(*effect, e) };
             if let Some(p) = found {
-                emit(&self.app, p.into_event(false));
+                emit(&self.app, p.into_event(false, self.x(pt)));
             }
             Ok(())
         }
 
-        fn DragOver(&self, _keys: MODIFIERKEYS_FLAGS, _pt: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
+        fn DragOver(&self, _keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
+            let x = self.x(pt);
+            if self.effect.get() == DROPEFFECT_COPY && (x - self.told.get()).abs() >= 4.0 {
+                self.told.set(x);
+                emit(&self.app, DragEvent::Over { x });
+            }
             unsafe { *effect = pick(*effect, self.effect.get()) };
             Ok(())
         }
@@ -217,14 +239,14 @@ mod imp {
             &self,
             data: Ref<'_, IDataObject>,
             _keys: MODIFIERKEYS_FLAGS,
-            _pt: &POINTL,
+            pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> Result<()> {
             self.effect.set(DROPEFFECT_NONE);
             match wanted(payload(data)) {
                 Some(p) => {
                     unsafe { *effect = pick(*effect, effect_for(&p)) };
-                    emit(&self.app, p.into_event(true));
+                    emit(&self.app, p.into_event(true, self.x(pt)));
                 }
                 None => unsafe { *effect = DROPEFFECT_NONE },
             }
@@ -273,7 +295,7 @@ mod imp {
                 };
                 // Alpha 0 would let the pointer (and the drag) through.
                 let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 1, LWA_ALPHA);
-                let target: IDropTarget = Target { app, effect: Cell::new(DROPEFFECT_NONE) }.into();
+                let target: IDropTarget = Target { app, effect: Cell::new(DROPEFFECT_NONE), window: Cell::new((0.0, 1.0)), told: Cell::new(0.0) }.into();
                 if RegisterDragDrop(hwnd, &target).is_err() {
                     log::error!("drop catcher: RegisterDragDrop failed");
                     return;

@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform, View } from "react-native";
 import { useIdleSettings } from "@/idle/settings";
+import { FilesRunner } from "@/files/files";
 import { PermissionLayer } from "@/claude/PermissionLayer";
 import { LinkProvider } from "@/link/LinkProvider";
 import { useColors } from "@/theme";
@@ -56,6 +57,7 @@ export default function RootLayout() {
             <Stack.Screen name="music" options={{ title: t("music.title"), headerTransparent: true }} />
             <Stack.Screen name="settings" options={{ title: t("pc.title"), ...BAR }} />
             <Stack.Screen name="themes" options={{ title: t("themes.title"), ...BAR }} />
+            <Stack.Screen name="files" options={{ presentation: "modal", title: t("files.title"), ...BAR }} />
             <Stack.Screen name="add-widget" options={{ presentation: "modal", title: t("deck.add"), ...BAR }} />
             <Stack.Screen name="welcome" options={{ presentation: "fullScreenModal", headerShown: false, animation: "fade" }} />
             <Stack.Screen name="pair" options={{ presentation: "modal", title: t("pair.title") }} />
@@ -76,6 +78,7 @@ export default function RootLayout() {
           </Stack>
         </ThemeProvider>
         <PermissionLayer />
+        <FilesRunner />
       </LinkProvider>
     </View>
   );
