@@ -10,10 +10,11 @@ import { useKeepAwake } from "expo-keep-awake";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { AudioLines, Disc3, MicVocal, Pause, Play, SkipBack, SkipForward, Waypoints } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PlayerButton, PlayerSheet } from "@/components/Players";
 import { Slider } from "@/components/Slider";
 import { Scenery } from "@/components/Scenery";
 import { useVolume, volumeIcon } from "@/components/VolumeControl";
@@ -55,6 +56,8 @@ export default function Idle() {
   const [chrome, setChrome] = useState(true);
   /** A finger is on the song's progress. */
   const [held, setHeld] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const close = useCallback(() => setChoosing(false), []);
   const { app, idle } = useAppearance();
   // Night Mode is for a dark room: nothing lit that needn't be.
   const colors = night ? island : idleLook(idle === "same" ? app : idle);
@@ -108,6 +111,7 @@ export default function Idle() {
         {pages[page] === "music" && <Transport bottom={insets.bottom + 44} />}
         {pages[page] === "music" && (look === "lyrics" || look === "cover") && <VolumeBar onUse={showChrome} />}
         {pages[page] === "music" && <LookPicker top={insets.top + 12} right={insets.right + 16} onUse={showChrome} />}
+        {pages[page] === "music" && <Player top={insets.top + 72} right={insets.right + 16} onPress={() => setChoosing(true)} />}
         {pages.length > 1 && (
           <View style={[s.dots, { bottom: insets.bottom + 16 }]} accessibilityElementsHidden importantForAccessibility="no">
             {pages.map((p, i) => (
@@ -116,6 +120,12 @@ export default function Idle() {
           </View>
         )}
       </View>
+
+      {choosing && (
+        <TileColors value={island}>
+          <PlayerSheet onClose={close} />
+        </TileColors>
+      )}
 
       {/* Last, so it covers the controls too. */}
       {night && <NightTint />}
@@ -196,6 +206,19 @@ function LookPicker({ top, right, onUse }: { top: number; right: number; onUse()
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** The player on show, under the looks; tapped, the list to pin one. */
+function Player({ top, right, onPress }: { top: number; right: number; onPress(): void }) {
+  const { status } = useLink();
+  const state = useTopic("music.state");
+  if (!state || (!state.sources.length && !state.pinned)) return null;
+  const live = status.state === "connected";
+  return (
+    <View style={[s.player, { top, right }, !live && s.off]}>
+      <PlayerButton state={state} onPress={onPress} disabled={!live} color={island.fg} fill="rgba(28,28,30,0.92)" height={44} />
     </View>
   );
 }
@@ -309,6 +332,7 @@ const s = StyleSheet.create({
   volumeBar: { flex: 1 },
   volumeText: { width: 48, textAlign: "right", color: island.fg, fontSize: 15, fontWeight: "600", fontVariant: ["tabular-nums"] },
   off: { opacity: 0.5 },
+  player: { position: "absolute" },
   looks: { position: "absolute", flexDirection: "row", gap: 4, padding: 4, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.14)" },
   look: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   lookOn: { backgroundColor: island.fg },

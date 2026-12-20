@@ -187,18 +187,13 @@
   padding-right: 8px;
 }
 
-.source,
-.sourceText {
+.source {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   margin-top: 2px;
   font-size: 11px;
-  color: var(--island-fg-3);
-}
-
-.source {
   padding: 1px 6px;
   margin-left: -6px;
   border: 0;
@@ -210,6 +205,48 @@
 
 .source:hover {
   background: var(--island-fill);
+}
+
+.players {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--island-fill-hover) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.player {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--island-fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player:hover,
+.player[aria-checked="true"] {
+  background: var(--island-fill);
+}
+
+.player small {
+  font-size: 11px;
+  color: var(--island-fg-2);
+}
+
+.player svg {
+  margin-left: auto;
 }
 
 .scrubber {

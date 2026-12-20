@@ -82,7 +82,13 @@
     "pause": "Duraklat",
     "next": "Sonraki Parça",
     "previous": "Önceki Parça",
-    "switchSource": "Başka bir oynatıcıya geç",
+    "player": {
+      "choose": "Oynatıcı seç",
+      "auto": "Otomatik",
+      "autoDetail": "En son ne çaldıysa",
+      "closed": "Kapalı",
+      "pinned": "sabit"
+    },
     "openPlayer": "{{app}} uygulamasını aç",
     "seek": "Çalma konumu",
     "unknownTitle": "Bilinmeyen Parça",

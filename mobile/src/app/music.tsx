@@ -3,15 +3,16 @@
  * a seekable position, the transport, and the player switcher; the page is
  * tinted with the cover's accent (worked out on the PC, see remote/accent.rs).
  */
-import { currentPosition, sourceName, type MusicState } from "@duri/protocol";
+import { currentPosition, type MusicState } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { ChevronDown, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionSheetIOS, Alert, Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PcGate } from "@/components/PcGate";
+import { PlayerButton, PlayerSheet } from "@/components/Players";
 import { Slider } from "@/components/Slider";
 import { VolumeInline } from "@/components/VolumeControl";
 import { Empty, IslandTile } from "@/components/ui";
@@ -39,6 +40,8 @@ export default function MusicScreen() {
   // The navigation bar is clear, so the cover's tint fills the whole screen.
   const header = useHeaderHeight();
   const accent = artwork?.trackKey === state?.trackKey ? artwork?.accent : undefined;
+  const [choosing, setChoosing] = useState(false);
+  const close = useCallback(() => setChoosing(false), []);
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={[s.fill, { backgroundColor: c.background, paddingTop: header }]}>
@@ -47,7 +50,7 @@ export default function MusicScreen() {
       )}
       <PcGate has={!!state}>
         {state?.available ? (
-          <NowPlaying state={state} cover={artwork?.trackKey === state.trackKey ? artwork.dataUrl : null} accent={accent} live={status.state === "connected"} />
+          <NowPlaying state={state} cover={artwork?.trackKey === state.trackKey ? artwork.dataUrl : null} accent={accent} live={status.state === "connected"} choose={() => setChoosing(true)} />
         ) : (
           <Empty
             icon={<IslandTile><Music size={30} color={accents.music} /></IslandTile>}
@@ -56,11 +59,12 @@ export default function MusicScreen() {
           />
         )}
       </PcGate>
+      {choosing && <PlayerSheet onClose={close} />}
     </SafeAreaView>
   );
 }
 
-function NowPlaying({ state, cover, accent, live }: { state: MusicState; cover: string | null; accent?: string; live: boolean }) {
+function NowPlaying({ state, cover, accent, live, choose }: { state: MusicState; cover: string | null; accent?: string; live: boolean; choose(): void }) {
   const { t } = useTranslation();
   const c = useColors();
   const { call, clockOffset } = useLink();
@@ -85,23 +89,6 @@ function NowPlaying({ state, cover, accent, live }: { state: MusicState; cover: 
   const act = (command: "toggle" | "next" | "prev") => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     call("music.control", { command }).catch(() => {});
-  };
-
-  const chooseSource = () => {
-    const keys = state.sources;
-    const names = keys.map(sourceName);
-    const pick = (i: number) => call("music.select", { sourceAppId: keys[i] }).catch(() => {});
-    if (Platform.OS === "ios") {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: t("music.chooseSource"), options: [...names, t("pc.cancel")], cancelButtonIndex: names.length },
-        (i) => i < names.length && pick(i),
-      );
-    } else {
-      Alert.alert(t("music.chooseSource"), undefined, [
-        ...names.slice(0, 2).map((name, i) => ({ text: name, onPress: () => pick(i) })),
-        { text: t("pc.cancel"), style: "cancel" as const },
-      ]);
-    }
   };
 
   const playLabel = state.playing ? t("music.pause") : t("music.play");
@@ -129,22 +116,9 @@ function NowPlaying({ state, cover, accent, live }: { state: MusicState; cover: 
               {state.artist}
             </Text>
           )}
-          {state.sources.length > 1 ? (
-            <Pressable
-              onPress={chooseSource}
-              disabled={!live}
-              accessibilityRole="button"
-              accessibilityLabel={t("music.source", { name: sourceName(state.sourceAppId) })}
-              accessibilityHint={t("music.chooseSource")}
-              hitSlop={8}
-              style={({ pressed }) => [s.source, { backgroundColor: c.fill, opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Text style={[type.footnote, { color: c.label }]}>{sourceName(state.sourceAppId)}</Text>
-              <ChevronDown size={14} color={c.secondaryLabel as string} />
-            </Pressable>
-          ) : (
-            <Text style={[type.footnote, { color: c.secondaryLabel }]}>{sourceName(state.sourceAppId)}</Text>
-          )}
+          <View style={s.source}>
+            <PlayerButton state={state} onPress={choose} disabled={!live} color={c.label as string} fill={c.fill as string} />
+          </View>
         </View>
 
         {duration > 0 && (
@@ -225,7 +199,7 @@ const s = StyleSheet.create({
   info: { alignSelf: "stretch", gap: 22, maxWidth: 520, width: "100%" },
   infoWide: { flex: 1, alignSelf: "center" },
   titles: { gap: 4, alignItems: "flex-start" },
-  source: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, paddingHorizontal: 10, minHeight: 28, borderRadius: 14 },
+  source: { marginTop: 6 },
   times: { flexDirection: "row", justifyContent: "space-between", marginTop: -6 },
   time: { ...type.footnote, fontVariant: ["tabular-nums"] },
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 36 },

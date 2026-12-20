@@ -82,7 +82,13 @@
     "pause": "Pause",
     "next": "Next Track",
     "previous": "Previous Track",
-    "switchSource": "Switch to another player",
+    "player": {
+      "choose": "Choose a player",
+      "auto": "Automatic",
+      "autoDetail": "Whatever played last",
+      "closed": "Closed",
+      "pinned": "pinned"
+    },
     "openPlayer": "Open {{app}}",
     "seek": "Playback position",
     "unknownTitle": "Unknown Title",

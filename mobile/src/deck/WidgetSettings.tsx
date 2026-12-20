@@ -1,68 +1,28 @@
 /**
  * What is on the back of a widget: the clock's look and city, the weather's
- * city, the disk's drive, the mixer's app, and for the volume, the PC's output. In the tile's own
+ * city, the music's player, the disk's drive, the mixer's app, and for the volume, the PC's output. In the tile's own
  * colours. Changes apply at once; the card turns back with Done.
  */
 import * as Haptics from "expo-haptics";
-import { Check, Search } from "lucide-react-native";
+import { Search } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Linking, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { language } from "@/i18n";
+import { PlayerChoices } from "@/components/Players";
 import { askForLocation } from "@/idle/weather";
 import { useLink } from "@/link/LinkProvider";
 import { useTopic } from "@/link/topics";
 import { tileStyles, type, useTile } from "@/theme";
 import { bytes, splitOutput } from "./format";
 import { CardList } from "./CardList";
+import { Choice, Note, SCALE } from "./Choice";
 import type { Item } from "./grid";
 import { AppIcon, useAppName, useWanted } from "./mixer";
 import { orderApps, orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
 import { isJoined, setOptions } from "./store";
 
 const SEARCH_AFTER = 300;
-
-/** Larger than on a tile: the card has the room, and scrolls. */
-const SCALE = 1.5;
-
-function Choice({ title, detail, leading, on, onPress }: { title: string; detail?: string; leading?: ReactNode; on: boolean; onPress(): void }) {
-  const s = useS();
-  const tile = useTile();
-  return (
-    <Pressable
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => {});
-        onPress();
-      }}
-      accessibilityRole="radio"
-      accessibilityLabel={detail ? `${title}, ${detail}` : title}
-      accessibilityState={{ checked: on }}
-      style={({ pressed }) => [s.choice, pressed && s.pressed]}
-    >
-      {leading}
-      <View style={s.grow}>
-        <Text style={s.title} maxFontSizeMultiplier={SCALE}>
-          {title}
-        </Text>
-        {!!detail && (
-          <Text style={s.sub} maxFontSizeMultiplier={SCALE}>
-            {detail}
-          </Text>
-        )}
-      </View>
-      {on && <Check size={20} strokeWidth={2.5} color={tile.accents.go} />}
-    </Pressable>
-  );
-}
-
-function Note({ children }: { children: ReactNode }) {
-  const s = useS();
-  return (
-    <Text style={[s.sub, s.note]} maxFontSizeMultiplier={SCALE}>
-      {children}
-    </Text>
-  );
-}
 
 /** Cities by name, from Open-Meteo: only what is typed here is sent. */
 function useCitySearch(query: string) {
@@ -331,6 +291,12 @@ export function WidgetSettings({ item }: { item: Item }) {
           <Toggle title={t("deck.options.join")} value={options.join !== false} onChange={(on) => change({ join: on ? undefined : false })} />
           {isJoined(item.id) && <Toggle title={t("deck.options.hideCover")} value={options.cover === false} onChange={(hide) => change({ cover: hide ? false : undefined })} />}
           <Note>{t("deck.options.joinHint")}</Note>
+        </CardList>
+      );
+    case "music":
+      return (
+        <CardList>
+          <PlayerChoices />
         </CardList>
       );
     case "disk":

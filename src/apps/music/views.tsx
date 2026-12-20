@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { ChevronsUpDown, Maximize2, Music2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { Check, ChevronsUpDown, Maximize2, Music2, Pause, Pin, Play, SkipBack, SkipForward } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,7 @@ import { useStep } from "../../lib/ticks";
 import { useNow } from "../../lib/useNow";
 import { ExpandedLyrics } from "./lyricsViews";
 import styles from "./music.module.css";
-import { sourceName } from "./sources";
+import { playerChoices, sourceName } from "./sources";
 import { currentPosition, musicActions, useMusic } from "./store";
 
 const filled = { fill: "currentColor", strokeWidth: 1.5 } as const;
@@ -195,16 +195,47 @@ function Scrubber() {
   );
 }
 
+/** In place of the controls: Automatic, or a player that stays when another starts. */
+function Players({ onDone }: { onDone(): void }) {
+  const { t } = useTranslation();
+  const { state } = useMusic();
+  const row = (key: string | null, title: string, detail?: string) => {
+    const on = state.pinned === key;
+    return (
+      <button
+        key={key ?? ""}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        className={styles.player}
+        onClick={(e) => {
+          e.stopPropagation();
+          musicActions.selectSource(key).catch(() => {});
+          onDone();
+        }}
+      >
+        <span>{title}</span>
+        {detail && <small>{detail}</small>}
+        {on && (key === null ? <Check size={16} /> : <Pin size={15} fill="currentColor" />)}
+      </button>
+    );
+  };
+  return (
+    <div className={styles.players} role="radiogroup" aria-label={t("music.player.choose")}>
+      {row(null, t("music.player.auto"), t("music.player.autoDetail"))}
+      {playerChoices(state).map(({ key, open }) => row(key, sourceName(key), open ? undefined : t("music.player.closed")))}
+    </div>
+  );
+}
+
 export function MusicExpanded() {
   const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
   const { state, accent } = useMusic();
   if (!state.available) return <Empty />;
 
-  const multipleSources = state.sources.length > 1;
-  const nextSource = () => {
-    const i = state.sources.indexOf(state.sourceAppId);
-    musicActions.selectSource(state.sources[(i + 1) % state.sources.length]);
-  };
+  const name = sourceName(state.sourceAppId);
+  const pinned = state.pinned === state.sourceAppId;
 
   return (
     <div className={styles.expanded}>
@@ -224,41 +255,44 @@ export function MusicExpanded() {
         <div className={styles.meta}>
           <span className={styles.titleLarge}>{state.title || t("music.unknownTitle")}</span>
           <span className={styles.artist}>{state.artist}</span>
-          {multipleSources ? (
-            <button
-              type="button"
-              className={styles.source}
-              title={t("music.switchSource")}
-              aria-label={`${sourceName(state.sourceAppId)}. ${t("music.switchSource")}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                nextSource();
-              }}
-            >
-              {sourceName(state.sourceAppId)}
-              <ChevronsUpDown size={12} />
-            </button>
-          ) : (
-            <span className={styles.sourceText}>{sourceName(state.sourceAppId)}</span>
-          )}
+          <button
+            type="button"
+            className={styles.source}
+            aria-expanded={choosing}
+            aria-label={`${name}${pinned ? `, ${t("music.player.pinned")}` : ""}. ${t("music.player.choose")}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setChoosing(!choosing);
+            }}
+          >
+            {pinned && <Pin size={11} fill="currentColor" />}
+            {name}
+            <ChevronsUpDown size={12} />
+          </button>
         </div>
         <Equalizer playing={state.playing} color={accent} height={18} smooth />
         <IconButton label={t("music.idle.open")} size={32} onClick={() => invoke("music_idle_open").catch(() => {})}>
           <Maximize2 size={16} />
         </IconButton>
       </div>
-      <ExpandedLyrics />
-      <Scrubber />
-      <div className={styles.transport}>
-        <IconButton label={t("music.previous")} size={40} disabled={!state.canPrev} onClick={musicActions.prev}>
-          <SkipBack size={20} {...filled} />
-        </IconButton>
-        <PlayPause size={48} iconSize={26} />
-        <IconButton label={t("music.next")} size={40} disabled={!state.canNext} onClick={musicActions.next}>
-          <SkipForward size={20} {...filled} />
-        </IconButton>
-      </div>
-      <VolumeSlider tone={accent} />
+      {choosing ? (
+        <Players onDone={() => setChoosing(false)} />
+      ) : (
+        <>
+          <ExpandedLyrics />
+          <Scrubber />
+          <div className={styles.transport}>
+            <IconButton label={t("music.previous")} size={40} disabled={!state.canPrev} onClick={musicActions.prev}>
+              <SkipBack size={20} {...filled} />
+            </IconButton>
+            <PlayPause size={48} iconSize={26} />
+            <IconButton label={t("music.next")} size={40} disabled={!state.canNext} onClick={musicActions.next}>
+              <SkipForward size={20} {...filled} />
+            </IconButton>
+          </div>
+          <VolumeSlider tone={accent} />
+        </>
+      )}
     </div>
   );
 }

@@ -31,8 +31,8 @@ pub fn init(app: &AppHandle, db: Arc<Db>, data_dir: &Path) {
     let settings = crate::settings::load(&db);
     clipboard::init(app, db.clone(), data_dir);
     notes::init(app, db.clone());
-    timers::init(app, db);
-    music::init(app);
+    timers::init(app, db.clone());
+    music::init(app, db);
     notifications::init(app);
     sessions::init(app);
     volume::init(app, settings.takes_volume_keys());

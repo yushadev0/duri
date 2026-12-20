@@ -31,8 +31,8 @@ export interface Options {
   app?: { id: string; name: string };
 }
 
-/** The widgets with something on their back. The volume's is the PC's output, not an option of the tile. */
-const SETTINGS_KINDS = ["clock", "weather", "lyrics", "disk", "volume", "mixer"] as const;
+/** The widgets with something on their back. The volume's output and the music's player are the PC's, not options of the tile. */
+const SETTINGS_KINDS = ["clock", "weather", "music", "lyrics", "disk", "volume", "mixer"] as const;
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 export const hasSettings = (kind: string): kind is SettingsKind => (SETTINGS_KINDS as readonly string[]).includes(kind);
 

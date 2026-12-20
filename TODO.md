@@ -43,3 +43,4 @@
 - [x] Update prompt in the island (Download / Not Now) instead of a Windows notification; Idle Mode clock no longer overlaps the lyrics (v1.3.1)
 - [x] Converter: drop files on the pill, convert video, audio and pictures with FFmpeg (downloaded on first use, after asking), 3 quality presets + Advanced
 - [x] Tried live by 20 December 2026: Converter, Video, Lyrics, a night of Idle, Sleep and Shut Down from the phone; Duri Mobile 2.1.0 on the App Store
+- [x] Pin a player in Music, so a video in the browser doesn't take Spotify's place: one pin for the island, the Deck, Idle and the Music screen, kept on the PC (for 2.2; tried live on the PC and a phone)

@@ -149,7 +149,15 @@
     "position": "Çalma konumu",
     "positionValue": "{{elapsed}} / {{total}}",
     "source": "Oynatıcı: {{name}}",
-    "chooseSource": "Oynatıcı Seç"
+    "chooseSource": "Oynatıcı Seç",
+    "player": {
+      "auto": "Otomatik",
+      "autoDetail": "En son ne çaldıysa",
+      "closed": "Kapalı",
+      "pinned": "Oynatıcı: {{name}}, sabit",
+      "offline": "Oynatıcı seçmek için bilgisayarına bağlan.",
+      "hint": "Sabitlediğin oynatıcı, başka bir şey çalmaya başlasa da Panel'de, Bekleme'de ve adada kalır. O kapalıyken diğerleri görünür."
+    }
   },
   "sound": {
     "volume": "Ses seviyesi",

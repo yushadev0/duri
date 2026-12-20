@@ -199,7 +199,7 @@ date is the day and month, a 2×2 date can hold the whole month.
 | Clock | Digital or analog, 12/24 h following the device, seconds optional, the date under the 2×2 digital one |
 | Date | Weekday and date; later, optionally the next calendar event (`expo-calendar`) |
 | Weather | Through Open-Meteo, from the phone's coarse location (asked on the widget) or for a chosen city. At 2×2 the next hours with 3 days, or 7 days |
-| Music | Now playing with controls; a tap opens the Music screen |
+| Music | Now playing with controls; a tap opens the Music screen. Its settings choose the player: Automatic or one pinned on the PC (`components/Players.tsx`, also on the Music screen and Idle's Music page) |
 | Lyrics | The line being sung with those around it, over the blurred cover (`deck/LyricsWidget.tsx`). With a Music widget of the same width right under it the two are drawn as one (`grid.ts › joins`); they stay two tiles in the layout, and the widget's settings can turn it off, put both on the theme's tile instead of the cover, or leave the cover's picture out |
 | Volume | The PC's master volume, mute, and its output (tapped, the tile turns over to the list). At 1×1 the tile is the slider: slide up or down on it, tap to mute (`deck/LevelTile.tsx`) |
 | App Volumes | The volume mixer: one app, or as many as fit at 2×2, each with its level and mute; at 1×1 a slider like Volume's |

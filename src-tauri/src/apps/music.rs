@@ -6,11 +6,12 @@
 //! current session every 500 ms and emits `music://state` when anything
 //! changes and `music://artwork` when the track changes.
 
+use crate::db::Db;
 use crate::time::now_ms;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use windows::Media::Control::{
@@ -45,6 +46,8 @@ pub struct MusicState {
     pub can_seek: bool,
     /// App ids of every session currently known to Windows.
     pub sources: Vec<String>,
+    /// The player the person pinned, also while it is closed; `None` follows Windows.
+    pub pinned: Option<String>,
     pub track_key: String,
 }
 
@@ -102,7 +105,7 @@ pub fn now_playing(app: &AppHandle) -> (String, String) {
     (latest.state.title.clone(), latest.state.artist.clone())
 }
 
-pub fn init(app: &AppHandle) {
+pub fn init(app: &AppHandle, db: Arc<Db>) {
     let (tx, rx) = mpsc::channel();
     app.manage(Music {
         tx: Mutex::new(tx),
@@ -111,13 +114,13 @@ pub fn init(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("duri-music".into())
-        .spawn(move || worker(app, rx))
+        .spawn(move || worker(app, db, rx))
         .expect("failed to spawn music thread");
 }
 
-fn worker(app: AppHandle, rx: Receiver<Cmd>) {
+fn worker(app: AppHandle, db: Arc<Db>, rx: Receiver<Cmd>) {
     let mut manager: Option<SessionManager> = None;
-    let mut selected: Option<String> = None;
+    let mut pinned: Option<String> = db.get_json::<Option<String>>("music", "pinned").flatten();
     let mut last = MusicState::default();
     let mut art_key = String::new();
     let mut art_found = false;
@@ -139,9 +142,14 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>) {
         };
 
         match cmd {
-            Some(Cmd::Select(id)) => selected = id,
+            Some(Cmd::Select(id)) => {
+                if let Err(e) = db.set_json("music", "pinned", &id) {
+                    log::warn!("couldn't keep the pinned player: {e}");
+                }
+                pinned = id;
+            }
             Some(cmd) => {
-                if let Some((_, s)) = pick_session(mgr, &selected) {
+                if let Some((_, s)) = pick_session(mgr, &pinned) {
                     if let Err(e) = run_command(&s, cmd) {
                         log::warn!("music command failed: {e}");
                     }
@@ -152,7 +160,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>) {
             None => {}
         }
 
-        let (mut state, session) = read_state(mgr, &selected);
+        let (mut state, session) = read_state(mgr, &pinned);
         // Reading media properties sometimes fails for a moment; don't let
         // the title blink to empty while the same player is still playing.
         if state.available
@@ -234,10 +242,11 @@ fn keyed_sessions(mgr: &SessionManager) -> Vec<(String, Session)> {
     source_keys(&ids).into_iter().zip(list).collect()
 }
 
-/// The picked session (or Windows' current one) and its source key.
-fn pick_session(mgr: &SessionManager, selected: &Option<String>) -> Option<(String, Session)> {
+/// The pinned player's session and its source key. While that player is closed
+/// (paused still counts as open), or with none pinned, Windows' current session.
+fn pick_session(mgr: &SessionManager, pinned: &Option<String>) -> Option<(String, Session)> {
     let keyed = keyed_sessions(mgr);
-    if let Some(key) = selected
+    if let Some(key) = pinned
         && let Some(found) = keyed.iter().find(|(k, _)| k == key)
     {
         return Some(found.clone());
@@ -259,16 +268,17 @@ fn pick_session(mgr: &SessionManager, selected: &Option<String>) -> Option<(Stri
     Some(found.cloned().unwrap_or((app, current)))
 }
 
-fn read_state(mgr: &SessionManager, selected: &Option<String>) -> (MusicState, Option<Session>) {
+fn read_state(mgr: &SessionManager, pinned: &Option<String>) -> (MusicState, Option<Session>) {
     let sources: Vec<String> = keyed_sessions(mgr).into_iter().map(|(k, _)| k).collect();
-    let Some((key, s)) = pick_session(mgr, selected) else {
-        return (MusicState { sources, ..Default::default() }, None);
+    let Some((key, s)) = pick_session(mgr, pinned) else {
+        return (MusicState { sources, pinned: pinned.clone(), ..Default::default() }, None);
     };
 
     let mut st = MusicState {
         available: true,
         source_app_id: key,
         sources,
+        pinned: pinned.clone(),
         ..Default::default()
     };
 
@@ -370,7 +380,7 @@ pub fn music_seek(music: State<'_, Music>, position_ms: i64) -> Result<(), Strin
     send(&music, Cmd::Seek(position_ms))
 }
 
-/// `None` follows whatever Windows considers the current session.
+/// Pins a player, until another is chosen. `None` follows whatever Windows considers the current session.
 #[tauri::command]
 pub fn music_select_source(music: State<'_, Music>, source_app_id: Option<String>) -> Result<(), String> {
     send(&music, Cmd::Select(source_app_id))

@@ -24,6 +24,8 @@ export interface MusicState {
   canSeek: boolean;
   /** Keys of every player Windows knows; see `sourceName`. */
   sources: string[];
+  /** The player pinned on the PC or here, also while it is closed; null follows Windows. Missing before Duri 2.2. */
+  pinned?: string | null;
   trackKey: string;
 }
 

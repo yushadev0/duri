@@ -32,3 +32,9 @@ export function sourceName(key: string): string {
   const m = /^(.*)#(\d+)$/.exec(key);
   return m ? `${appName(m[1])} ${m[2]}` : appName(key);
 }
+
+/** The players to choose from: the open ones, and the pinned one even while it is closed. */
+export function playerChoices({ sources, pinned }: { sources: string[]; pinned?: string | null }): { key: string; open: boolean }[] {
+  const open = sources.map((key) => ({ key, open: true }));
+  return pinned && !sources.includes(pinned) ? [...open, { key: pinned, open: false }] : open;
+}

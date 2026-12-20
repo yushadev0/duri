@@ -149,7 +149,15 @@
     "position": "Playback position",
     "positionValue": "{{elapsed}} of {{total}}",
     "source": "Player: {{name}}",
-    "chooseSource": "Choose a Player"
+    "chooseSource": "Choose a Player",
+    "player": {
+      "auto": "Automatic",
+      "autoDetail": "Whatever played last",
+      "closed": "Closed",
+      "pinned": "Player: {{name}}, pinned",
+      "offline": "Connect to your PC to choose a player.",
+      "hint": "A pinned player stays on the Deck, in Idle and on the island when something else starts playing. While it's closed, the others show."
+    }
   },
   "sound": {
     "volume": "Volume",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { islandAccent, NEUTRAL_ACCENT, rgbToHsl } from "./accent";
-import { sourceName } from "./sources";
+import { playerChoices, sourceName } from "./sources";
 import { currentPosition, type MusicState } from "./store";
 
 describe("accent", () => {
@@ -39,4 +39,11 @@ describe("currentPosition", () => {
   it("stays put while paused", () => {
     expect(currentPosition({ ...base, playing: false }, 9_000)).toBe(10_000);
   });
+});
+
+it("offers the pinned player while it is closed", () => {
+  const names = (sources: string[], pinned: string | null) => playerChoices({ sources, pinned }).map((p) => (p.open ? p.key : `(${p.key})`));
+  expect(names(["Spotify", "Chrome"], "Spotify")).toEqual(["Spotify", "Chrome"]);
+  expect(names(["Chrome"], "Spotify")).toEqual(["Chrome", "(Spotify)"]);
+  expect(names([], null)).toEqual([]);
 });

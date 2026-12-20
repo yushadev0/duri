@@ -19,6 +19,8 @@ export interface MusicState {
   canPrev: boolean;
   canSeek: boolean;
   sources: string[];
+  /** The pinned player, also while it is closed; null follows Windows. */
+  pinned: string | null;
   trackKey: string;
 }
 
@@ -48,6 +50,7 @@ const EMPTY: MusicState = {
   canPrev: false,
   canSeek: false,
   sources: [],
+  pinned: null,
   trackKey: "",
 };
 
@@ -116,6 +119,7 @@ export const musicActions = {
     patchState({ positionMs, positionUpdatedAt: Date.now() });
     return invoke("music_seek", { positionMs: Math.round(positionMs) });
   },
+  /** Pins a player until another is chosen; null follows Windows. */
   selectSource: (sourceAppId: string | null) => invoke("music_select_source", { sourceAppId }),
   /** Brings the player app (Spotify, the browser…) to the front. */
   openPlayer: () => invoke("music_open_player"),
