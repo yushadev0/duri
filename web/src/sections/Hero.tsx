@@ -1,17 +1,14 @@
 import { FileVideo, SquareTerminal } from "lucide-react";
-import { motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import durian from "../assets/durian.webp";
 import { useContent } from "../i18n";
 import { LINKS } from "../lib/links";
 import { useDemo } from "../island/demo";
+import { DesktopFile } from "../island/DesktopFile";
 import { DemoIsland } from "../island/DemoIsland";
 import { clock, date, useNow, useOnScreen } from "../lib/hooks";
 import s from "./hero.module.css";
-
-/** How near the island a dragged file counts as over it. */
-const NEAR = 28;
 
 /** The first screen is a desktop: Duri at the top of it works, and the file can be dropped on it. */
 export function Hero() {
@@ -21,13 +18,6 @@ export function Hero() {
   const [section, seen] = useOnScreen<HTMLElement>();
   const demo = useDemo(seen);
   const island = useRef<HTMLDivElement>(null);
-  const dragged = useRef(false);
-  const [held, setHeld] = useState(false);
-
-  const over = (x: number, y: number) => {
-    const r = island.current!.getBoundingClientRect();
-    return x > r.left - NEAR && x < r.right + NEAR && y > r.top - NEAR && y < r.bottom + NEAR;
-  };
 
   return (
     <section ref={section} className={s.hero} id="top">
@@ -63,38 +53,12 @@ export function Hero() {
         </div>
 
         <div className={s.icons}>
-          <motion.button
-            type="button"
-            className={s.icon}
-            data-held={held}
-            aria-label={t.hero.fileLabel}
-            drag
-            dragSnapToOrigin
-            dragMomentum={false}
-            dragElastic={1}
-            onDragStart={() => {
-              dragged.current = true;
-              setHeld(true);
-              demo.setDrag("away");
-            }}
-            onDrag={(e) => {
-              const p = e as PointerEvent;
-              demo.setDrag(over(p.clientX, p.clientY) ? "over" : "away");
-            }}
-            onDragEnd={(e) => {
-              const p = e as PointerEvent;
-              setHeld(false);
-              if (over(p.clientX, p.clientY)) demo.drop();
-              else demo.setDrag(null);
-              setTimeout(() => (dragged.current = false), 0);
-            }}
-            onClick={() => !dragged.current && demo.drop()}
-          >
+          <DesktopFile island={island} label={t.hero.fileLabel} onDrag={demo.setDrag} onDrop={demo.drop}>
             <span data-kind="file">
               <FileVideo size={26} strokeWidth={1.6} />
             </span>
             {t.hero.file}
-          </motion.button>
+          </DesktopFile>
           <button type="button" className={s.icon} aria-label={t.hero.terminalLabel} onClick={() => demo.show("ask")}>
             <span data-kind="terminal">
               <SquareTerminal size={26} strokeWidth={1.6} />

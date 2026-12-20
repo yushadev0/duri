@@ -40,10 +40,29 @@
 }
 .top {
   position: absolute;
+  z-index: 1;
   top: 10px;
   left: 50%;
   translate: -50% 0;
   transition: opacity 300ms;
+}
+.moving {
+  color: var(--tone);
+}
+.desk {
+  position: absolute;
+  left: 16px;
+  top: 20px;
+  color: var(--sky-ink);
+  transition: opacity 300ms;
+}
+/* In the hand it is above the island. */
+.desk:has([data-held="true"]) {
+  z-index: 2;
+}
+.desk span {
+  background: #c8452f;
+  cursor: grab;
 }
 .badge {
   position: absolute;
@@ -93,7 +112,7 @@
     opacity: 0.85;
   }
 }
-.pc[data-asleep="true"] :is(.wall, .top, .strip) {
+.pc[data-asleep="true"] :is(.wall, .top, .desk, .strip) {
   opacity: 0;
 }
 .sleep {
@@ -123,6 +142,8 @@
   box-shadow: 0 0 0 1.5px #4b4f42, 0 30px 70px rgb(10 16 0 / 0.36);
 }
 .display {
+  position: relative;
+  overflow: hidden;
   height: 440px;
   border-radius: 43px;
   padding: 30px 14px 14px;
@@ -217,16 +238,42 @@ button.tile:active {
   cursor: ns-resize;
   touch-action: none;
 }
-.date {
-  gap: 0;
+.progress {
+  display: block;
+  align-self: stretch;
+  height: 4px;
+  margin: 0 8px;
+  border-radius: 2px;
+  background: linear-gradient(var(--tone) 0 0) 0 / calc(var(--v) * 100%) no-repeat color-mix(in srgb, var(--ink) 20%, transparent);
 }
-.date span {
-  color: var(--brand);
+/* A file from the PC, over the bottom of the Deck. */
+.arrived {
+  position: absolute;
+  inset: auto 10px 10px;
+  min-height: 84px;
+  padding: 14px 18px;
+  border-radius: 33px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(var(--tile) 0 0), var(--page);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), 0 10px 30px rgb(0 0 0 / 0.4);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
-.date b {
-  font-size: 2rem;
-  line-height: 1.1;
-  font-weight: 650;
+.arrived svg {
+  flex: none;
+}
+.arrived span {
+  flex: 1;
+  min-width: 0;
+}
+.arrived b {
+  display: block;
+  font-size: 0.9375rem;
+}
+.arrived .progress {
+  margin: 6px 0 0;
 }
 
 .below {
@@ -303,8 +350,12 @@ button.tile:active {
     border-width: 7px;
   }
   .wall img {
-    left: 50%;
-    width: 60%;
+    left: 62%;
+    width: 56%;
+  }
+  .desk {
+    left: 6px;
+    top: 92px;
   }
   .sleep {
     inset: 0 0 60px;

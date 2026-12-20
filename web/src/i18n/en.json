@@ -161,7 +161,7 @@
   },
   "mobile": {
     "title": "Put your phone to work too",
-    "text": "Install Duri Mobile on a phone or tablet and leave it on your desk. It’s a clock until you need it, then it runs your PC. Tap the phone below and watch the PC.",
+    "text": "Install Duri Mobile on a phone or tablet and leave it on your desk. It’s a clock until you need it, then it runs your PC. Files go both ways too. Try it below: tap Send File on the phone, or drop the PDF on the PC’s island.",
     "deck": "Deck",
     "pc": "The PC",
     "phone": "Duri Mobile on a phone",
@@ -173,6 +173,16 @@
     "sleep": "Sleep",
     "asleep": "The PC is asleep",
     "wake": "Click the screen to wake it",
+    "send": "Send File",
+    "sent": "Sent",
+    "received": "Received",
+    "photo": "IMG_0412.jpg",
+    "fromPhone": "From iPhone",
+    "toPhone": "Sent to iPhone",
+    "file": "tickets.pdf",
+    "fileLabel": "tickets.pdf. Drag it onto the island, or press to send it to the phone",
+    "drop": "Send to iPhone",
+    "dropText": "Drop the file here",
     "themes": "Theme",
     "themeNames": {
       "duri": "Duri",
@@ -181,7 +191,7 @@
       "aurora": "Aurora",
       "peach": "Peach"
     },
-    "facts": "Free on iPhone and iPad. You need Duri on your PC, with both on the same network or a USB cable between them. It passes files back and forth too. Android is on its way.",
+    "facts": "Free on iPhone and iPad. You need Duri on your PC, with both on the same network or a USB cable between them. Android is on its way.",
     "store": "Download on the App Store",
     "privacy": "Your phone and PC talk straight to each other, encrypted. There’s no account to make, no ads, and nobody’s tracking you."
   },

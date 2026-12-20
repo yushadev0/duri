@@ -1,15 +1,16 @@
-import { Camera, Check, Mic, MicOff, Moon, Pause, Play, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { ArrowDownToLine, ArrowUpFromLine, Camera, Check, CircleCheck, FileDown, FileText, FileUp, Mic, MicOff, Moon, Pause, Play, SkipForward, Smartphone, Volume1, Volume2, VolumeX } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import storeEn from "../assets/app-store-en-us.svg";
 import storeTr from "../assets/app-store-tr-tr.svg";
 import durian from "../assets/durian.webp";
 import { useContent } from "../i18n";
 import { LINKS } from "../lib/links";
+import { DesktopFile, type Drag } from "../island/DesktopFile";
 import { Island, type Size } from "../island/Island";
 import i from "../island/island.module.css";
-import { Bars, MusicCompact, TONES, tone } from "../island/views";
-import { clock, date, useNow, useOnScreen } from "../lib/hooks";
+import { Bars, MusicCompact, Notice, TONES, tone } from "../island/views";
+import { clock, useNow, useOnScreen } from "../lib/hooks";
 import { useSong } from "../lib/song";
 import s from "./mobile.module.css";
 
@@ -23,6 +24,8 @@ const THEMES = {
 };
 type Theme = keyof typeof THEMES;
 type Hud = "volume" | "shot" | "mic" | "song";
+/** The app's own color for files (--accent-files). */
+const FILES = "#b5e655";
 const filled = { fill: "currentColor", strokeWidth: 1.5 } as const;
 
 /** The phone's Deck and the PC beside it: a tap on one shows on the other. */
@@ -37,6 +40,21 @@ export function Mobile() {
   const [asleep, setAsleep] = useState(false);
   // `n` changes with every tap, so the same notice starts its time again.
   const [hud, setHud] = useState<{ kind: Hud; n: number } | null>(null);
+  const [drag, setDrag] = useState<Drag>(null);
+  const [file, setFile] = useState<{ toPc: boolean; part: number } | null>(null);
+  const island = useRef<HTMLDivElement>(null);
+  const send = (toPc: boolean) => {
+    setAsleep(false);
+    setHud(null);
+    setDrag(null);
+    setFile({ toPc, part: 0 });
+  };
+  // It moves in small steps, then both sides show for a while that it's there.
+  useEffect(() => {
+    if (!file) return;
+    const id = setTimeout(() => setFile(file.part < 1 ? { ...file, part: Math.min(1, file.part + 0.04) } : null), file.part < 1 ? 70 : 3200);
+    return () => clearTimeout(id);
+  }, [file]);
   const say = (kind: Hud) => {
     setAsleep(false);
     setHud((h) => ({ kind, n: (h?.n ?? 0) + 1 }));
@@ -88,7 +106,37 @@ export function Mobile() {
     content = <MusicCompact song={song} />;
   }
 
+  const there = file?.part === 1;
+  const percent = file && `${Math.round(file.part * 100)}%`;
+  let view: string = hud?.kind ?? "idle";
+  let tint = hud?.kind === "song" ? song.accent : undefined;
+  if (drag) {
+    view = "drag";
+    tint = FILES;
+    size = drag === "over" ? { w: 290, h: 88 } : { w: 264, h: 72 };
+    content = <Notice Icon={Smartphone} color={FILES} title={m.drop} text={m.dropText} />;
+  } else if (file && !hud) {
+    view = there ? "there" : "file";
+    if (there) {
+      tint = FILES;
+      size = { w: 290, h: 72 };
+      content = <Notice Icon={Check} color={FILES} title={file.toPc ? m.photo : m.file} text={file.toPc ? m.fromPhone : m.toPhone} />;
+    } else {
+      const Arrow = file.toPc ? ArrowDownToLine : ArrowUpFromLine;
+      size = { w: 150, h: 34 };
+      content = (
+        <span className={`${s.line} ${s.moving}`} style={tone(FILES, file.part)}>
+          <i className={i.ring} />
+          <Arrow size={15} />
+          {percent}
+        </span>
+      );
+    }
+  }
+
   const look = THEMES[theme];
+  const light = theme === "lavender" || theme === "peach";
+  const lime = light ? "#4a6b00" : FILES;
   return (
     <section className={s.mobile} id="mobile">
       <div className="wrap" ref={section}>
@@ -106,9 +154,17 @@ export function Mobile() {
                   <Mic size={14} />
                 </span>
               )}
-              <Island size={size} view={hud?.kind ?? "idle"} tint={hud?.kind === "song" ? song.accent : undefined}>
+              <Island ref={island} size={size} view={view} tint={tint}>
                 {content}
               </Island>
+            </div>
+            <div className={s.desk} inert={asleep}>
+              <DesktopFile island={island} label={m.fileLabel} onDrag={setDrag} onDrop={() => send(false)}>
+                <span>
+                  <FileText size={26} strokeWidth={1.6} />
+                </span>
+                {m.file}
+              </DesktopFile>
             </div>
             <div className={s.strip} aria-hidden>
               {clock(now, t.lang)}
@@ -169,7 +225,7 @@ export function Mobile() {
                   />
                 </label>
                 <button type="button" className={s.tile} onClick={() => say("shot")}>
-                  <Camera size={24} color={theme === "lavender" || theme === "peach" ? "#1a7a38" : "#30d158"} />
+                  <Camera size={24} color={light ? "#1a7a38" : "#30d158"} />
                   {m.shot}
                 </button>
                 <button
@@ -181,7 +237,7 @@ export function Mobile() {
                     say("mic");
                   }}
                 >
-                  {muted ? <MicOff size={24} color={theme === "lavender" || theme === "peach" ? "#b3261e" : "#ff6961"} /> : <Mic size={24} color={theme === "lavender" || theme === "peach" ? "#8a5200" : "#ff9f0a"} />}
+                  {muted ? <MicOff size={24} color={light ? "#b3261e" : "#ff6961"} /> : <Mic size={24} color={light ? "#8a5200" : "#ff9f0a"} />}
                   {m.mic}
                 </button>
                 <button
@@ -196,11 +252,24 @@ export function Mobile() {
                   <Moon size={24} color="var(--brand)" />
                   {m.sleep}
                 </button>
-                <div className={`${s.tile} ${s.date}`}>
-                  <span>{date(now, t.lang, { weekday: "short" })}</span>
-                  <b>{now?.getDate() ?? ""}</b>
-                </div>
+                <button type="button" className={s.tile} onClick={() => send(true)}>
+                  {file?.toPc && there ? <Check size={24} color={lime} /> : <FileUp size={24} color={lime} />}
+                  {file?.toPc ? (there ? m.sent : percent) : m.send}
+                  {file?.toPc && !there && <i className={s.progress} style={tone(lime, file.part)} />}
+                </button>
               </div>
+              <AnimatePresence>
+                {file && !file.toPc && (
+                  <motion.div className={s.arrived} initial={{ y: still ? 0 : 130, opacity: still ? 0 : 1 }} animate={{ y: 0, opacity: 1 }} exit={{ y: still ? 0 : 130, opacity: still ? 0 : 1 }} transition={{ type: "spring", visualDuration: 0.36, bounce: 0.1 }}>
+                    {there ? <CircleCheck size={26} color={lime} /> : <FileDown size={26} color={lime} />}
+                    <span>
+                      <b>{m.file}</b>
+                      {there ? m.received : percent}
+                      {!there && <i className={s.progress} style={tone(lime, file.part)} />}
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </motion.div>
         </div>
@@ -225,7 +294,7 @@ export function Mobile() {
           </div>
         </div>
         <span className="sr" aria-live="polite">
-          {asleep ? m.asleep : hud?.kind === "shot" ? m.shotDone : hud?.kind === "mic" ? (muted ? m.micOff : m.micOn) : ""}
+          {asleep ? m.asleep : there && !hud ? (file.toPc ? `${m.photo}. ${m.fromPhone}` : `${m.file}. ${m.toPhone}`) : hud?.kind === "shot" ? m.shotDone : hud?.kind === "mic" ? (muted ? m.micOff : m.micOn) : ""}
         </span>
       </div>
     </section>
