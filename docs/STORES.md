@@ -7,7 +7,8 @@ start from the same text. Limits checked on 15 December 2026.
 
 2.0.0 (build 5) was sent to App Review on 16 December 2026 and released on the 17th, after
 the desktop 2.0.0 it needs: https://apps.apple.com/app/id6847783982. **2.0.1** was sent to
-App Review on the 17th too and withdrawn on the 18th; its changes go out with 2.1. What was chosen for 2.0.0:
+App Review on the 17th too and withdrawn on the 18th; its changes went out with
+**2.1.0** (build 7), released on 18 December 2026. What was chosen for 2.0.0:
 
 - **Release:** by hand.
 - **Encryption:** standard algorithms, not in France (see [Encryption](#encryption-apple)).
@@ -29,9 +30,8 @@ App Review on the 17th too and withdrawn on the 18th; its changes go out with 2.
 | Keywords (Apple, bytes) | 100 | stream,macro,remote,volume,mixer,music,lyrics,widget,shortcut,control,standby,monitor | makro,kumanda,ses,müzik,söz,bileşen,kısayol,kontrol,uzaktan,bilgisayar,masaüstü |
 
 Category: Utilities (Apple), Tools (Play). Price: free, no in-app purchases, no ads.
-Privacy policy: `https://github.com/yushadev0/duri/blob/main/docs/PRIVACY.md` (Turkish:
-`PRIVACY.tr.md`). Support: `https://github.com/yushadev0/duri/issues`. Website:
-`https://github.com/yushadev0/duri`.
+Privacy policy: `https://yusa.app/duri/privacy/?lang=en` (Turkish: `?lang=tr`). Support and website:
+`https://yusa.app/duri/?lang=en` (Turkish: `?lang=tr`); the page links to the GitHub issues.
 
 ### Description, English
 
