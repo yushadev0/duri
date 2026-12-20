@@ -67,7 +67,7 @@ Stand a phone or tablet next to your PC, and it becomes a desk clock and a deck 
   <img src="docs/media/mobile/iphone-5.png" width="32%" alt="One Deck in three themes: Nebula, Lavender and Durian" />
 </p>
 
-Scan a code in **Settings › Duri Mobile** once to pair it. The connection stays on your own network and is encrypted, with no account and no server in between ([privacy policy](docs/PRIVACY.md)). Free on iPhone and iPad; Android comes later, on Google Play.
+Scan a code in **Settings › Duri Mobile** once to pair it. The connection stays on your own network, or on a USB cable, and is encrypted, with no account and no server in between ([privacy policy](docs/PRIVACY.md)). Since 2.2 it sends photos and files both ways too. Free on iPhone and iPad; Android comes later, on Google Play.
 
 <a href="https://apps.apple.com/app/id6847783982"><img src="docs/media/mobile/app-store-en-us.svg" height="48" alt="Download on the App Store" /></a>
 

@@ -9,7 +9,7 @@
 - [ ] Duri Mobile, before the stores: the rest of docs/STORES.md for Google Play (the App Store version is out since 17 December 2026); a French encryption declaration if the App Store listing should include France
 - [ ] Duri Mobile, before the stores: go through Android in detail (spacing and layout on every screen, slow first start in development builds). First try on a Redmi Note 12 (Android 15) went well; so did a Galaxy S25 Ultra (Android 17) with the 2.0.0-beta.1 installer on another PC, where only SmartScreen got in the way
 
-- [ ] 2.2.0: files between the phone and the PC, and the USB cable, work on an iPhone and an Android phone (tried 20 December 2026, also without Wi-Fi); release (desktop first, then docs/STORES.md › What's New in 2.2)
+- [ ] Duri Mobile 2.2.0 to the stores (the desktop's is out since 20 December 2026): files between the phone and the PC, and the USB cable, work on an iPhone and an Android phone (tried 20 December 2026, also without Wi-Fi) (docs/STORES.md › What's New in 2.2)
 
 ## Suggestions (from Claude, to discuss)
 
