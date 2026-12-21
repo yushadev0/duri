@@ -273,6 +273,20 @@ pnpm dlx eas-cli@latest build --profile production --platform android     # an .
 pnpm dlx eas-cli@latest submit --platform ios                             # to TestFlight
 ```
 
+EAS's cloud ran out of memory on the Android release build (in R8), so the .aab for Play is built
+locally, signed with the same upload key, downloaded from expo.dev › Credentials and kept outside
+the repository (`plugins/with-android.js` wires it in). PowerShell, in `mobile/`:
+
+```
+pnpm dlx eas-cli@latest build:version:get -p android      # the last versionCode; use one more
+$env:DURI_VERSION_CODE = "<one more>"
+$env:DURI_UPLOAD_STORE = "<path to the .jks>"
+$env:DURI_UPLOAD_KEY_ALIAS = "..."; $env:DURI_UPLOAD_STORE_PASSWORD = "..."; $env:DURI_UPLOAD_KEY_PASSWORD = "..."
+pnpm expo prebuild --platform android                     # only after app.json or plugin changes
+cd android; .\gradlew.bat :app:bundleRelease; cd ..        # app\build\outputs\bundle\release\app-release.aab
+pnpm dlx eas-cli@latest build:version:set -p android      # the same number, so EAS's count stays ahead
+```
+
 The first Android build asks to make an upload key: let EAS make and keep it. The first .aab is
 uploaded by hand in Play Console › Testing › Closed testing. A new personal account needs 12 testers opted
 in for 14 days in a row there before it can ask for production.

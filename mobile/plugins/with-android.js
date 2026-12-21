@@ -7,7 +7,7 @@
  *
  * After changing this file: `pnpm expo prebuild --platform android`.
  */
-const { withDangerousMod, withProjectBuildGradle } = require("expo/config-plugins");
+const { withAppBuildGradle, withDangerousMod, withProjectBuildGradle } = require("expo/config-plugins");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -20,6 +20,26 @@ if (System.getProperty("os.name").startsWith("Windows")) {
       android.defaultConfig.externalNativeBuild.cmake.arguments("-DCMAKE_POLICY_VERSION_MINIMUM=3.5")
     }
   }
+}
+`;
+
+// Local store builds: signed with the Play upload key (the one EAS keeps) when DURI_UPLOAD_STORE is set.
+// Play wants a versionCode above the last upload, so it must be given too. EAS builds don't set these.
+const SIGN_MARK = "// Duri: Play upload key (plugins/with-android.js)";
+const SIGN_GRADLE = `
+${SIGN_MARK}
+def duriStore = System.getenv("DURI_UPLOAD_STORE")
+if (duriStore) {
+  def code = System.getenv("DURI_VERSION_CODE")
+  if (!code) throw new GradleException("Set DURI_VERSION_CODE above the last build sent to Play")
+  android.defaultConfig.versionCode code.toInteger()
+  android.signingConfigs.create("upload") {
+    storeFile file(duriStore)
+    storePassword System.getenv("DURI_UPLOAD_STORE_PASSWORD")
+    keyAlias System.getenv("DURI_UPLOAD_KEY_ALIAS")
+    keyPassword System.getenv("DURI_UPLOAD_KEY_PASSWORD")
+  }
+  android.buildTypes.release.signingConfig android.signingConfigs.upload
 }
 `;
 
@@ -51,6 +71,10 @@ function writeLocalProperties(android) {
 module.exports = function withAndroid(config) {
   config = withProjectBuildGradle(config, (c) => {
     if (!c.modResults.contents.includes(MARK)) c.modResults.contents += GRADLE;
+    return c;
+  });
+  config = withAppBuildGradle(config, (c) => {
+    if (!c.modResults.contents.includes(SIGN_MARK)) c.modResults.contents += SIGN_GRADLE;
     return c;
   });
   return withDangerousMod(config, [
