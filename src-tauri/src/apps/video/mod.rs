@@ -196,7 +196,8 @@ pub fn init(app: &AppHandle) {
         .map(|d| d.join("Duri"))
         .unwrap_or_else(|_| std::env::temp_dir().join("Duri"));
     let ffmpeg_dir = app.state::<Arc<Convert>>().ffmpeg_dir().to_path_buf();
-    let paths = tools::Paths { dir: local.join("video"), ffmpeg_dir };
+    let dir = crate::package::bundled_tools().map_or_else(|| local.join("video"), |t| t.join("video"));
+    let paths = tools::Paths { dir, ffmpeg_dir };
     let has = paths.has_own();
     let state = Arc::new(Video {
         inner: Mutex::new(Inner {
@@ -219,6 +220,10 @@ pub fn init(app: &AppHandle) {
             .name("duri-video".into())
             .spawn(move || worker(app, state))
             .expect("failed to spawn video thread");
+    }
+    // The Store updates the yt-dlp in its package (and that folder is read-only).
+    if crate::package::packaged() {
+        return;
     }
     let app = app.clone();
     std::thread::Builder::new()

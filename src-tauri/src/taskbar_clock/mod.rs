@@ -262,8 +262,12 @@ pub fn init(app: &AppHandle, db: Arc<Db>, dir: &Path) {
         weather: Arc::new(Mutex::new(WeatherCache::default())),
         config: Mutex::new(sender),
     });
+    // shortcut: off in the Store build until certification has seen it (policy 10.2.8); then
+    // the DLL must be written to the package's real LocalState, which explorer can read.
     #[cfg(windows)]
-    {
+    if crate::package::packaged() {
+        let _ = (db, dir, receiver);
+    } else {
         let initial = Config::of(&crate::settings::load(&db));
         let (app, dir) = (app.clone(), dir.to_path_buf());
         std::thread::Builder::new()

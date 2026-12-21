@@ -732,6 +732,7 @@
     "memory": "Memory usage"
   },
   "updates": {
+    "store": "Updates come from the Microsoft Store.",
     "auto": "Check for Updates Automatically",
     "autoHint": "Duri looks for new versions on GitHub and tells you. Nothing installs without you.",
     "check": "Check for Updates",

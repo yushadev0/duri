@@ -2,7 +2,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Clock, Info, LayoutGrid, SlidersHorizontal, Smartphone } from "lucide-react";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
@@ -11,6 +10,7 @@ import { registry } from "../apps/registry";
 import { refreshHooks, sessionActions, useHookStatus } from "../apps/sessions/store";
 import { DuriMark } from "../components/DuriMark";
 import { updateSettings, useSettings, type ClockFormat, type IdleInfo, type IslandStyle, type LanguagePref, type PillSize, type Transparency } from "../lib/settings";
+import { usePackaged } from "../lib/packaged";
 import { checkForUpdates, installUpdate, useUpdateStatus } from "../lib/updates";
 import { acceleratorFromEvent, acceleratorKeys } from "../lib/shortcuts";
 import { Row, Segmented, Switch } from "./controls";
@@ -122,16 +122,17 @@ function Shortcuts() {
 function General() {
   const { t } = useTranslation();
   const settings = useSettings();
+  const packaged = usePackaged();
   const [autostart, setAutostart] = useState<boolean | null>(null);
 
   useEffect(() => {
-    isEnabled().then(setAutostart).catch(() => setAutostart(false));
+    invoke<boolean>("launch_at_login_get").then(setAutostart).catch(() => setAutostart(false));
   }, []);
 
   const toggleAutostart = async (on: boolean) => {
     setAutostart(on);
     try {
-      await (on ? enable() : disable());
+      setAutostart(await invoke<boolean>("launch_at_login_set", { on }));
     } catch {
       setAutostart(!on);
     }
@@ -155,13 +156,15 @@ function General() {
         <Row title={t("settings.launchAtLogin")} hint={t("settings.launchAtLoginHint")}>
           <Switch checked={!!autostart} onChange={toggleAutostart} label={t("settings.launchAtLogin")} />
         </Row>
-        <Row title={t("updates.auto")} hint={t("updates.autoHint")}>
-          <Switch
-            checked={settings.autoUpdateCheck}
-            onChange={(autoUpdateCheck) => updateSettings({ autoUpdateCheck })}
-            label={t("updates.auto")}
-          />
-        </Row>
+        {!packaged && (
+          <Row title={t("updates.auto")} hint={t("updates.autoHint")}>
+            <Switch
+              checked={settings.autoUpdateCheck}
+              onChange={(autoUpdateCheck) => updateSettings({ autoUpdateCheck })}
+              label={t("updates.auto")}
+            />
+          </Row>
+        )}
       </section>
       <h2 className={styles.groupTitle}>{t("settings.island")}</h2>
       <section className={styles.group}>
@@ -457,6 +460,7 @@ function Updates() {
 
 function About() {
   const { t } = useTranslation();
+  const packaged = usePackaged();
   const [version, setVersion] = useState("");
   useEffect(() => {
     getVersion().then(setVersion).catch(() => {});
@@ -468,7 +472,7 @@ function About() {
       <p className={styles.aboutTagline}>{t("settings.tagline")}</p>
       {version && <p className={styles.aboutMeta}>{t("settings.version", { version })}</p>}
       <div className={styles.updates}>
-        <Updates />
+        {packaged ? <p className={styles.aboutMeta}>{t("updates.store")}</p> : <Updates />}
       </div>
       <button type="button" className={styles.linkButton} onClick={() => openUrl(REPO_URL)}>
         {t("settings.github")}
@@ -480,7 +484,11 @@ function About() {
 
 export function SettingsApp() {
   const { t } = useTranslation();
-  const [pane, setPane] = useState<Pane>(loadPane);
+  const [saved, setPane] = useState<Pane>(loadPane);
+  const packaged = usePackaged();
+  // The Store build has no taskbar clock yet (src-tauri/src/taskbar_clock).
+  const panes = packaged ? PANES.filter((p) => p.id !== "taskbar") : PANES;
+  const pane = panes.some((p) => p.id === saved) ? saved : "general";
 
   useEffect(() => {
     try {
@@ -496,7 +504,7 @@ export function SettingsApp() {
   return (
     <div className={styles.window}>
       <nav className={styles.toolbar} role="tablist" aria-label={t("settings.windowTitle")}>
-        {PANES.map(({ id, Icon }) => (
+        {panes.map(({ id, Icon }) => (
           <button
             key={id}
             type="button"

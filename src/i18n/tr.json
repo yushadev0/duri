@@ -732,6 +732,7 @@
     "memory": "Bellek kullanımı"
   },
   "updates": {
+    "store": "Güncellemeler Microsoft Store’dan geliyor.",
     "auto": "Güncellemeleri Otomatik Denetle",
     "autoHint": "Duri GitHub’da yeni sürüm arar ve sana haber verir. Sen onaylamadan hiçbir şey kurulmaz.",
     "check": "Güncellemeleri Denetle",

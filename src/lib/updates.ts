@@ -1,5 +1,6 @@
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { packaged } from "./packaged";
 import { settingsStore } from "./settings";
 import { createStore, useStore } from "./store";
 
@@ -22,6 +23,7 @@ export function useUpdateStatus() {
 
 /** Asks GitHub Releases for a newer version. Returns it, or null. */
 export async function checkForUpdates(): Promise<string | null> {
+  if (await packaged) return null;
   store.set({ kind: "checking" });
   try {
     pending = await check();

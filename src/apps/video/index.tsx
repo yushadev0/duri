@@ -38,6 +38,7 @@ import {
   type Snapshot,
 } from "./store";
 import styles from "./video.module.css";
+import { usePackaged } from "../../lib/packaged";
 
 const ACCENT = "var(--accent-video)";
 const GREY = "var(--island-fg)";
@@ -918,6 +919,7 @@ function JobRow({ job }: { job: Job }) {
 
 function ToolsLine({ snap }: { snap: Snapshot }) {
   const { t } = useTranslation();
+  const packaged = usePackaged();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const run = (task: () => Promise<unknown>) => {
@@ -929,6 +931,10 @@ function ToolsLine({ snap }: { snap: Snapshot }) {
   };
   if (!isReady(snap)) {
     return <p className={styles.toolsLine}>{t("video.toolsMissing")}</p>;
+  }
+  // The Store build's tools come with the package and update with it.
+  if (packaged) {
+    return <p className={styles.toolsLine}>{t("video.toolsReady", { version: snap.ytDlpVersion ?? "?" })}</p>;
   }
   return (
     <p className={styles.toolsLine}>

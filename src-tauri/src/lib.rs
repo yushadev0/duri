@@ -4,6 +4,7 @@ mod drop_catcher;
 mod http;
 mod idle_window;
 mod island_window;
+mod package;
 mod remote;
 mod settings;
 mod shortcuts;
@@ -77,6 +78,9 @@ pub fn run() {
             settings::settings_get,
             system::system_stats,
             system::system_clock_24h,
+            package::app_packaged,
+            package::launch_at_login_get,
+            package::launch_at_login_set,
             taskbar_clock::taskbar_clock_status,
             taskbar_clock::taskbar_clock_preview,
             taskbar_clock::taskbar_clock_reference,

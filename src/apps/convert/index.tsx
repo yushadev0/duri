@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton, TextButton } from "../../components/Button";
 import { Ring } from "../../components/Ring";
 import { useIsland } from "../../island/context";
+import { usePackaged } from "../../lib/packaged";
 import { useNow } from "../../lib/useNow";
 import type { Activity, DuriApp, IconProps } from "../types";
 import {
@@ -668,6 +669,7 @@ function Jobs({ jobs }: { jobs: Job[] }) {
 
 function Empty({ tools, bytes }: { tools: Tools; bytes: number }) {
   const { t } = useTranslation();
+  const packaged = usePackaged();
   const [busy, setBusy] = useState(false);
   return (
     <div className={styles.empty}>
@@ -680,17 +682,19 @@ function Empty({ tools, bytes }: { tools: Tools; bytes: number }) {
         {tools.state === "ready" ? (
           <>
             {t("convert.toolsReady")}
-            <TextButton
-              variant="plain"
-              tone={GREY}
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                convertActions.uninstall().finally(() => setBusy(false));
-              }}
-            >
-              {t("convert.remove")}
-            </TextButton>
+            {!packaged && (
+              <TextButton
+                variant="plain"
+                tone={GREY}
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  convertActions.uninstall().finally(() => setBusy(false));
+                }}
+              >
+                {t("convert.remove")}
+              </TextButton>
+            )}
           </>
         ) : (
           t("convert.toolsMissing", { size: formatBytes(bytes) })

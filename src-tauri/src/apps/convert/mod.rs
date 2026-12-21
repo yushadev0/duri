@@ -128,11 +128,12 @@ fn emit(app: &AppHandle) {
 }
 
 pub fn init(app: &AppHandle) {
-    let dir = app
-        .path()
-        .local_data_dir()
-        .map(|d| d.join("Duri").join("ffmpeg"))
-        .unwrap_or_else(|_| std::env::temp_dir().join("Duri").join("ffmpeg"));
+    let dir = crate::package::bundled_tools().map(|t| t.join("ffmpeg")).unwrap_or_else(|| {
+        app.path()
+            .local_data_dir()
+            .map(|d| d.join("Duri").join("ffmpeg"))
+            .unwrap_or_else(|_| std::env::temp_dir().join("Duri").join("ffmpeg"))
+    });
     let state = Arc::new(Convert {
         inner: Mutex::new(Inner {
             tools: if tools::installed(&dir) { Tools::Ready } else { Tools::Missing },
