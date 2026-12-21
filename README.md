@@ -28,13 +28,6 @@ Point at it and it opens, click it and it grows.
 
 When there's a new version, Duri tells you and installs it if you want.
 
-### Code signing policy
-
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- Committers, reviewers and approvers: [yushadev0](https://github.com/yushadev0)
-- Privacy: Duri sends nothing to other computers unless you use a feature that needs it; the [privacy policy](https://yusa.app/duri/privacy/) lists each one.
-
 ## What it does
 
 <table>

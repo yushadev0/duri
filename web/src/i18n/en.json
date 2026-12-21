@@ -243,14 +243,7 @@
       "Windows may warn you about an “unknown publisher”, because the file isn’t signed yet. Click More info, then Run anyway.",
       "That’s it, Duri is at the top of your screen. Right-click it for Settings."
     ],
-    "updates": "When there’s a new version Duri tells you, and installs it if you want.",
-    "signing": {
-      "title": "Code signing policy",
-      "by": "Free code signing provided by",
-      "cert": "certificate by",
-      "team": "Committers, reviewers and approvers:",
-      "privacy": "Duri sends nothing to other computers unless you use a feature that needs it. The privacy policy lists each one."
-    }
+    "updates": "When there’s a new version Duri tells you, and installs it if you want."
   },
   "support": {
     "title": "Something wrong, or an idea?",

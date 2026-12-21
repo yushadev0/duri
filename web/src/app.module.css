@@ -149,22 +149,6 @@
   color: var(--ink-2);
   font-size: 1rem;
 }
-.signing {
-  margin-top: 56px;
-  max-width: 560px;
-}
-.signing h3 {
-  margin: 0;
-  font-size: 1rem;
-}
-.signing p {
-  margin: 8px 0 0;
-  font-size: 0.875rem;
-}
-.signing a {
-  color: inherit;
-}
-
 .footer {
   border-top: 1px solid var(--line);
   padding-block: 30px 44px;
