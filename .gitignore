@@ -26,3 +26,7 @@ dist-ssr
 
 # App Store screenshots at full size: kept locally, the README has smaller copies in docs/media/mobile
 docs/store/app-store/
+
+# Screenshots and measurements from the phones: kept locally
+mobile/measurements/
+desktop.ini

@@ -1,5 +1,19 @@
 # Duri TODO
 
+## To fix in 2.2.1
+
+From the code audit of 20 December 2026, most important first. Each fix gets a test where it says so.
+
+- [ ] **Notes: a cleared and retyped note is lost.** Emptying a note deletes it after 0.4 s, but the editor keeps the old id, so later saves update nothing (`src/apps/notes/store.ts`, `persist`). When `note_update` returns null, set `editing.id` to null so the next save creates a note. Test.
+- [ ] **Video: cleaning up can delete the person's own files.** `is_leftover` takes `Interview.fr.srt` and `Interview.final.mp4` for parts of `Interview.mp4` (`apps/video/ytdlp.rs`). Skip files last changed before the download started. Test.
+- [ ] **Lyrics: "İ" in a name cuts it wrong, or crashes Duri.** `clean_artist` and `clean_title` find the cut in `to_lowercase()`, which is longer than the original (`apps/lyrics.rs`). Use `to_ascii_lowercase()`. Test with "İrem Derici, Mustafa Ceceli" and "İBRAHİM ERKAL & İZEL, ÇELİK" (panics now).
+- [ ] **Sessions: a second permission prompt in a session hides the first**, and any other event of that session clears it (`apps/sessions.rs`, `request_permission`, `apply_claude`). Keep a list per session; remove a prompt only when its own tool finishes or the turn ends. Read from the code: try with two subagents first.
+- [ ] **Sessions: Disconnect can leave hooks behind** when every Duri hook shares a group with the person's own (`uninstall_hooks` returns false, so nothing is written). Count a shortened list as a change too. Test.
+- [ ] **Sessions: the local endpoint doesn't check who asks.** Answer 403 when there is an `Origin` header or `Host` isn't `127.0.0.1:47321` (`spawn_server`).
+- [ ] **Video: QuickJS is downloaded without a checksum**, from "latest" (`apps/video/tools.rs`). Pin a version and its SHA-256, like adb.
+- [ ] **CI: cover mobile, web and the real link.** Add `pnpm --dir mobile typecheck`, `pnpm --dir web typecheck` and `cargo test --lib real_phone -- --ignored`.
+- [ ] Small: one `now_ms` (`time.rs`) instead of four, one `downloads_dir` instead of two, remove the unused `clearSent` (`mobile/src/files/files.ts`).
+
 ## Next
 
 - [ ] Later: Word, PowerPoint and Excel files → PDF through an installed Office or LibreOffice, else LibreOffice downloaded on first use (measure a trimmed package first)
