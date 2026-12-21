@@ -65,6 +65,7 @@ function More() {
 
 function Get() {
   const t = useContent();
+  const g = t.get.signing;
   return (
     <section className={`wrap ${s.getIt}`} id="download">
       <img src={icon} alt="" width={104} height={104} loading="lazy" />
@@ -79,6 +80,19 @@ function Get() {
         ))}
       </ol>
       <p>{t.get.updates}</p>
+      <div className={s.signing} id="signing">
+        <h3>{g.title}</h3>
+        <p>
+          {g.by} <a href="https://signpath.io">SignPath.io</a>, {g.cert}{" "}
+          <a href="https://signpath.org">SignPath Foundation</a>.
+        </p>
+        <p>
+          {g.team} <a href="https://github.com/yushadev0">yushadev0</a>
+        </p>
+        <p>
+          {g.privacy} <a href={PRIVACY}>{t.footer.privacy}</a>
+        </p>
+      </div>
     </section>
   );
 }
