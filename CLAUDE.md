@@ -50,4 +50,5 @@ Done too (1.4.3): Video (`apps/video/`): yt-dlp downloads from YouTube, Instagra
 Done too (2.0.0): Duri Mobile, the companion app (Expo, `mobile/`); plan and phases in `docs/MOBILE.md`.
 Done too (2.1.0): the phone can put the PC to sleep or shut it down (`remote/pc_power.rs`); on the phone, themes (`mobile/src/themes.ts`), the Lyrics widget and a tour.
 Done too (2.2.0): a pinned player in Music; files both ways between the phone and the PC (`apps/files/`, `remote/files.rs`, `mobile/src/files/`, native code in `mobile/modules/duri-native`) and a USB cable (`remote/usb.rs`, `remote/adb.rs`), see MOBILE.md › Files and USB cable.
+Done too (2.2.1, Microsoft Store only): the taskbar clock in the Store build (`package::local_state`), see store/README.md.
 Other ideas in TODO.md; TODO.md › Suggestions are Claude's ideas: ask before doing them.

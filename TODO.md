@@ -1,6 +1,6 @@
 # Duri TODO
 
-## To fix in 2.2.1
+## To fix in 2.2.2
 
 From the code audit of 20 December 2026, most important first. Each fix gets a test where it says so.
 

@@ -485,10 +485,7 @@ function About() {
 export function SettingsApp() {
   const { t } = useTranslation();
   const [saved, setPane] = useState<Pane>(loadPane);
-  const packaged = usePackaged();
-  // The Store build has no taskbar clock yet (src-tauri/src/taskbar_clock).
-  const panes = packaged ? PANES.filter((p) => p.id !== "taskbar") : PANES;
-  const pane = panes.some((p) => p.id === saved) ? saved : "general";
+  const pane = PANES.some((p) => p.id === saved) ? saved : "general";
 
   useEffect(() => {
     try {
@@ -504,7 +501,7 @@ export function SettingsApp() {
   return (
     <div className={styles.window}>
       <nav className={styles.toolbar} role="tablist" aria-label={t("settings.windowTitle")}>
-        {panes.map(({ id, Icon }) => (
+        {PANES.map(({ id, Icon }) => (
           <button
             key={id}
             type="button"

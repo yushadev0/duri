@@ -36,6 +36,14 @@ pub fn bundled_tools() -> Option<PathBuf> {
     std::env::current_exe().ok()?.parent().map(|d| d.join("tools"))
 }
 
+/// The package's `LocalState` under its real path. Other AppData writes are
+/// redirected inside a package, where explorer can't see them.
+#[cfg(windows)]
+pub fn local_state() -> windows::core::Result<PathBuf> {
+    let folder = windows::Storage::ApplicationData::Current()?.LocalFolder()?;
+    Ok(PathBuf::from(folder.Path()?.to_os_string()))
+}
+
 #[tauri::command]
 pub fn app_packaged() -> bool {
     packaged()
