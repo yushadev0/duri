@@ -22,7 +22,9 @@ Point at it and it opens, click it and it grows.
 
 ## Install
 
-**[Get Duri from the Microsoft Store](https://apps.microsoft.com/detail/9NMWV7F7HJ7J)**, then open it from the Start menu. It sits at the top of your screen; right-click it or its tray icon for Settings. The Store keeps it up to date.
+<a href="https://apps.microsoft.com/detail/9NMWV7F7HJ7J"><img src="docs/media/microsoft-store-en-us.svg" height="48" alt="Download from the Microsoft Store" /></a>
+
+Install Duri from the Microsoft Store, then open it from the Start menu. It sits at the top of your screen; right-click it or its tray icon for Settings. The Store keeps it up to date.
 
 Or download **`Duri_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/yushadev0/duri/releases/latest) and run it. Windows may warn about an unknown publisher, because this installer isn't code-signed: choose **More info › Run anyway**. When there's a new version, Duri tells you and installs it if you want.
 
@@ -91,7 +93,9 @@ Ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.m
 
 Duri, Windows için bir dinamik ada. Ekranın tepesinde küçük bir hap olarak duruyor; çalan şarkıyı, seni bekleyen Claude'u, kopyaladıklarını, notlarını ve zamanlayıcını gösteriyor. Üzerine gelince açılıyor, tıklayınca büyüyor. Arayüzü Türkçe ve İngilizce.
 
-**[yusa.app/duri](https://yusa.app/duri/?lang=tr)** adresinde kurmadan deneyebilirsin. Kurmak için **[Microsoft Store'dan indir](https://apps.microsoft.com/detail/9NMWV7F7HJ7J)** ya da [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. Bu dosyada Windows uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
+**[yusa.app/duri](https://yusa.app/duri/?lang=tr)** adresinde kurmadan deneyebilirsin. Kurmak için Microsoft Store'dan indir ya da [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. Bu dosyada Windows uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
+
+<a href="https://apps.microsoft.com/detail/9NMWV7F7HJ7J"><img src="docs/media/microsoft-store-tr-tr.svg" height="48" alt="Microsoft Store'dan indirin" /></a>
 
 Duri Mobile da telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çeviriyor. iPhone ve iPad'de ücretsiz, Android'e de gelecek.
 
@@ -99,4 +103,4 @@ Duri Mobile da telefonunu ya da tabletini bilgisayarının yanında bir masa saa
 
 ## License
 
-[MIT](LICENSE). The songs, lyrics, cover art, sessions, clips and notes in the pictures are made up for them. App Store and the App Store badge are trademarks of Apple Inc.
+[MIT](LICENSE). The songs, lyrics, cover art, sessions, clips and notes in the pictures are made up for them. App Store and the App Store badge are trademarks of Apple Inc. Microsoft Store and its badge are trademarks of Microsoft.
