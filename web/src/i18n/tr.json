@@ -21,7 +21,7 @@
       "ada geldi"
     ],
     "text": "Çalan şarkıya bakmak, Claude’a izin vermek ya da makarnanın süresini görmek için pencere değiştirme. Hepsi ekranın tepesinde duruyor, fareyle üstüne gelmen yeter.",
-    "download": "Windows için İndir",
+    "download": "Microsoft Store’dan İndir",
     "source": "GitHub’da Gör",
     "facts": "Ücretsiz, kodu da açık. Windows 10 ve 11’de çalışıyor. Sürüm {{version}}",
     "hint": "Yukarıdaki ada gerçekten çalışıyor, biraz kurcala. Videoyu da üstüne bırakabilirsin.",
@@ -239,11 +239,13 @@
   "get": {
     "title": "Kuralım mı?",
     "steps": [
-      "Kurulum dosyasını indir, çalıştır.",
-      "Windows “bilinmeyen yayımcı” diye uyarabilir, çünkü dosya henüz imzalı değil. Ek bilgi’ye, sonra Yine de çalıştır’a bas.",
-      "Bu kadar, Duri ekranın tepesinde. Ayarlar için sağ tıkla."
+      "Duri’yi Microsoft Store’dan kur.",
+      "Başlat menüsünden aç. Ekranın tepesine yerleşiyor.",
+      "Bu kadar. Ayarlar için sağ tıkla."
     ],
-    "updates": "Yeni sürüm çıkınca Duri haber veriyor, sen istersen kuruyor."
+    "updates": "Yeni sürümleri Store kendisi kuruyor.",
+    "installer": "Kurulum dosyasını GitHub’dan da indirebilirsin. Görev çubuğu saati şimdilik sadece onda var. Dosya imzalı olmadığı için Windows “bilinmeyen yayımcı” diye uyarabilir: Ek bilgi’ye, sonra Yine de çalıştır’a bas.",
+    "installerLink": "Kurulum dosyasını indir"
   },
   "support": {
     "title": "Bir sorun mu var, yoksa bir fikrin mi?",

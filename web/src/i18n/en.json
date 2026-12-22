@@ -21,7 +21,7 @@
       "an island too"
     ],
     "text": "Check the song, give Claude a yes, see how long the pasta has left. It’s all at the top of your screen, so you can stay in the window you’re in.",
-    "download": "Download for Windows",
+    "download": "Get it from Microsoft Store",
     "source": "View on GitHub",
     "facts": "Free and open source. Works on Windows 10 and 11. Version {{version}}",
     "hint": "The island up there really works, so go ahead and poke it. You can drop the video on it too.",
@@ -239,11 +239,13 @@
   "get": {
     "title": "Want to try it?",
     "steps": [
-      "Download the installer and run it.",
-      "Windows may warn you about an “unknown publisher”, because the file isn’t signed yet. Click More info, then Run anyway.",
-      "That’s it, Duri is at the top of your screen. Right-click it for Settings."
+      "Install Duri from the Microsoft Store.",
+      "Open it from the Start menu. It sits at the top of your screen.",
+      "That’s it. Right-click it for Settings."
     ],
-    "updates": "When there’s a new version Duri tells you, and installs it if you want."
+    "updates": "The Store keeps it up to date.",
+    "installer": "You can also get the installer from GitHub. For now, only that one has the taskbar clock. Windows may warn about an “unknown publisher”, because the file isn’t signed: click More info, then Run anyway.",
+    "installerLink": "Download the installer"
   },
   "support": {
     "title": "Something wrong, or an idea?",

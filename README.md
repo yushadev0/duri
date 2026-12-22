@@ -22,11 +22,11 @@ Point at it and it opens, click it and it grows.
 
 ## Install
 
-1. Download **`Duri_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/yushadev0/duri/releases/latest) and run it.
-2. Windows may warn about an unknown publisher, because the installer isn't code-signed yet: choose **More info › Run anyway**.
-3. Duri is at the top of your screen. Right-click it or its tray icon for Settings.
+**[Get Duri from the Microsoft Store](https://apps.microsoft.com/detail/9NMWV7F7HJ7J)**, then open it from the Start menu. It sits at the top of your screen; right-click it or its tray icon for Settings. The Store keeps it up to date.
 
-When there's a new version, Duri tells you and installs it if you want.
+Or download **`Duri_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/yushadev0/duri/releases/latest) and run it. Windows may warn about an unknown publisher, because this installer isn't code-signed: choose **More info › Run anyway**. When there's a new version, Duri tells you and installs it if you want.
+
+The Store version doesn't have the taskbar clock yet; it comes with the next update.
 
 ## What it does
 
@@ -91,7 +91,7 @@ Ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.m
 
 Duri, Windows için bir dinamik ada. Ekranın tepesinde küçük bir hap olarak duruyor; çalan şarkıyı, seni bekleyen Claude'u, kopyaladıklarını, notlarını ve zamanlayıcını gösteriyor. Üzerine gelince açılıyor, tıklayınca büyüyor. Arayüzü Türkçe ve İngilizce.
 
-**[yusa.app/duri](https://yusa.app/duri/?lang=tr)** adresinde kurmadan deneyebilirsin. Kurmak için [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. Windows uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
+**[yusa.app/duri](https://yusa.app/duri/?lang=tr)** adresinde kurmadan deneyebilirsin. Kurmak için **[Microsoft Store'dan indir](https://apps.microsoft.com/detail/9NMWV7F7HJ7J)** ya da [son sürümden](https://github.com/yushadev0/duri/releases/latest) `Duri_x.y.z_x64-setup.exe` dosyasını indirip çalıştır. Bu dosyada Windows uyarırsa **Ek bilgi › Yine de çalıştır**'ı seç.
 
 Duri Mobile da telefonunu ya da tabletini bilgisayarının yanında bir masa saatine ve düğmelerle dolu bir panele çeviriyor. iPhone ve iPad'de ücretsiz, Android'e de gelecek.
 

@@ -37,7 +37,7 @@ export function Hero() {
           </h1>
           <p>{t.hero.text}</p>
           <div className={s.actions}>
-            <a className="button" href={LINKS.installer}>
+            <a className="button" href={LINKS.microsoft}>
               {t.hero.download}
             </a>
             <a className="button quiet" href={LINKS.source}>

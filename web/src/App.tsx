@@ -69,7 +69,7 @@ function Get() {
     <section className={`wrap ${s.getIt}`} id="download">
       <img src={icon} alt="" width={104} height={104} loading="lazy" />
       <h2>{t.get.title}</h2>
-      <a className="button" href={LINKS.installer}>
+      <a className="button" href={LINKS.microsoft}>
         {t.hero.download}
       </a>
       <Facts />
@@ -79,6 +79,9 @@ function Get() {
         ))}
       </ol>
       <p>{t.get.updates}</p>
+      <p>
+        {t.get.installer} <a href={LINKS.installer}>{t.get.installerLink}</a>
+      </p>
     </section>
   );
 }
