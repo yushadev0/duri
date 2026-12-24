@@ -412,7 +412,7 @@ pub async fn lyrics_get(
     duration_ms: i64,
 ) -> Result<Lyrics, String> {
     let db = db.inner().clone();
-    let q = Query { artist, title, album, duration_s: (duration_ms > 0).then(|| duration_ms as f64 / 1000.0) };
+    let q = Query { artist, title, album, duration_s: (duration_ms > 0).then_some(duration_ms as f64 / 1000.0) };
     tauri::async_runtime::spawn_blocking(move || lookup(&db, &q)).await.map_err(|e| e.to_string())?
 }
 

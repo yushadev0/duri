@@ -125,7 +125,7 @@ impl Bridge for AppBridge {
                     artist: text("artist"),
                     title,
                     album: text("album"),
-                    duration_s: (duration_ms > 0).then(|| duration_ms as f64 / 1000.0),
+                    duration_s: (duration_ms > 0).then_some(duration_ms as f64 / 1000.0),
                 };
                 let db = app.try_state::<Arc<Db>>()?.inner().clone();
                 to_value(lyrics::lookup(&db, &q))
