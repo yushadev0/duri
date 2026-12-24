@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::SystemTime;
 
 /// Where the helper programs are.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -400,8 +401,9 @@ pub fn is_leftover(stem: &str, final_name: &str, candidate: &str) -> bool {
 }
 
 /// Deletes what an unfinished download of `final_path` left behind, and the
-/// file itself when `with_result`.
-pub fn remove_leftovers(final_path: &Path, with_result: bool) {
+/// file itself when `with_result`. Files last changed before `since` (when the
+/// download started) are the person's own, whatever their name.
+pub fn remove_leftovers(final_path: &Path, with_result: bool, since: SystemTime) {
     let (Some(dir), Some(name), Some(stem)) = (final_path.parent(), final_path.file_name(), final_path.file_stem()) else {
         return;
     };
@@ -412,7 +414,8 @@ pub fn remove_leftovers(final_path: &Path, with_result: bool) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
         let candidate = entry.file_name().to_string_lossy().into_owned();
-        if is_leftover(&stem, &name, &candidate) {
+        let ours = entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| t >= since);
+        if ours && is_leftover(&stem, &name, &candidate) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
@@ -512,6 +515,26 @@ mod tests {
         for f in ["Song.mp4", "Song (1).mp4", "Song.txt", "Songs.f1.mp4", "Other.mp4.part"] {
             assert!(!is_leftover("Song", "Song.mp4", f), "{f}");
         }
+    }
+
+    #[test]
+    fn keeps_files_older_than_the_download() {
+        let tmp = tempfile::tempdir().unwrap();
+        let since = SystemTime::now() - std::time::Duration::from_secs(60);
+        let file = |name: &str, old: bool| {
+            let f = std::fs::File::create(tmp.path().join(name)).unwrap();
+            if old {
+                f.set_modified(since - std::time::Duration::from_secs(60)).unwrap();
+            }
+        };
+        file("Interview.fr.srt", true);
+        file("Interview.final.mp4", true);
+        file("Interview.f137.mp4.part", false);
+        file("Interview.mp4", false);
+        remove_leftovers(&tmp.path().join("Interview.mp4"), false, since);
+        let has = |name: &str| tmp.path().join(name).exists();
+        assert!(has("Interview.fr.srt") && has("Interview.final.mp4") && has("Interview.mp4"));
+        assert!(!has("Interview.f137.mp4.part"));
     }
 
     #[test]

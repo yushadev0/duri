@@ -29,9 +29,9 @@ pub const FILES_EVENT: &str = "files://phones";
 /// Topics with no Duri event behind them: produced only while a phone listens.
 /// `audio.level` is the output meter, ~30 values a second; `system.stats`
 /// is how busy the PC is, one a second; then the volume mixer's apps
-/// and outputs, when they change, and Claude Code's permission prompts: that
+/// and outputs, when they change, and the coding agents' permission prompts: that
 /// a phone asks for them is how Duri knows one would show them.
-pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS, sessions::PROMPTS];
+pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS, sessions::PROMPTS, sessions::CLAUDE_PROMPTS];
 
 pub fn is_topic(topic: &str) -> bool {
     TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
@@ -66,7 +66,7 @@ impl Bridge for AppBridge {
             "audio.level" => crate::apps::meter::set_remote(&self.0, on),
             super::stats::TOPIC => super::stats::set_remote(&self.0, on),
             mixer::APPS | mixer::OUTPUTS => mixer::set_remote(&self.0, topic, on),
-            sessions::PROMPTS => sessions::set_remote(on),
+            sessions::PROMPTS | sessions::CLAUDE_PROMPTS => sessions::set_remote(topic, on),
             _ => {}
         }
     }
@@ -74,7 +74,7 @@ impl Bridge for AppBridge {
     fn snapshot(&self, topic: &str) -> Option<Value> {
         let app = &self.0;
         match topic {
-            FILES => Some(json!(super::now_ms())),
+            FILES => Some(json!(crate::time::now_ms())),
             "music.state" | "music.artwork" => {
                 let snap = music::music_get(app.try_state::<music::Music>()?).ok()?;
                 let mut data = if topic == "music.state" {
@@ -89,6 +89,7 @@ impl Bridge for AppBridge {
             super::stats::TOPIC => super::stats::last(),
             mixer::APPS | mixer::OUTPUTS => mixer::last(topic),
             sessions::PROMPTS => serde_json::to_value(sessions::prompts(app)?).ok(),
+            sessions::CLAUDE_PROMPTS => serde_json::to_value(sessions::claudes(sessions::prompts(app)?)).ok(),
             "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
             _ => None,
         }

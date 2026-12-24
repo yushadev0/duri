@@ -96,8 +96,6 @@ export const useFiles = (): PhoneFile[] => useSyncExternalStore(subscribe, () =>
 
 export const cancelFile = (id: string) => queue.cancel(id);
 export const dismissFile = (id: string) => queue.dismiss(id);
-/** Takes what was sent, or didn't make it, off the list. Files from the PC stay until each is dealt with. */
-export const clearSent = () => queue.files.filter((f) => isOver(f) && (f.toPc || f.status !== "done")).forEach((f) => queue.dismiss(f.id));
 
 interface Picked {
   uri: string;

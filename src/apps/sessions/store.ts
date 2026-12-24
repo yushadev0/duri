@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { createStore, useStore } from "../../lib/store";
 
-export type Agent = "claude" | "codex";
+export type Agent = "claude" | "codex" | "gemini";
 export type Status = "idle" | "working" | "waiting" | "done";
 
 /** Mirrors `Session` in src-tauri/src/apps/sessions.rs. */
@@ -36,6 +36,8 @@ export interface HookStatus {
   serverRunning: boolean;
   /** Permission prompts are answered from the island. */
   permissions: boolean;
+  codexPermissions: boolean;
+  gemini: boolean;
 }
 
 const store = createStore<SessionsStore>({ sessions: [], acknowledged: [], selectedId: null });
@@ -73,7 +75,7 @@ export function useHookStatus() {
 export function refreshHooks() {
   return invoke<HookStatus>("claude_hooks_status")
     .then((s) => hooks.set(s))
-    .catch(() => hooks.set({ installed: false, serverRunning: false, permissions: false }));
+    .catch(() => hooks.set({ installed: false, serverRunning: false, permissions: false, codexPermissions: false, gemini: false }));
 }
 
 export function needsYou(s: Session, acknowledged: string[]) {
@@ -118,6 +120,14 @@ export const sessionActions = {
     invoke("session_permission", { id: permissionId, answer }).catch(() => {}),
   async setPermissions(on: boolean) {
     await invoke("claude_permissions_set", { on });
+    await refreshHooks();
+  },
+  async setCodexPermissions(on: boolean) {
+    await invoke("codex_permissions_set", { on });
+    await refreshHooks();
+  },
+  async setGemini(on: boolean) {
+    await invoke("gemini_hooks_set", { on });
     await refreshHooks();
   },
   async installHooks() {

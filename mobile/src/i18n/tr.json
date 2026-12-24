@@ -295,16 +295,18 @@
     "reactive": "Reaktif"
   },
   "claude": {
-    "command": "Claude bir komut çalıştırmak istiyor",
-    "file": "Claude bir dosyayı değiştirmek istiyor",
-    "web": "Claude bir sayfa açmak istiyor",
-    "plan": "Claude bir plan hazırladı",
-    "tool": "Claude {{tool}} aracını kullanmak istiyor",
+    "command": "{{agent}} bir komut çalıştırmak istiyor",
+    "file": "{{agent}} bir dosyayı değiştirmek istiyor",
+    "web": "{{agent}} bir sayfa açmak istiyor",
+    "plan": "{{agent}} bir plan hazırladı",
+    "tool": "{{agent}} {{tool}} aracını kullanmak istiyor",
     "count": "1 / {{total}}",
     "cut": "Tamamı gösterilemeyecek kadar uzun. İzin vermeden önce kalanına bilgisayarda bak.",
     "allow": "İzin Ver",
     "deny": "Reddet",
     "terminal": "Bilgisayarda Yanıtla",
+    "waiting": "{{agent}} seni bekliyor",
+    "ok": "Tamam",
     "failed": "Yanıt bilgisayara ulaşmadı. Tekrar dene."
   },
   "themes": {

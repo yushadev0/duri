@@ -62,16 +62,20 @@ export interface AudioOutput {
   current: boolean;
 }
 
-/** A Claude Code permission prompt. Mirrors `Prompt` and `Ask` in src-tauri/src/apps. */
-export interface ClaudePrompt {
+/** A coding agent's permission prompt. Mirrors `Prompt` and `Ask` in src-tauri/src/apps. */
+export interface AgentPrompt {
   id: string;
+  /** Missing before Duri 2.2.2, when all were Claude's. */
+  agent?: "claude" | "codex" | "gemini";
+  /** False: it can only be answered in the PC's terminal. Missing before Duri 2.2.2, when all could be. */
+  answerable?: boolean;
   /** The project folder's name. */
   project: string;
   /** Unix ms, by the PC's clock. */
   askedAt: number;
   /** "Bash", "Edit", "mcp__server__tool"… */
   tool: string;
-  /** Claude's own words on what it is for. */
+  /** The agent's own words on what it is for. */
   reason: string | null;
   file: string | null;
   /** The command, the file's new text, the link or the plan. */
@@ -137,7 +141,9 @@ export interface Topics {
   "audio.apps": MixerApp[];
   "audio.outputs": AudioOutput[];
   /** Waiting for an answer, the oldest first. Subscribed by whoever would show them. */
-  "claude.prompts": ClaudePrompt[];
+  "agent.prompts": AgentPrompt[];
+  /** Claude's alone: all there is before Duri 2.2.2. */
+  "claude.prompts": AgentPrompt[];
 }
 
 export type Topic = keyof Topics;
@@ -146,7 +152,7 @@ export type Topic = keyof Topics;
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons", "files"];
 
 /** Subscribed only while something on screen needs them. */
-export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "claude.prompts"];
+export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "agent.prompts", "claude.prompts"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
@@ -166,7 +172,7 @@ export interface Methods {
   "audio.setOutput": { args: { id: string }; result: null };
   /** An app's icon as a PNG data URL. */
   "audio.icon": { args: { id: string }; result: string | null };
-  /** "terminal" leaves it to Claude Code's own prompt. Fails with "gone" when it was answered already. */
+  /** For every agent's prompts. "terminal" leaves it to the agent's own prompt. Fails with "gone" when it was answered already. */
   "claude.answer": { args: { id: string; answer: "allow" | "deny" | "terminal" }; result: null };
   /**
    * Runs a button. A macro answers when it has finished; pressed again meanwhile, it stops.

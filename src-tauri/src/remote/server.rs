@@ -2,7 +2,8 @@
 //! then sealed frames until either side goes away.
 
 use super::crypto::{self, Channel, KeyPair};
-use super::{now_ms, store, Conn, Out, Remote, PROTOCOL};
+use crate::time::now_ms;
+use super::{store, Conn, Out, Remote, PROTOCOL};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::net::TcpStream;
@@ -138,7 +139,7 @@ pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
     let Some(hello) = hello else {
         return refuse(&mut ws, if pairing { "pairing" } else { "unpaired" });
     };
-    let now = now_ms() as i64;
+    let now = now_ms();
     if let Some(code) = code {
         // The code works once: take it, unless a new QR replaced it meanwhile.
         let mut s = state.inner.lock().unwrap();
@@ -188,7 +189,7 @@ pub fn serve(state: &Arc<Remote>, stream: TcpStream) {
 
     state.inner.lock().unwrap().conns.retain(|c| c.id != id);
     state.refresh_interest();
-    let _ = state.db.with_conn(|c| store::touch(c, &init.device, now_ms() as i64));
+    let _ = state.db.with_conn(|c| store::touch(c, &init.device, now_ms()));
     (state.changed)();
 }
 

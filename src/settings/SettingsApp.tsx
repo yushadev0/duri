@@ -7,7 +7,7 @@ import { Clock, Info, LayoutGrid, SlidersHorizontal, Smartphone } from "lucide-r
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { registry } from "../apps/registry";
-import { refreshHooks, sessionActions, useHookStatus } from "../apps/sessions/store";
+import { refreshHooks, sessionActions, useHookStatus, type Agent } from "../apps/sessions/store";
 import { DuriMark } from "../components/DuriMark";
 import { updateSettings, useSettings, type ClockFormat, type IdleInfo, type IslandStyle, type LanguagePref, type PillSize, type Transparency } from "../lib/settings";
 import { usePackaged } from "../lib/packaged";
@@ -350,25 +350,28 @@ function Apps() {
 function Integrations() {
   const { t } = useTranslation();
   const hooks = useHookStatus();
+  const { codexSessions } = useSettings();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** What failed, under the tool it was for. */
+  const [error, setError] = useState<{ agent: Agent; text: string } | null>(null);
 
   useEffect(() => {
     refreshHooks();
   }, []);
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (agent: Agent, action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
       await action();
     } catch (e) {
-      setError(String(e));
+      setError({ agent, text: String(e) });
     } finally {
       setBusy(false);
     }
   };
 
+  const failed = (agent: Agent) => (error && error.agent === agent ? error.text : null);
   const hint = !hooks
     ? undefined
     : !hooks.serverRunning
@@ -381,13 +384,13 @@ function Integrations() {
     <>
       <h2 className={styles.groupTitle}>{t("settings.integrations")}</h2>
       <section className={styles.group}>
-        <Row title="Claude Code" hint={error ?? hint}>
+        <Row title="Claude Code" hint={failed("claude") ?? hint}>
           {hooks && (
             <button
               type="button"
               className={hooks.installed ? styles.button : styles.buttonPrimary}
               disabled={busy}
-              onClick={() => run(hooks.installed ? sessionActions.uninstallHooks : sessionActions.installHooks)}
+              onClick={() => run("claude", hooks.installed ? sessionActions.uninstallHooks : sessionActions.installHooks)}
             >
               {hooks.installed ? t("settings.disconnect") : t("settings.connect")}
             </button>
@@ -397,12 +400,45 @@ function Integrations() {
           <Row title={t("settings.claudePermissions")} hint={t("settings.claudePermissionsHint")}>
             <Switch
               checked={hooks.permissions}
-              onChange={(on) => run(() => sessionActions.setPermissions(on))}
+              onChange={(on) => run("claude", () => sessionActions.setPermissions(on))}
               label={t("settings.claudePermissions")}
             />
           </Row>
         )}
-        <Row title="Codex" hint={t("settings.codexHint")} />
+        <Row title="Codex" hint={t("settings.codexHint")}>
+          <Switch
+            checked={codexSessions}
+            onChange={(on) =>
+              run("codex", async () => {
+                // Its prompts would bring the sessions back.
+                if (!on && hooks?.codexPermissions) await sessionActions.setCodexPermissions(false);
+                await updateSettings({ codexSessions: on });
+              })
+            }
+            label="Codex"
+          />
+        </Row>
+        {hooks && codexSessions && (
+          <Row title={t("settings.codexPermissions")} hint={failed("codex") ?? t(hooks.codexPermissions ? "settings.codexTrust" : "settings.codexPermissionsHint")}>
+            <Switch
+              checked={hooks.codexPermissions}
+              onChange={(on) => run("codex", () => sessionActions.setCodexPermissions(on))}
+              label={t("settings.codexPermissions")}
+            />
+          </Row>
+        )}
+        <Row title="Gemini CLI" hint={failed("gemini") ?? (hooks ? t(hooks.gemini ? "settings.geminiConnected" : "settings.geminiNotConnected") : undefined)}>
+          {hooks && (
+            <button
+              type="button"
+              className={hooks.gemini ? styles.button : styles.buttonPrimary}
+              disabled={busy}
+              onClick={() => run("gemini", () => sessionActions.setGemini(!hooks.gemini))}
+            >
+              {hooks.gemini ? t("settings.disconnect") : t("settings.connect")}
+            </button>
+          )}
+        </Row>
       </section>
     </>
   );

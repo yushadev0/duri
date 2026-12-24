@@ -1,16 +1,16 @@
-//! What a Claude Code permission prompt is about, in full, for Duri Mobile.
+//! What a permission prompt of Claude Code, Codex or Gemini CLI is about, in full, for Duri Mobile.
 //!
 //! The island says it in a line, next to the terminal that has the rest. A
 //! phone may be in another room, so whoever allows something there has to see
 //! all of it: nothing the tool was given is left out without saying so.
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 /// The longest part sent, in characters.
 const MAX: usize = 20_000;
 
-/// Mirrors `ClaudePrompt` in packages/protocol.
+/// Mirrors `AgentPrompt` in packages/protocol.
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
 pub struct Ask {
     pub tool: String,
@@ -43,7 +43,35 @@ pub fn give_back(ev: &Value) -> Option<Value> {
     (ev.get("tool_name").and_then(Value::as_str) == Some("ExitPlanMode")).then(|| ev.get("tool_input").cloned()).flatten()
 }
 
+/// What Gemini CLI says it asks about (`details` of its Notification hook).
+pub fn of_gemini(details: &Value) -> Ask {
+    let text = |key: &str| details.get(key).and_then(Value::as_str).unwrap_or_default();
+    match text("type") {
+        "exec" => of("Shell", &json!({ "command": text("command") })),
+        "edit" => {
+            let diff = text("fileDiff");
+            // Without the header that names the file again.
+            let hunks = diff.find("@@").map_or(diff, |i| &diff[i..]);
+            Ask { diff: true, ..of("Edit", &json!({ "file_path": text("filePath"), "content": hunks })) }
+        }
+        "info" => of("WebFetch", &json!({ "url": text("prompt"), "urls": details.get("urls") })),
+        "mcp" => of(text("toolName"), &json!({ "server": text("serverName") })),
+        _ => of(text("title"), &Value::Null),
+    }
+}
+
+/// The first file a Codex patch touches.
+fn patched(patch: &str) -> Option<&str> {
+    patch.lines().find_map(|l| ["*** Update File: ", "*** Add File: ", "*** Delete File: "].iter().find_map(|p| l.strip_prefix(p)))
+}
+
 pub fn of(tool: &str, input: &Value) -> Ask {
+    if tool == "apply_patch" {
+        let patch = input.get("command").and_then(Value::as_str).unwrap_or_default();
+        let file = patched(patch).map(|f| plain(f, &mut false));
+        // Not named "Edit" by Codex, but that is what it is.
+        return Ask { file, diff: true, ..of("Edit", input) };
+    }
     let mut cut = false;
     let mut shown: Vec<&str> = Vec::new();
     let mut take = |keys: &[&'static str]| {
@@ -55,7 +83,7 @@ pub fn of(tool: &str, input: &Value) -> Ask {
     };
     let file = take(&["file_path", "notebook_path"]);
     // Elsewhere a description may be what is sent, not what it is for.
-    let reason = if matches!(tool, "Bash" | "PowerShell") { take(&["description"]) } else { None };
+    let reason = if matches!(tool, "Bash" | "PowerShell" | "Shell") { take(&["description"]) } else { None };
     let old = take(&["old_string"]);
     let new = take(&["new_string"]);
     let diff = old.is_some() || new.is_some();
@@ -68,7 +96,7 @@ pub fn of(tool: &str, input: &Value) -> Ask {
         .as_object()
         .into_iter()
         .flatten()
-        .filter(|(k, _)| !shown.contains(&k.as_str()))
+        .filter(|(k, v)| !v.is_null() && !shown.contains(&k.as_str()))
         .map(|(k, v)| format!("{k}: {}", v.as_str().map(String::from).unwrap_or_else(|| v.to_string())))
         .collect();
     let mut plain = |text: String| plain(&text, &mut cut);
@@ -119,7 +147,6 @@ fn changes(old: &str, new: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn a_command_comes_with_all_it_was_given() {
@@ -138,6 +165,17 @@ mod tests {
         assert_eq!(changes("", "new"), "+new");
         assert_eq!(changes("a\n", "a"), " a\n-");
         assert_eq!(changes("x\nx", "x"), " x\n-x");
+    }
+
+    #[test]
+    fn patches_and_gemini_edits_name_their_file() {
+        let patch = "*** Begin Patch\n*** Update File: src/a.rs\n@@\n-b\n+X\n*** End Patch";
+        let a = of("apply_patch", &json!({ "command": patch, "description": null }));
+        assert_eq!((a.tool.as_str(), a.file.as_deref(), a.body.as_str(), a.diff, a.rest), ("Edit", Some("src/a.rs"), patch, true, None));
+        let g = of_gemini(&json!({ "type": "edit", "filePath": "/p/a.rs", "fileDiff": "Index: a.rs\n--- a.rs\n+++ a.rs\n@@ -1 +1 @@\n-b\n+X" }));
+        assert_eq!((g.file.as_deref(), g.body.as_str(), g.diff), (Some("/p/a.rs"), "@@ -1 +1 @@\n-b\n+X", true));
+        let g = of_gemini(&json!({ "type": "exec", "command": "npm test", "rootCommand": "npm" }));
+        assert_eq!((g.tool.as_str(), g.body.as_str(), g.rest), ("Shell", "npm test", None));
     }
 
     #[test]

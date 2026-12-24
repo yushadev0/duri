@@ -133,7 +133,7 @@ Topics and methods live in `packages/protocol/src/topics.ts` (types) and
 | `volume` | `volume://changed` | |
 | `deck.buttons` | `deck://buttons` | Id, name, icon and colour of each button; never what it does |
 | `audio.apps`, `audio.outputs` | `apps/mixer.rs` | On demand, when they change: the volume mixer's apps (by a hash of the program's path, never the path) and the outputs |
-| `claude.prompts` | `apps/sessions.rs` | On demand, while the app is on screen: permission prompts waiting. Being subscribed also tells Duri a phone would show them when the island is hidden |
+| `agent.prompts`, `claude.prompts` | `apps/sessions.rs` | On demand, while the app is on screen: permission prompts waiting. Being subscribed also tells Duri a phone would show them when the island is hidden |
 | `system.stats` | `remote/stats.rs` | On demand, once a second: CPU, GPU, RAM, network, disk, from the counters behind the taskbar clock's tokens |
 | `audio.level` | the output meter (`apps/meter.rs`) | On demand: the meter runs only while a phone subscribes (or Idle Mode on the PC is open); ~30 values a second |
 
@@ -232,12 +232,15 @@ date is the day and month, a 2×2 date can hold the whole month.
 | Sleep, Shut Down | `deck/PowerTile.tsx`, `remote/pc_power.rs`. Shut Down asks first and never forces programs closed |
 | Duri (later) | Timers, Claude sessions, a conversion or download in progress |
 
-**Claude permission prompts.** With Settings › Apps › Answer Permission Prompts in Duri on, a prompt
+**Permission prompts.** With Settings › Apps › Answer Permission Prompts in Duri on (one for Claude Code,
+one for Codex), a prompt
 drops in over whatever the phone shows, Idle included (`claude/PermissionLayer.tsx`; on iOS in a
 `FullWindowOverlay`, above native modals), with Allow, Deny and Answer on the PC. It shows everything
 the tool was given (`apps/ask.rs`), not the island's one line: text past 20,000 characters is cut and
 says so, and characters that don't show are written out. The buttons wait 0.7 s, so a tap meant for
-what was underneath doesn't answer. First answer wins, here or on the island.
+what was underneath doesn't answer. First answer wins, here or on the island. Gemini CLI's prompts come too once it is
+connected, but only to read, with a Got It that takes the card away: it takes the answer in its terminal. All are the topic `agent.prompts`;
+`claude.prompts` has Claude's alone, for apps before 2.2.2, which would call the others Claude's too.
 
 **Settings on the back.** A widget with something to set has a badge in edit mode; tapped, the tile
 turns over and grows into a card in the middle of the screen (`deck/FlipCard.tsx`). The clock has its

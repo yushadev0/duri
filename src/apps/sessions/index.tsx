@@ -1,4 +1,4 @@
-import { Asterisk, Bot, Check, SquareTerminal, X } from "lucide-react";
+import { Asterisk, Bot, Check, Sparkle, SquareTerminal, X } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useMemo, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,11 +29,9 @@ const STATUS_COLOR: Record<Status, string> = {
 };
 
 function AgentIcon({ agent, size = 18 }: { agent: Agent; size?: number }) {
-  return agent === "claude" ? (
-    <Asterisk size={size} color="var(--agent-claude)" strokeWidth={2.6} aria-label="Claude Code" />
-  ) : (
-    <SquareTerminal size={size} color="var(--island-fg)" aria-label="Codex" />
-  );
+  if (agent === "claude") return <Asterisk size={size} color="var(--agent-claude)" strokeWidth={2.6} aria-label="Claude Code" />;
+  if (agent === "gemini") return <Sparkle size={size} color="var(--agent-gemini)" fill="var(--agent-gemini)" aria-label="Gemini CLI" />;
+  return <SquareTerminal size={size} color="var(--island-fg)" aria-label="Codex" />;
 }
 
 /** Working dots light up one after another, a few repaints a second. */

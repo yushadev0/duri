@@ -106,6 +106,8 @@ pub fn run() {
             apps::sessions::session_dismiss,
             apps::sessions::session_permission,
             apps::sessions::claude_permissions_set,
+            apps::sessions::codex_permissions_set,
+            apps::sessions::gemini_hooks_set,
             apps::sessions::claude_hooks_status,
             apps::sessions::claude_hooks_install,
             apps::sessions::claude_hooks_uninstall,

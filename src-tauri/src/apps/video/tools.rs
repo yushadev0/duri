@@ -14,7 +14,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const LATEST_API: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
 const ASSET: &str = "yt-dlp_win.zip";
-const QJS_URL: &str = "https://github.com/quickjs-ng/quickjs/releases/latest/download/qjs-windows-x86_64.exe";
+/// QuickJS is pinned; scripts/store-package.ps1 reads both lines too.
+const QJS_URL: &str = "https://github.com/quickjs-ng/quickjs/releases/download/v0.19.0/qjs-windows-x86_64.exe";
+const QJS_SHA256: &str = "b1315b129faab4fd7fa466946289f33446917476e86cbb5ad523124318e6628c";
 
 /// Shown before downloading: yt-dlp (~24 MB) and QuickJS (~2 MB).
 pub const PACKAGE_BYTES: u64 = 25_800_000;
@@ -86,6 +88,13 @@ impl Paths {
             let result = crate::http::download(QJS_URL, &part, |done, total| {
                 let total = total.unwrap_or(1_900_000).max(1);
                 progress(YT_DLP_SHARE + (1.0 - YT_DLP_SHARE) * (done as f64 / total as f64).min(1.0))
+            })
+            .and_then(|()| {
+                if crate::apps::convert::tools::sha256_hex(&part)?.eq_ignore_ascii_case(QJS_SHA256) {
+                    Ok(())
+                } else {
+                    Err("the download is damaged (checksum mismatch)".to_string())
+                }
             })
             .and_then(|()| std::fs::rename(&part, self.qjs()).map_err(|e| e.to_string()));
             if result.is_err() {

@@ -88,7 +88,7 @@ Remove-Item $ffTmp -Recurse -Force
 Set-Content (Join-Path $ffDir "duri-ffmpeg-version.txt") $ffVersion -NoNewline
 
 # yt-dlp: the latest release, checked against its SHA2-256SUMS
-# (as src-tauri/src/apps/video/tools.rs does), and QuickJS.
+# (as src-tauri/src/apps/video/tools.rs does), and QuickJS, pinned there.
 $tag = (Invoke-RestMethod "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest").tag_name
 $base = "https://github.com/yt-dlp/yt-dlp/releases/download/$tag"
 $sums = (Invoke-WebRequest "$base/SHA2-256SUMS" -UseBasicParsing).Content
@@ -100,8 +100,12 @@ Get-File "$base/yt-dlp_win.zip" $ytZip $ytSha.ToUpper()
 $videoDir = Join-Path $layout "tools\video"
 Expand-Archive $ytZip (Join-Path $videoDir "yt-dlp")
 if (-not (Test-Path (Join-Path $videoDir "yt-dlp\yt-dlp.exe"))) { throw "yt-dlp_win.zip has no yt-dlp.exe" }
-$qjs = Join-Path $cache "qjs-$tag.exe"
-Get-File "https://github.com/quickjs-ng/quickjs/releases/latest/download/qjs-windows-x86_64.exe" $qjs $null
+$videoRs = Get-Content (Join-Path $root "src-tauri\src\apps\video\tools.rs") -Raw
+$qjsUrl = [regex]::Match($videoRs, 'QJS_URL: &str = "([^"]+)"').Groups[1].Value
+$qjsSha = [regex]::Match($videoRs, 'QJS_SHA256: &str = "([0-9a-f]+)"').Groups[1].Value
+if (-not ($qjsUrl -and $qjsSha)) { throw "Couldn't read QuickJS from tools.rs" }
+$qjs = Join-Path $cache "qjs-$($qjsSha.Substring(0, 8)).exe"
+Get-File $qjsUrl $qjs $qjsSha
 Copy-Item $qjs (Join-Path $videoDir "qjs.exe")
 # Read by video::tools::Paths::versions (camelCase).
 @{ ytDlp = $tag; checkedAt = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } | ConvertTo-Json |

@@ -295,16 +295,18 @@
     "reactive": "Reactive"
   },
   "claude": {
-    "command": "Claude wants to run a command",
-    "file": "Claude wants to change a file",
-    "web": "Claude wants to open a page",
-    "plan": "Claude has a plan ready",
-    "tool": "Claude wants to use {{tool}}",
+    "command": "{{agent}} wants to run a command",
+    "file": "{{agent}} wants to change a file",
+    "web": "{{agent}} wants to open a page",
+    "plan": "{{agent}} has a plan ready",
+    "tool": "{{agent}} wants to use {{tool}}",
     "count": "1 of {{total}}",
     "cut": "This is too long to show in full. See the rest on the PC before you allow it.",
     "allow": "Allow",
     "deny": "Deny",
     "terminal": "Answer on the PC",
+    "waiting": "{{agent}} is waiting for you",
+    "ok": "Got It",
     "failed": "The answer didn't reach the PC. Try again."
   },
   "themes": {

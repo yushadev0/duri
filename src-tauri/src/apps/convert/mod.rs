@@ -13,6 +13,7 @@ pub mod pdf_write;
 pub mod probe;
 pub mod tools;
 
+use crate::time::now_ms;
 use formats::{Advanced, Kind, Media, Quality, Target};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read};
@@ -55,7 +56,7 @@ pub struct Job {
     pub output: Option<String>,
     pub error: Option<String>,
     /// Unix ms, for the time left.
-    pub started_at: Option<u64>,
+    pub started_at: Option<i64>,
     #[serde(skip)]
     quality: Quality,
     #[serde(skip)]
@@ -96,10 +97,6 @@ pub struct Convert {
 /// Finished jobs kept for the list.
 const KEEP_FINISHED: usize = 20;
 const EMIT_EVERY: Duration = Duration::from_millis(250);
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
-}
 
 impl Convert {
     fn snapshot(&self) -> Snapshot {

@@ -131,7 +131,8 @@ pub fn clean_title(title: &str) -> String {
     {
         out.truncate(i);
     }
-    let lower = out.to_lowercase();
+    // ASCII only: `to_lowercase` makes "İ" longer, and the positions wouldn't fit `out`.
+    let lower = out.to_ascii_lowercase();
     if let Some(i) = [" feat. ", " ft. ", " feat "].iter().filter_map(|m| lower.find(m)).min() {
         out.truncate(i);
     }
@@ -144,7 +145,7 @@ pub fn clean_artist(artist: &str) -> String {
     let mut a = artist.trim();
     a = a.strip_suffix(" - Topic").unwrap_or(a);
     a = a.strip_suffix("VEVO").unwrap_or(a);
-    let lower = a.to_lowercase();
+    let lower = a.to_ascii_lowercase();
     let cut = [", ", " feat. ", " ft. ", " featuring ", "; "]
         .iter()
         .filter_map(|m| lower.find(m))
@@ -445,6 +446,10 @@ mod tests {
         assert_eq!(clean_artist("Daft Punk, Pharrell Williams"), "Daft Punk");
         assert_eq!(clean_artist("Simon & Garfunkel"), "Simon & Garfunkel");
         assert_eq!(clean_artist("Sezen Aksu"), "Sezen Aksu");
+        // "İ" grows when lowercased, which used to move the cut (or panic).
+        assert_eq!(clean_artist("İrem Derici, Mustafa Ceceli"), "İrem Derici");
+        assert_eq!(clean_artist("İBRAHİM ERKAL & İZEL, ÇELİK"), "İBRAHİM ERKAL & İZEL");
+        assert_eq!(clean_title("İKİ KELİME FEAT. ÇELİK"), "İKİ KELİME");
     }
 
     #[test]

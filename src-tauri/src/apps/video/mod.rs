@@ -13,13 +13,14 @@ pub mod tools;
 pub mod ytdlp;
 
 use crate::apps::convert::{self, Convert};
+use crate::time::now_ms;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::{mpsc, Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter, Manager, State};
 use ytdlp::{Info, Options};
 
@@ -62,7 +63,7 @@ pub struct Job {
     pub output: Option<String>,
     pub error: Option<String>,
     /// Unix ms, for the time left.
-    pub started_at: Option<u64>,
+    pub started_at: Option<i64>,
 }
 
 #[derive(Serialize, Clone)]
@@ -117,10 +118,6 @@ const EMIT_EVERY: Duration = Duration::from_millis(250);
 const INFO_REUSE: Duration = Duration::from_secs(60 * 60);
 /// Parallel fragment downloads for HLS/DASH streams.
 const FRAGMENTS: &str = "4";
-
-fn now_ms() -> u64 {
-    tools::now() * 1000
-}
 
 impl Video {
     fn snapshot(&self, ffmpeg: bool) -> Snapshot {
@@ -292,14 +289,17 @@ fn worker(app: AppHandle, state: Arc<Video>) {
             j.started_at = Some(now_ms());
         });
         emit(&app);
-        let result = run(&app, &state, id);
+        let since = SystemTime::now();
+        let result = run(&app, &state, id, since);
         let cancelled = state.cancelled(id);
         let output = state.inner.lock().ok().and_then(|s| s.jobs.iter().find(|j| j.id == id).and_then(|j| j.output.clone()));
         if (result.is_err() || cancelled)
             && let Some(out) = &output
         {
             // Half-downloaded streams are no use to anyone.
-            ytdlp::remove_leftovers(Path::new(out), true);
+            ytdlp::remove_leftovers(Path::new(out), true, since);
+        } else if let Ok(path) = &result {
+            ytdlp::remove_leftovers(path, false, since);
         }
         state.job(id, |j| {
             j.speed = 0;
@@ -337,14 +337,14 @@ fn prune(s: &mut Inner) {
     });
 }
 
-fn downloads_dir(app: &AppHandle) -> PathBuf {
+pub fn downloads_dir(app: &AppHandle) -> PathBuf {
     app.path()
         .download_dir()
         .or_else(|_| app.path().home_dir().map(|h| h.join("Downloads")))
         .unwrap_or_else(|_| std::env::temp_dir())
 }
 
-fn run(app: &AppHandle, state: &Video, id: u64) -> Result<PathBuf, String> {
+fn run(app: &AppHandle, state: &Video, id: u64, since: SystemTime) -> Result<PathBuf, String> {
     if !ffmpeg_ready(app) {
         return Err("ffmpeg is missing; open the Converter to download it again".into());
     }
@@ -391,7 +391,7 @@ fn run(app: &AppHandle, state: &Video, id: u64) -> Result<PathBuf, String> {
         // refused; read the page afresh.
         Err(_) if !state.cancelled(id) => {
             state.forget_info(&url);
-            ytdlp::remove_leftovers(&target, true);
+            ytdlp::remove_leftovers(&target, true, since);
             state.job(id, |j| {
                 j.progress = None;
                 j.downloaded = 0;
@@ -510,7 +510,6 @@ fn attempt(
     if !path.is_file() {
         return Err("yt-dlp finished, but the file is missing".into());
     }
-    ytdlp::remove_leftovers(&path, false);
     Ok(path)
 }
 

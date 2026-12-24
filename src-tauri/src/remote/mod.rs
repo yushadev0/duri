@@ -19,6 +19,7 @@ mod store;
 mod usb;
 
 use crate::db::Db;
+use crate::time::now_ms;
 use crypto::KeyPair;
 use serde::Serialize;
 use std::net::TcpListener;
@@ -37,7 +38,7 @@ struct Offer {
     code: [u8; 16],
     expires: Instant,
     /// Unix ms, for the countdown in Settings.
-    expires_at: u64,
+    expires_at: i64,
     url: String,
     svg: String,
 }
@@ -101,7 +102,7 @@ pub struct DeviceView {
 pub struct Pairing {
     url: String,
     svg: String,
-    expires_at: u64,
+    expires_at: i64,
     hosts: Vec<String>,
 }
 
@@ -137,10 +138,6 @@ pub struct Phone {
 pub struct FilesView {
     phones: Vec<Phone>,
     transfers: Vec<files::Transfer>,
-}
-
-pub fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 impl Remote {
@@ -302,11 +299,7 @@ pub fn init(app: &AppHandle, db: Arc<Db>) {
     let handle = app.clone();
     let bridge = Box::new(bridge::AppBridge(app.clone()));
     let teller = app.clone();
-    let downloads = app
-        .path()
-        .download_dir()
-        .or_else(|_| app.path().home_dir().map(|h| h.join("Downloads")))
-        .unwrap_or_else(|_| std::env::temp_dir());
+    let downloads = crate::apps::video::downloads_dir(app);
     let files = files::Files::new(
         downloads.join("Duri"),
         Box::new(move |change| {
@@ -458,7 +451,7 @@ pub fn remote_pair_start(app: AppHandle, state: State<'_, Arc<Remote>>) -> Resul
     let svg = qr_svg(&url)?;
     {
         let mut s = state.inner.lock().unwrap();
-        s.offer = Some(Offer { code, expires: Instant::now() + PAIR_FOR, expires_at: now_ms() + PAIR_FOR.as_millis() as u64, url, svg });
+        s.offer = Some(Offer { code, expires: Instant::now() + PAIR_FOR, expires_at: now_ms() + PAIR_FOR.as_millis() as i64, url, svg });
         s.just_paired = None;
     }
     emit(&app);

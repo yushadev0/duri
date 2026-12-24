@@ -72,6 +72,8 @@ pub struct Settings {
     pub mobile_remote: bool,
     /// Duri Mobile over a USB cable on Android, through adb.
     pub mobile_usb_android: bool,
+    /// Sessions: follow Codex through its session files.
+    pub codex_sessions: bool,
 }
 
 impl Default for Settings {
@@ -113,6 +115,7 @@ impl Default for Settings {
             music_idle_clock: true,
             mobile_remote: false,
             mobile_usb_android: false,
+            codex_sessions: true,
         }
     }
 }
@@ -140,6 +143,7 @@ pub fn save(app: &AppHandle, db: &Db, settings: &Settings) -> Result<(), String>
     db.set_json(NS, KEY, settings)?;
     crate::apps::volume::set_replace_flyout(settings.takes_volume_keys());
     crate::island_window::set_hide_in_fullscreen(settings.hide_in_fullscreen);
+    crate::apps::sessions::follow_codex(settings.codex_sessions);
     // Re-registering every time would briefly drop the shortcuts.
     if crate::shortcuts::wanted(&previous) != crate::shortcuts::wanted(settings) {
         crate::shortcuts::apply(app, settings);

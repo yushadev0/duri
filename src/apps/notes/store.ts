@@ -64,7 +64,9 @@ function persist(): Promise<unknown> {
       const note = await invoke<Note>("note_create", { body: draft });
       store.set((v) => (v.editing && v.editing.id === null ? { ...v, editing: { ...v.editing, id: note.id } } : v));
     } else {
-      await invoke("note_update", { id, body: draft });
+      const saved = await invoke<Note | null>("note_update", { id, body: draft });
+      // Saving an empty body deletes the note, so what is typed next is a new one.
+      if (!saved) store.set((v) => (v.editing?.id === id ? { ...v, editing: { ...v.editing, id: null } } : v));
     }
   }).catch(() => {});
   return chain;

@@ -13,7 +13,8 @@
 //! answers one frame with one byte, 1 when it has the file and 0 when the sum
 //! is wrong. After a drop the phone asks for a new ticket and goes on.
 
-use super::{crypto, now_ms};
+use super::crypto;
+use crate::time::now_ms;
 use aes_gcm::Aes256Gcm;
 use aes_gcm::aead::{Aead, KeyInit};
 use serde::Serialize;
@@ -81,7 +82,7 @@ pub struct Transfer {
     error: Option<&'static str>,
     /// The file here: the one being sent, or the one received (once done).
     path: Option<String>,
-    added: u64,
+    added: i64,
     /// The connection it is on; an older one notices and leaves.
     #[serde(skip)]
     run: u64,

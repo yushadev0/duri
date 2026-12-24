@@ -32,6 +32,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm --dir mobile typecheck
+      - run: pnpm --dir web typecheck
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
@@ -43,3 +45,7 @@ jobs:
       - name: cargo test
         working-directory: src-tauri
         run: cargo test
+
+      - name: the phone's client against the real server
+        working-directory: src-tauri
+        run: cargo test --lib real_phone -- --ignored

@@ -2,17 +2,21 @@
 
 ## To fix in 2.2.2
 
-From the code audit of 20 December 2026, most important first. Each fix gets a test where it says so.
+From the code audit of 20 December 2026, most important first. All written on 24 December 2026, not released yet.
 
-- [ ] **Notes: a cleared and retyped note is lost.** Emptying a note deletes it after 0.4 s, but the editor keeps the old id, so later saves update nothing (`src/apps/notes/store.ts`, `persist`). When `note_update` returns null, set `editing.id` to null so the next save creates a note. Test.
-- [ ] **Video: cleaning up can delete the person's own files.** `is_leftover` takes `Interview.fr.srt` and `Interview.final.mp4` for parts of `Interview.mp4` (`apps/video/ytdlp.rs`). Skip files last changed before the download started. Test.
-- [ ] **Lyrics: "İ" in a name cuts it wrong, or crashes Duri.** `clean_artist` and `clean_title` find the cut in `to_lowercase()`, which is longer than the original (`apps/lyrics.rs`). Use `to_ascii_lowercase()`. Test with "İrem Derici, Mustafa Ceceli" and "İBRAHİM ERKAL & İZEL, ÇELİK" (panics now).
-- [ ] **Sessions: a second permission prompt in a session hides the first**, and any other event of that session clears it (`apps/sessions.rs`, `request_permission`, `apply_claude`). Keep a list per session; remove a prompt only when its own tool finishes or the turn ends. Read from the code: try with two subagents first.
-- [ ] **Sessions: Disconnect can leave hooks behind** when every Duri hook shares a group with the person's own (`uninstall_hooks` returns false, so nothing is written). Count a shortened list as a change too. Test.
-- [ ] **Sessions: the local endpoint doesn't check who asks.** Answer 403 when there is an `Origin` header or `Host` isn't `127.0.0.1:47321` (`spawn_server`).
-- [ ] **Video: QuickJS is downloaded without a checksum**, from "latest" (`apps/video/tools.rs`). Pin a version and its SHA-256, like adb.
-- [ ] **CI: cover mobile, web and the real link.** Add `pnpm --dir mobile typecheck`, `pnpm --dir web typecheck` and `cargo test --lib real_phone -- --ignored`.
-- [ ] Small: one `now_ms` (`time.rs`) instead of four, one `downloads_dir` instead of two, remove the unused `clearSent` (`mobile/src/files/files.ts`).
+- [x] **Notes: a cleared and retyped note is lost.** Emptying a note deletes it after 0.4 s, but the editor keeps the old id, so later saves update nothing (`src/apps/notes/store.ts`, `persist`). When `note_update` returns null, set `editing.id` to null so the next save creates a note. Test.
+- [x] **Video: cleaning up can delete the person's own files.** `is_leftover` takes `Interview.fr.srt` and `Interview.final.mp4` for parts of `Interview.mp4` (`apps/video/ytdlp.rs`). Skip files last changed before the download started. Test.
+- [x] **Lyrics: "İ" in a name cuts it wrong, or crashes Duri.** `clean_artist` and `clean_title` find the cut in `to_lowercase()`, which is longer than the original (`apps/lyrics.rs`). Use `to_ascii_lowercase()`. Test with "İrem Derici, Mustafa Ceceli" and "İBRAHİM ERKAL & İZEL, ÇELİK" (panics now).
+- [x] **Sessions: a second permission prompt in a session hides the first**, and any other event of that session clears it (`apps/sessions.rs`, `request_permission`, `apply_claude`). Keep a list per session; remove a prompt only when its own tool finishes or the turn ends. Tried with two subagents.
+- [x] **Sessions: Disconnect can leave hooks behind** when every Duri hook shares a group with the person's own (`uninstall_hooks` returns false, so nothing is written). Count a shortened list as a change too. Test.
+- [x] **Sessions: the local endpoint doesn't check who asks.** Answer 403 when there is an `Origin` header or `Host` isn't `127.0.0.1:47321` (`spawn_server`).
+- [x] **Video: QuickJS is downloaded without a checksum**, from "latest" (`apps/video/tools.rs`). Pin a version and its SHA-256, like adb.
+- [x] **CI: cover mobile, web and the real link.** Add `pnpm --dir mobile typecheck`, `pnpm --dir web typecheck` and `cargo test --lib real_phone -- --ignored`.
+- [x] Small: one `now_ms` (`time.rs`) instead of four, one `downloads_dir` instead of two, remove the unused `clearSent` (`mobile/src/files/files.ts`).
+- [x] **Gemini CLI in Sessions; Codex's permission prompts answered in Duri; both on Duri Mobile** (24 December 2026). Gemini CLI takes no answer from outside, so its prompts are only shown.
+- [x] Codex 0.180 and Gemini CLI 0.74 tried for real, against a made-up model server (24 December 2026): hooks, allow, deny, terminal, Esc
+- [ ] Try the phone's card on both phones, with Codex and Gemini CLI
+- [ ] At the release, on the PC and for Duri Mobile (2.2.2 too): name Gemini CLI and Codex's prompts in README, GUIDE, the site and docs/STORES.md
 
 ## Next
 
@@ -28,7 +32,6 @@ From the code audit of 20 December 2026, most important first. Each fix gets a t
 ## Suggestions (from Claude, to discuss)
 
 - [ ] **Multi-monitor:** choose a monitor or follow the one with the cursor
-- [ ] **Verify Codex tracking** against a real Codex install (parser is written from the rollout format, untested)
 - [ ] **Code-sign the installer** so SmartScreen doesn't warn on first run
 - [ ] **Keyboard navigation** inside the expanded island (Tab between controls, arrows in lists)
 

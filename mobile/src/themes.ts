@@ -236,6 +236,7 @@ export const accents = {
   stop: "#ff453a",
   sessions: "#bf5af2",
   claude: "#e8875f",
+  gemini: "#8ab4f8",
   clipboard: "#5e9eff",
   notes: "#ffd60a",
   convert: "#7d7aff",

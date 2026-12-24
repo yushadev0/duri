@@ -54,6 +54,8 @@ export interface Settings {
   mobileRemote: boolean;
   /** Duri Mobile over a USB cable on Android, through adb. */
   mobileUsbAndroid: boolean;
+  /** Sessions: follow Codex through its session files. */
+  codexSessions: boolean;
 }
 
 export const settingsStore = createStore<Settings>({
@@ -89,6 +91,7 @@ export const settingsStore = createStore<Settings>({
   musicIdleClock: true,
   mobileRemote: false,
   mobileUsbAndroid: false,
+  codexSessions: true,
 });
 
 let started = false;

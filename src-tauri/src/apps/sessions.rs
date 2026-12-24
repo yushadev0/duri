@@ -1,10 +1,12 @@
-//! Sessions app: tracks Claude Code and Codex sessions.
+//! Sessions app: tracks Claude Code, Codex and Gemini CLI sessions.
 //!
 //! - **Claude Code** reports through hooks. Duri installs hook entries into
 //!   `~/.claude/settings.json` that POST the hook payload to a local endpoint
 //!   (`127.0.0.1:47321/duri/claude-hook`) with curl. Existing hooks are kept.
 //! - **Codex** writes rollout files to `~/.codex/sessions/YYYY/MM/DD/*.jsonl`;
 //!   a watcher tails the recent ones.
+//! - **Gemini CLI** reports through hooks in `~/.gemini/settings.json`, like
+//!   Claude Code.
 //!
 //! - **Permission prompts** (optional): a `PermissionRequest` hook POSTs to
 //!   `/duri/claude-permission` and waits. The island shows Allow / Deny; the
@@ -12,6 +14,9 @@
 //!   island, or "Answer in Terminal", the hook prints nothing and Claude Code
 //!   asks in the terminal as usual. Paired phones get the same prompts, with
 //!   everything the tool was given ([`ask`]), as the topic [`PROMPTS`].
+//!   Codex has the same hook (`~/.codex/hooks.json`, `/duri/codex-permission`),
+//!   but asks in the terminal only after it. Gemini CLI takes no answer from a
+//!   hook, so phones only show what it asks.
 //!
 //! The state logic lives in [`Book`] as plain functions so it can be tested
 //! without either tool installed.
@@ -30,18 +35,28 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 pub const PORT: u16 = 47321;
-/// Unique path segments. Every Duri hook command contains `HOOK_PREFIX`,
-/// which is how Duri recognises its own entries.
-const HOOK_PREFIX: &str = "/duri/claude-";
+/// Every Duri hook command contains this, which is how Duri recognises its
+/// own entries.
+const HOOK_PREFIX: &str = "127.0.0.1:47321/duri/";
 const HOOK_PATH: &str = "/duri/claude-hook";
 const PERMISSION_PATH: &str = "/duri/claude-permission";
+const CODEX_PERMISSION_PATH: &str = "/duri/codex-permission";
+const GEMINI_PATH: &str = "/duri/gemini-hook";
 /// How long a permission prompt waits for an answer in the island before
 /// Claude Code falls back to asking in the terminal.
 const PERMISSION_WAIT_MS: i64 = 120_000;
+/// Shorter: Codex shows nothing in the terminal until the hook is over.
+const CODEX_WAIT_MS: i64 = 60_000;
 /// The prompts waiting for an answer, for paired phones (on demand).
-pub const PROMPTS: &str = "claude.prompts";
-/// A phone is connected and would show a prompt.
+pub const PROMPTS: &str = "agent.prompts";
+/// Claude's alone, for Duri Mobile before 2.2.2: it calls every prompt
+/// Claude's and has an Allow for each.
+pub const CLAUDE_PROMPTS: &str = "claude.prompts";
+/// A phone is connected and would show any prompt, or Claude's.
 static PHONE: AtomicBool = AtomicBool::new(false);
+static CLAUDE_PHONE: AtomicBool = AtomicBool::new(false);
+/// Settings › Apps › Codex.
+static FOLLOW_CODEX: AtomicBool = AtomicBool::new(true);
 const LIST_PATH: &str = "/duri/sessions";
 const MAX_BODY: usize = 1 << 20;
 /// Sessions with no news for this long are dropped.
@@ -56,6 +71,7 @@ const CODEX_RECENT_MS: i64 = 6 * 60 * 60 * 1000;
 pub enum Agent {
     Claude,
     Codex,
+    Gemini,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
@@ -85,8 +101,15 @@ pub struct Session {
     pub updated_at: i64,
     /// When `status` last changed.
     pub status_since: i64,
-    /// A permission prompt waiting for an answer in the island.
-    pub permission: Option<Permission>,
+    /// Permission prompts waiting for an answer, the oldest first (subagents
+    /// can ask at the same time). The island gets the first it can answer, as
+    /// `permission`.
+    #[serde(rename = "permission", serialize_with = "first")]
+    pub permissions: Vec<Permission>,
+}
+
+fn first<S: serde::Serializer>(v: &[Permission], s: S) -> Result<S::Ok, S::Error> {
+    v.iter().find(|p| p.answerable).serialize(s)
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -96,16 +119,26 @@ pub struct Permission {
     /// "Bash · npm test"
     pub detail: String,
     pub asked_at: i64,
+    /// Whether an answer from here reaches the tool (not Gemini CLI).
+    #[serde(skip)]
+    answerable: bool,
     /// All of it, for the phone; the island shows `detail`.
     #[serde(skip)]
     pub ask: Ask,
+    /// The subagent that asks; `None` for the main conversation.
+    #[serde(skip)]
+    agent: Option<String>,
+    #[serde(skip)]
+    input: Value,
 }
 
-/// A permission prompt as phones get it. Mirrors `ClaudePrompt` in packages/protocol.
+/// A permission prompt as phones get it. Mirrors `AgentPrompt` in packages/protocol.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Prompt {
     id: String,
+    agent: Agent,
+    answerable: bool,
     project: String,
     asked_at: i64,
     #[serde(flatten)]
@@ -119,6 +152,8 @@ pub enum Answer {
     Deny,
     /// Leave it to Claude Code's own prompt in the terminal.
     Terminal,
+    /// The hook hung up: it was refused in the terminal, or Claude Code closed.
+    Gone,
 }
 
 /// The hook's output for an answer; `None` prints nothing (terminal prompt).
@@ -128,7 +163,7 @@ pub fn permission_output(answer: Answer, input: Option<&Value>) -> Option<String
         (Answer::Allow, Some(input)) => json!({ "behavior": "allow", "updatedInput": input }),
         (Answer::Allow, None) => json!({ "behavior": "allow" }),
         (Answer::Deny, _) => json!({ "behavior": "deny", "message": "Denied from Duri." }),
-        (Answer::Terminal, _) => return None,
+        (Answer::Terminal | Answer::Gone, _) => return None,
     };
     Some(json!({ "hookSpecificOutput": { "hookEventName": "PermissionRequest", "decision": decision } }).to_string())
 }
@@ -181,7 +216,7 @@ impl Book {
             started_at: at,
             updated_at: at,
             status_since: at,
-            permission: None,
+            permissions: Vec::new(),
         });
         if !cwd.is_empty() && s.cwd != cwd {
             s.cwd = cwd.to_string();
@@ -199,24 +234,61 @@ impl Book {
         s.updated_at = at;
     }
 
-    /// Applies one Claude Code hook payload. Returns whether anything changed.
-    pub fn apply_claude(&mut self, ev: &Value, at: i64) -> bool {
+    fn set_unless_asked(s: &mut Session, status: Status, detail: Option<String>, at: i64) {
+        if s.permissions.is_empty() {
+            Self::set(s, status, detail, at);
+        }
+    }
+
+    /// While prompts wait, the session needs the person, about the first one.
+    /// `new` when there is something new to look at.
+    fn keep_waiting(s: &mut Session, new: bool, at: i64) {
+        let Some(p) = s.permissions.first() else { return };
+        let detail = p.detail.clone();
+        let since = if new { at } else { s.status_since };
+        Self::set(s, Status::Waiting, Some(detail), at);
+        s.status_since = since;
+    }
+
+    /// Applies one hook payload of Claude Code or Gemini CLI, whose events are
+    /// alike under other names. Returns whether anything changed.
+    pub fn apply_hook(&mut self, tool: Agent, ev: &Value, at: i64) -> bool {
         let Some(id) = ev.get("session_id").and_then(Value::as_str) else { return false };
         let event = ev.get("hook_event_name").and_then(Value::as_str).unwrap_or("");
         if event == "SessionEnd" {
             return self.sessions.remove(id).is_some();
         }
         let cwd = ev.get("cwd").and_then(Value::as_str).unwrap_or("");
-        let s = self.upsert(id, Agent::Claude, cwd, at);
-        // Claude moved on, so a prompt still shown in the island is stale
-        // (answered in the terminal, or the hook timed out).
-        if event != "Notification" && s.permission.is_some() {
-            s.permission = None;
+        let s = self.upsert(id, tool, cwd, at);
+        // A prompt answered in the terminal goes when its own tool finishes or
+        // its agent's turn is over: the main turn can stop while subagents
+        // still ask. PermissionRequest has no tool_use_id, so tools are told
+        // apart by what they were given. One refused in the terminal goes
+        // when its hook hangs up (`Answer::Gone`).
+        let agent = ev.get("agent_id").and_then(Value::as_str);
+        let shown = s.permissions.first().map(|p| p.id.clone());
+        match event {
+            "PostToolUse" => {
+                let tool = ev.get("tool_name").and_then(Value::as_str).unwrap_or("Tool");
+                let input = ev.get("tool_input").unwrap_or(&Value::Null);
+                if let Some(i) = s
+                    .permissions
+                    .iter()
+                    .position(|p| p.agent.as_deref() == agent && p.ask.tool == tool && p.input == *input)
+                {
+                    s.permissions.remove(i);
+                }
+            }
+            // Gemini CLI asks about one tool at a time.
+            "BeforeTool" | "BeforeAgent" | "AfterAgent" => s.permissions.clear(),
+            "SessionStart" | "UserPromptSubmit" | "Stop" => s.permissions.retain(|p| p.agent.as_deref() != agent),
+            _ => {}
         }
+        let since = s.status_since;
         let keep = (s.status, s.detail.clone());
         let (status, detail) = match event {
             "SessionStart" => (Status::Idle, None),
-            "UserPromptSubmit" => {
+            "UserPromptSubmit" | "BeforeAgent" => {
                 // Machine-injected turns (e.g. "<task-notification>…") aren't worth showing.
                 let prompt = ev.get("prompt").and_then(Value::as_str).filter(|p| !p.trim_start().starts_with('<'));
                 if let Some(p) = prompt {
@@ -224,7 +296,7 @@ impl Book {
                 }
                 (Status::Working, None)
             }
-            "PreToolUse" => (
+            "PreToolUse" | "BeforeTool" => (
                 Status::Working,
                 ev.get("tool_name")
                     .and_then(Value::as_str)
@@ -242,10 +314,15 @@ impl Book {
                     (Status::Waiting, Some(snippet(msg, 80)).filter(|m| !m.is_empty()))
                 }
             }
-            "Stop" => (Status::Done, keep.1),
+            "Stop" | "AfterAgent" => (Status::Done, keep.1),
             _ => keep,
         };
         Self::set(s, status, detail, at);
+        if let Some(p) = s.permissions.first() {
+            let new = shown.as_ref() != Some(&p.id);
+            s.status_since = since;
+            Self::keep_waiting(s, new, at);
+        }
         true
     }
 
@@ -254,6 +331,9 @@ impl Book {
         let payload = line.get("payload").unwrap_or(&Value::Null);
         let kind = payload.get("type").and_then(Value::as_str).unwrap_or("");
         let id = format!("codex:{key}");
+        // What was "user_message" in older versions.
+        let typed = payload.pointer("/item/type").and_then(Value::as_str) == Some("UserMessage");
+        let kind = if kind == "item_completed" && typed { "user_message" } else { kind };
         match line.get("type").and_then(Value::as_str).unwrap_or("") {
             "session_meta" => {
                 let cwd = payload.get("cwd").and_then(Value::as_str).unwrap_or("");
@@ -262,10 +342,13 @@ impl Book {
             }
             "event_msg" => {
                 let s = self.upsert(&id, Agent::Codex, "", at);
+                if matches!(kind, "user_message" | "task_complete" | "turn_aborted") {
+                    s.permissions.clear();
+                }
                 let (status, detail) = match kind {
                     "task_started" => (Status::Working, s.detail.clone()),
                     "user_message" => {
-                        if let Some(m) = payload.get("message").and_then(Value::as_str) {
+                        if let Some(m) = payload.get("message").or_else(|| payload.pointer("/item/content/0/text")).and_then(Value::as_str) {
                             s.prompt = Some(snippet(m, 120));
                         }
                         (Status::Working, None)
@@ -284,29 +367,51 @@ impl Book {
                     "task_complete" | "turn_aborted" => (Status::Done, s.detail.clone()),
                     _ => return false,
                 };
-                Self::set(s, status, detail, at);
+                Self::set_unless_asked(s, status, detail, at);
                 true
             }
             "response_item" if kind == "function_call" => {
                 let s = self.upsert(&id, Agent::Codex, "", at);
-                let name = payload.get("name").and_then(Value::as_str).map(str::to_string);
-                Self::set(s, Status::Working, name, at);
+                let name = payload.get("name").and_then(Value::as_str).unwrap_or("");
+                let args = payload.get("arguments").and_then(Value::as_str).and_then(|a| serde_json::from_str::<Value>(a).ok());
+                let detail = match args.as_ref().and_then(|a| a.get("cmd")).and_then(Value::as_str) {
+                    Some(cmd) => format!("shell · {}", snippet(cmd, 48)),
+                    None => name.to_string(),
+                };
+                Self::set_unless_asked(s, Status::Working, Some(detail).filter(|d| !d.is_empty()), at);
                 true
             }
             _ => false,
         }
     }
 
-    /// A `PermissionRequest` hook is waiting for an answer under `perm_id`.
-    pub fn request_permission(&mut self, ev: &Value, perm_id: &str, at: i64) -> bool {
+    /// A `PermissionRequest` hook is waiting for an answer under `perm_id`, or
+    /// Gemini CLI says it asks in the terminal (`Notification`).
+    pub fn request_permission(&mut self, tool: Agent, ev: &Value, perm_id: &str, at: i64) -> bool {
         let Some(id) = ev.get("session_id").and_then(Value::as_str) else { return false };
+        let id = if tool == Agent::Codex { format!("codex:{id}") } else { id.to_string() };
         let cwd = ev.get("cwd").and_then(Value::as_str).unwrap_or("");
-        let tool = ev.get("tool_name").and_then(Value::as_str).unwrap_or("Tool");
         let input = ev.get("tool_input").unwrap_or(&Value::Null);
-        let detail = describe_tool(tool, input);
-        let s = self.upsert(id, Agent::Claude, cwd, at);
-        Self::set(s, Status::Waiting, Some(detail.clone()), at);
-        s.permission = Some(Permission { id: perm_id.to_string(), detail, asked_at: at, ask: ask::of(tool, input) });
+        let ask = match tool {
+            Agent::Gemini => ask::of_gemini(ev.get("details").unwrap_or(&Value::Null)),
+            _ => ask::of(ev.get("tool_name").and_then(Value::as_str).unwrap_or("Tool"), input),
+        };
+        let detail = match &ask.file {
+            Some(file) => format!("{} · {}", ask.tool, project_name(file)),
+            None if tool == Agent::Gemini => describe_tool(&ask.tool, &json!({ "command": ask.body })),
+            None => describe_tool(&ask.tool, input),
+        };
+        let s = self.upsert(&id, tool, cwd, at);
+        s.permissions.push(Permission {
+            id: perm_id.to_string(),
+            detail,
+            asked_at: at,
+            answerable: tool != Agent::Gemini,
+            ask,
+            agent: ev.get("agent_id").and_then(Value::as_str).map(str::to_string),
+            input: input.clone(),
+        });
+        Self::keep_waiting(s, true, at);
         true
     }
 
@@ -315,8 +420,8 @@ impl Book {
         let mut v: Vec<Prompt> = self
             .sessions
             .values()
-            .filter_map(|s| s.permission.as_ref().map(|p| (s, p)))
-            .map(|(s, p)| Prompt { id: p.id.clone(), project: s.project.clone(), asked_at: p.asked_at, ask: p.ask.clone() })
+            .flat_map(|s| s.permissions.iter().map(move |p| (s, p)))
+            .map(|(s, p)| Prompt { id: p.id.clone(), agent: s.agent, answerable: p.answerable, project: s.project.clone(), asked_at: p.asked_at, ask: p.ask.clone() })
             .collect();
         v.sort_by(|a, b| a.asked_at.cmp(&b.asked_at).then_with(|| a.id.cmp(&b.id)));
         v
@@ -324,17 +429,45 @@ impl Book {
 
     /// Clears the prompt `perm_id` after it was answered. Returns whether it was found.
     pub fn resolve_permission(&mut self, perm_id: &str, answer: Answer, at: i64) -> bool {
-        let Some(s) = self.sessions.values_mut().find(|s| s.permission.as_ref().is_some_and(|p| p.id == perm_id))
+        let Some(s) = self.sessions.values_mut().find(|s| s.permissions.iter().any(|p| p.id == perm_id))
         else {
             return false;
         };
-        s.permission = None;
-        if answer != Answer::Terminal {
-            // Claude carries on (with the tool, or with the refusal).
-            let detail = s.detail.clone();
-            Self::set(s, Status::Working, detail, at);
+        let shown = s.permissions[0].id == perm_id;
+        s.permissions.retain(|p| p.id != perm_id);
+        if !s.permissions.is_empty() {
+            Self::keep_waiting(s, shown, at);
+        } else {
+            match answer {
+                // Claude carries on (with the tool, or with the refusal).
+                Answer::Allow | Answer::Deny => {
+                    let detail = s.detail.clone();
+                    Self::set(s, Status::Working, detail, at);
+                }
+                // Refusing in the terminal ends the turn without a Stop.
+                Answer::Gone => Self::set(s, Status::Idle, None, at),
+                Answer::Terminal => {}
+            }
         }
         true
+    }
+
+    /// Takes down what Gemini CLI asked a while ago: no hook tells when it was
+    /// refused in the terminal.
+    pub fn expire_notices(&mut self, now: i64) -> bool {
+        let mut changed = false;
+        for s in self.sessions.values_mut() {
+            let n = s.permissions.len();
+            s.permissions.retain(|p| p.answerable || now - p.asked_at <= PERMISSION_WAIT_MS);
+            changed |= s.permissions.len() != n;
+        }
+        changed
+    }
+
+    pub fn forget(&mut self, agent: Agent) -> bool {
+        let n = self.sessions.len();
+        self.sessions.retain(|_, s| s.agent != agent);
+        self.sessions.len() != n
     }
 
     pub fn dismiss(&mut self, id: &str) -> bool {
@@ -383,6 +516,34 @@ const HOOK_EVENTS: &[(&str, Option<&str>)] = &[
     ("Stop", None),
     ("SessionEnd", None),
 ];
+
+/// Gemini CLI's. No AfterTool: it waits for every hook, and each one starts a
+/// PowerShell.
+const GEMINI_EVENTS: &[(&str, Option<&str>)] = &[
+    ("SessionStart", None),
+    ("BeforeAgent", None),
+    ("BeforeTool", Some("*")),
+    ("Notification", None),
+    ("AfterAgent", None),
+    ("SessionEnd", None),
+];
+
+/// Gemini CLI runs hooks in PowerShell, where `curl` is something else and `@`
+/// needs quotes.
+fn gemini_command() -> String {
+    format!(
+        "curl.exe -s -m 2 -X POST -H 'Content-Type: application/json' --data-binary '@-' http://127.0.0.1:{PORT}{GEMINI_PATH}; exit 0"
+    )
+}
+
+/// Codex runs hooks in the person's shell, PowerShell or cmd: this works in
+/// both. Printing nothing makes it ask in the terminal.
+fn codex_command() -> String {
+    let wait = CODEX_WAIT_MS / 1000 + 5;
+    format!(
+        "cmd /c \"curl -s -m {wait} -X POST -H Content-Type:application/json --data-binary @- http://127.0.0.1:{PORT}{CODEX_PERMISSION_PATH} || exit 0\""
+    )
+}
 
 pub fn hook_command() -> String {
     // The endpoint answers 204 with no body, so nothing reaches Claude's
@@ -446,8 +607,8 @@ pub fn set_permission_hook(settings: &mut Value, on: bool) -> Result<(), String>
     Ok(())
 }
 
-pub fn hooks_installed(settings: &Value) -> bool {
-    HOOK_EVENTS.iter().all(|(event, _)| {
+fn hooks_installed(settings: &Value, events: &[(&str, Option<&str>)]) -> bool {
+    events.iter().all(|(event, _)| {
         settings
             .pointer(&format!("/hooks/{event}"))
             .and_then(Value::as_array)
@@ -471,11 +632,10 @@ pub fn uninstall_hooks(settings: &mut Value) -> bool {
             let Some(list) = g.get_mut("hooks").and_then(Value::as_array_mut) else { return true };
             let n = list.len();
             list.retain(|h| !is_ours(h));
+            changed |= list.len() != n;
             // Drop a group only if it became empty because of us.
             !(list.is_empty() && n > 0)
         });
-        let removed_hooks = groups.len() != before;
-        changed |= removed_hooks;
         if groups.is_empty() && before > 0 {
             emptied_events.push(event.clone());
         }
@@ -495,11 +655,36 @@ pub fn install_hooks(settings: &mut Value) -> Result<(), String> {
     if permissions {
         set_permission_hook(settings, true)?;
     }
-    let root = settings.as_object_mut().unwrap();
+    add_hooks(settings, HOOK_EVENTS, json!({ "type": "command", "command": hook_command(), "timeout": 5 }))
+}
+
+pub fn set_gemini_hooks(settings: &mut Value, on: bool) -> Result<(), String> {
+    uninstall_hooks(settings);
+    if on {
+        // Milliseconds here, seconds in the other two.
+        add_hooks(settings, GEMINI_EVENTS, json!({ "name": "duri", "type": "command", "command": gemini_command(), "timeout": 5000 }))?;
+    }
+    Ok(())
+}
+
+const CODEX_EVENTS: &[(&str, Option<&str>)] = &[("PermissionRequest", None)];
+
+pub fn set_codex_hook(settings: &mut Value, on: bool) -> Result<(), String> {
+    uninstall_hooks(settings);
+    if on {
+        let timeout = CODEX_WAIT_MS / 1000 + 10;
+        let hook = json!({ "type": "command", "command": codex_command(), "timeout": timeout, "statusMessage": "Waiting for an answer in Duri" });
+        add_hooks(settings, CODEX_EVENTS, hook)?;
+    }
+    Ok(())
+}
+
+fn add_hooks(settings: &mut Value, events: &[(&str, Option<&str>)], hook: Value) -> Result<(), String> {
+    let root = settings.as_object_mut().ok_or("the settings file is not a JSON object")?;
     let hooks = root.entry("hooks").or_insert_with(|| json!({}));
     let hooks = hooks.as_object_mut().ok_or("\"hooks\" is not an object")?;
-    for (event, matcher) in HOOK_EVENTS {
-        let mut group = json!({ "hooks": [{ "type": "command", "command": hook_command(), "timeout": 5 }] });
+    for (event, matcher) in events {
+        let mut group = json!({ "hooks": [hook] });
         if let Some(m) = matcher {
             group.as_object_mut().unwrap().insert("matcher".into(), json!(m));
         }
@@ -518,7 +703,8 @@ type Pending = HashMap<String, Waiting>;
 
 struct Waiting {
     request: tiny_http::Request,
-    at: i64,
+    /// When it goes back to the terminal.
+    until: i64,
     /// What an Allow has to give back, for the tools that need it.
     input: Option<Value>,
 }
@@ -556,8 +742,10 @@ fn tell_phones(app: &AppHandle) {
     if *sent == now {
         return;
     }
-    if let Ok(json) = serde_json::to_string(&now) {
-        crate::remote::publish(app, PROMPTS, &json);
+    for (topic, list) in [(PROMPTS, now.clone()), (CLAUDE_PROMPTS, claudes(now.clone()))] {
+        if let Ok(json) = serde_json::to_string(&list) {
+            crate::remote::publish(app, topic, &json);
+        }
     }
     *sent = now;
 }
@@ -566,12 +754,23 @@ pub fn prompts(app: &AppHandle) -> Option<Vec<Prompt>> {
     Some(app.try_state::<Sessions>()?.book.lock().ok()?.prompts())
 }
 
-/// Whether a phone is there to show prompts.
-pub fn set_remote(on: bool) {
-    PHONE.store(on, Ordering::SeqCst);
+/// Those for [`CLAUDE_PROMPTS`].
+pub fn claudes(mut prompts: Vec<Prompt>) -> Vec<Prompt> {
+    prompts.retain(|p| p.agent == Agent::Claude);
+    prompts
+}
+
+/// Whether a phone is there to show the prompts of `topic`.
+pub fn set_remote(topic: &str, on: bool) {
+    if topic == PROMPTS { &PHONE } else { &CLAUDE_PHONE }.store(on, Ordering::SeqCst);
+}
+
+pub fn follow_codex(on: bool) {
+    FOLLOW_CODEX.store(on, Ordering::SeqCst);
 }
 
 pub fn init(app: &AppHandle) {
+    follow_codex(crate::settings::load(&app.state::<std::sync::Arc<crate::db::Db>>()).codex_sessions);
     let home = app.path().home_dir().ok();
     app.manage(Sessions {
         book: Mutex::new(Book::default()),
@@ -584,6 +783,15 @@ pub fn init(app: &AppHandle) {
     if let Some(home) = home {
         spawn_codex_watcher(app.clone(), home.join(".codex").join("sessions"));
     }
+}
+
+/// Whether a request comes from a hook on this PC rather than a web page:
+/// browsers add `Origin`, and a site whose name was pointed at 127.0.0.1
+/// gives itself away in `Host`.
+fn from_this_pc(headers: &[tiny_http::Header]) -> bool {
+    let host = format!("127.0.0.1:{PORT}");
+    !headers.iter().any(|h| h.field.equiv("Origin"))
+        && headers.iter().any(|h| h.field.equiv("Host") && h.value.as_str() == host)
 }
 
 fn spawn_server(app: AppHandle) {
@@ -601,6 +809,10 @@ fn spawn_server(app: AppHandle) {
                 *r = true;
             }
             for mut req in server.incoming_requests() {
+                if !from_this_pc(req.headers()) {
+                    let _ = req.respond(tiny_http::Response::empty(403));
+                    continue;
+                }
                 // Read-only view of the current list, for debugging integrations.
                 if req.method() == &tiny_http::Method::Get && req.url() == LIST_PATH {
                     let list = app.state::<Sessions>().book.lock().map(|b| b.list()).unwrap_or_default();
@@ -609,32 +821,55 @@ fn spawn_server(app: AppHandle) {
                     let _ = req.respond(tiny_http::Response::from_string(body).with_header(header));
                     continue;
                 }
-                if req.method() == &tiny_http::Method::Post && req.url() == PERMISSION_PATH {
+                let post = req.method() == &tiny_http::Method::Post;
+                let asks = match req.url() {
+                    PERMISSION_PATH if post => Some((Agent::Claude, PERMISSION_WAIT_MS)),
+                    CODEX_PERMISSION_PATH if post => Some((Agent::Codex, CODEX_WAIT_MS)),
+                    _ => None,
+                };
+                if let Some((agent, wait)) = asks {
                     let mut body = Vec::new();
                     let _ = req.as_reader().take(MAX_BODY as u64).read_to_end(&mut body);
                     let ev = serde_json::from_slice::<Value>(&body).ok();
                     // Nobody would see it, or Allow and Deny don't answer it: let Claude ask in the terminal.
-                    let visible = app.state::<crate::island_window::IslandState>().is_visible() || PHONE.load(Ordering::SeqCst);
-                    let Some(ev) = ev.filter(|ev| visible && ask::answerable(ev)) else {
+                    let visible = app.state::<crate::island_window::IslandState>().is_visible()
+                        || PHONE.load(Ordering::SeqCst)
+                        || (agent == Agent::Claude && CLAUDE_PHONE.load(Ordering::SeqCst));
+                    // A Codex that was open when it was switched off still has the hook.
+                    let wanted = agent != Agent::Codex || FOLLOW_CODEX.load(Ordering::SeqCst);
+                    let Some(ev) = ev.filter(|ev| visible && wanted && ask::answerable(ev)) else {
                         let _ = req.respond(tiny_http::Response::empty(204));
                         continue;
                     };
                     let id = uuid::Uuid::new_v4().to_string();
                     if let Ok(mut p) = app.state::<Sessions>().pending.lock() {
-                        p.insert(id.clone(), Waiting { request: req, at: now_ms(), input: ask::give_back(&ev) });
+                        // Codex refuses an Allow that gives anything back.
+                        let input = if agent == Agent::Claude { ask::give_back(&ev) } else { None };
+                        p.insert(id.clone(), Waiting { request: req, until: now_ms() + wait, input });
                     }
-                    with_book(&app, |b| b.request_permission(&ev, &id, now_ms()));
+                    with_book(&app, |b| b.request_permission(agent, &ev, &id, now_ms()));
                     continue;
                 }
-                let ok = req.method() == &tiny_http::Method::Post && req.url() == HOOK_PATH;
-                if ok {
+                let agent = match req.url() {
+                    HOOK_PATH if post => Some(Agent::Claude),
+                    GEMINI_PATH if post => Some(Agent::Gemini),
+                    _ => None,
+                };
+                if let Some(agent) = agent {
                     let mut body = Vec::new();
                     let _ = req.as_reader().take(MAX_BODY as u64).read_to_end(&mut body);
                     if let Ok(ev) = serde_json::from_slice::<Value>(&body) {
-                        with_book(&app, |b| b.apply_claude(&ev, now_ms()));
+                        let asks = agent == Agent::Gemini && ev.get("hook_event_name").and_then(Value::as_str) == Some("Notification");
+                        with_book(&app, |b| {
+                            if asks {
+                                b.request_permission(agent, &ev, &uuid::Uuid::new_v4().to_string(), now_ms())
+                            } else {
+                                b.apply_hook(agent, &ev, now_ms())
+                            }
+                        });
                     }
                 }
-                let _ = req.respond(tiny_http::Response::empty(if ok { 204 } else { 404 }));
+                let _ = req.respond(tiny_http::Response::empty(if agent.is_some() { 204 } else { 404 }));
             }
         })
         .expect("failed to spawn sessions server");
@@ -658,21 +893,71 @@ pub fn answer_permission(app: &AppHandle, perm_id: &str, answer: Answer) -> bool
     waited
 }
 
-/// Hands prompts nobody answered back to the terminal.
+/// The client ports connected to `port` on this PC; `None` when Windows doesn't say.
+fn connected_to(port: u16) -> Option<Vec<u16>> {
+    use windows::Win32::NetworkManagement::IpHelper::{GetTcpTable2, MIB_TCPTABLE2, MIB_TCP_STATE_ESTAB};
+    let mut size = 32 * 1024;
+    // The table can grow between two calls.
+    for _ in 0..4 {
+        // u32s, for the table's alignment.
+        let mut buf = vec![0u32; (size as usize).div_ceil(4)];
+        let table = buf.as_mut_ptr().cast::<MIB_TCPTABLE2>();
+        match unsafe { GetTcpTable2(Some(table), &mut size, false) } {
+            0 => {
+                let rows = unsafe { std::slice::from_raw_parts((&raw const (*table).table).cast(), (*table).dwNumEntries as usize) };
+                let host_order = |p: u32| u16::from_be(p as u16);
+                return Some(
+                    rows.iter()
+                        .filter(|r: &&windows::Win32::NetworkManagement::IpHelper::MIB_TCPROW2| {
+                            r.dwState == MIB_TCP_STATE_ESTAB.0 as u32 && host_order(r.dwLocalPort) == port
+                        })
+                        .map(|r| host_order(r.dwRemotePort))
+                        .collect(),
+                );
+            }
+            122 => {} // ERROR_INSUFFICIENT_BUFFER: `size` now says how much
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// Hands prompts nobody answered back to the terminal, and drops those whose
+/// hook hung up.
 fn spawn_permission_timeouts(app: AppHandle) {
     std::thread::Builder::new()
         .name("duri-permission-timeouts".into())
         .spawn(move || loop {
             std::thread::sleep(Duration::from_secs(1));
             let now = now_ms();
-            let expired: Vec<String> = app
-                .state::<Sessions>()
-                .pending
-                .lock()
-                .map(|p| p.iter().filter(|(_, w)| now - w.at > PERMISSION_WAIT_MS).map(|(id, _)| id.clone()).collect())
-                .unwrap_or_default();
-            for id in expired {
-                answer_permission(&app, &id, Answer::Terminal);
+            with_book(&app, |b| b.expire_notices(now));
+            let over: Vec<(String, Answer)> = {
+                let state = app.state::<Sessions>();
+                let Ok(pending) = state.pending.lock() else { continue };
+                if pending.is_empty() {
+                    continue;
+                }
+                let connected = connected_to(PORT);
+                let gone = |w: &Waiting| {
+                    let port = w.request.remote_addr().map(|a| a.port());
+                    port.zip(connected.as_ref()).is_some_and(|(port, open)| !open.contains(&port))
+                };
+                pending
+                    .iter()
+                    .filter_map(|(id, w)| {
+                        let answer = if gone(w) {
+                            Answer::Gone
+                        } else if now > w.until {
+                            Answer::Terminal
+                        } else {
+                            return None;
+                        };
+                        Some((id.clone(), answer))
+                    })
+                    .collect()
+            };
+            for (id, answer) in over {
+                answer_permission(&app, &id, answer);
             }
         })
         .expect("failed to spawn permission timeout thread");
@@ -714,6 +999,12 @@ fn recent_codex_files(root: &Path, now: i64) -> Vec<PathBuf> {
     files
 }
 
+/// The session's id in "rollout-2026-12-24T10-00-00-<uuid>", as its hooks give it.
+fn codex_id(stem: &str) -> &str {
+    let at = stem.len().saturating_sub(36);
+    stem.get(at..).filter(|id| uuid::Uuid::parse_str(id).is_ok()).unwrap_or(stem)
+}
+
 fn spawn_codex_watcher(app: AppHandle, root: PathBuf) {
     std::thread::Builder::new()
         .name("duri-sessions-codex".into())
@@ -722,7 +1013,11 @@ fn spawn_codex_watcher(app: AppHandle, root: PathBuf) {
             loop {
                 let now = now_ms();
                 with_book(&app, |b| b.prune(now));
-                if root.is_dir() {
+                if !FOLLOW_CODEX.load(Ordering::SeqCst) {
+                    // Read from the start again when it's back on, dated by the files.
+                    offsets.clear();
+                    with_book(&app, |b| b.forget(Agent::Codex));
+                } else if root.is_dir() {
                     for path in recent_codex_files(&root, now) {
                         let offset = offsets.get(&path).copied().unwrap_or(0);
                         let Ok(mut f) = fs::File::open(&path) else { continue };
@@ -739,7 +1034,7 @@ fn spawn_codex_watcher(app: AppHandle, root: PathBuf) {
                         offsets.insert(path.clone(), offset + complete as u64);
                         // Lines from a file's first read are history: date them by the file.
                         let at = if offset == 0 { mtime_ms(&path) } else { now };
-                        let key = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                        let key = path.file_stem().map(|s| codex_id(&s.to_string_lossy()).to_string()).unwrap_or_default();
                         with_book(&app, |b| {
                             let mut changed = false;
                             for line in buf[..complete].lines() {
@@ -757,8 +1052,14 @@ fn spawn_codex_watcher(app: AppHandle, root: PathBuf) {
         .expect("failed to spawn codex watcher");
 }
 
-fn claude_settings_path(state: &Sessions) -> Result<PathBuf, String> {
-    state.home.as_ref().map(|h| h.join(".claude").join("settings.json")).ok_or("home folder not found".into())
+/// Where each tool keeps its hooks.
+fn settings_path(state: &Sessions, agent: Agent) -> Result<PathBuf, String> {
+    let (dir, file) = match agent {
+        Agent::Claude => (".claude", "settings.json"),
+        Agent::Codex => (".codex", "hooks.json"),
+        Agent::Gemini => (".gemini", "settings.json"),
+    };
+    state.home.as_ref().map(|h| h.join(dir).join(file)).ok_or("home folder not found".into())
 }
 
 fn read_settings(path: &Path) -> Result<Value, String> {
@@ -773,7 +1074,7 @@ fn read_settings(path: &Path) -> Result<Value, String> {
 fn write_settings(path: &Path, value: &Value) -> Result<(), String> {
     if path.exists() {
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        let backup = path.with_file_name(format!("settings.json.duri-backup-{stamp}"));
+        let backup = path.with_extension(format!("json.duri-backup-{stamp}"));
         fs::copy(path, &backup).map_err(|e| format!("backup failed: {e}"))?;
     } else if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -791,6 +1092,8 @@ pub struct HookStatus {
     server_running: bool,
     /// Permission prompts are answered from the island.
     permissions: bool,
+    codex_permissions: bool,
+    gemini: bool,
 }
 
 /// Answers a permission prompt shown in the island: "allow", "deny" or "terminal".
@@ -817,9 +1120,27 @@ fn answer_text(app: &AppHandle, id: &str, answer: &str) -> Result<bool, String> 
 /// Turns answering permission prompts from the island on or off.
 #[tauri::command]
 pub fn claude_permissions_set(state: State<'_, Sessions>, on: bool) -> Result<(), String> {
-    let path = claude_settings_path(&state)?;
+    let path = settings_path(&state, Agent::Claude)?;
     let mut settings = read_settings(&path)?;
     set_permission_hook(&mut settings, on)?;
+    write_settings(&path, &settings)
+}
+
+/// The same for Codex, whose sessions need no hooks.
+#[tauri::command]
+pub fn codex_permissions_set(state: State<'_, Sessions>, on: bool) -> Result<(), String> {
+    let path = settings_path(&state, Agent::Codex)?;
+    let mut settings = read_settings(&path)?;
+    set_codex_hook(&mut settings, on)?;
+    write_settings(&path, &settings)
+}
+
+/// Follows Gemini CLI's sessions, or stops.
+#[tauri::command]
+pub fn gemini_hooks_set(state: State<'_, Sessions>, on: bool) -> Result<(), String> {
+    let path = settings_path(&state, Agent::Gemini)?;
+    let mut settings = read_settings(&path)?;
+    set_gemini_hooks(&mut settings, on)?;
     write_settings(&path, &settings)
 }
 
@@ -835,9 +1156,13 @@ pub fn session_dismiss(app: AppHandle, id: String) {
 
 #[tauri::command]
 pub fn claude_hooks_status(state: State<'_, Sessions>) -> Result<HookStatus, String> {
-    let settings = read_settings(&claude_settings_path(&state)?)?;
+    let settings = read_settings(&settings_path(&state, Agent::Claude)?)?;
+    // A file Duri can't read says so when the person connects.
+    let has = |agent, events| settings_path(&state, agent).and_then(|p| read_settings(&p)).is_ok_and(|s| hooks_installed(&s, events));
     Ok(HookStatus {
-        installed: hooks_installed(&settings),
+        installed: hooks_installed(&settings, HOOK_EVENTS),
+        codex_permissions: has(Agent::Codex, CODEX_EVENTS),
+        gemini: has(Agent::Gemini, GEMINI_EVENTS),
         server_running: state.server_running.lock().map(|r| *r).unwrap_or(false),
         permissions: permission_hook_installed(&settings),
     })
@@ -845,7 +1170,7 @@ pub fn claude_hooks_status(state: State<'_, Sessions>) -> Result<HookStatus, Str
 
 #[tauri::command]
 pub fn claude_hooks_install(state: State<'_, Sessions>) -> Result<(), String> {
-    let path = claude_settings_path(&state)?;
+    let path = settings_path(&state, Agent::Claude)?;
     let mut settings = read_settings(&path)?;
     install_hooks(&mut settings)?;
     write_settings(&path, &settings)
@@ -853,7 +1178,7 @@ pub fn claude_hooks_install(state: State<'_, Sessions>) -> Result<(), String> {
 
 #[tauri::command]
 pub fn claude_hooks_uninstall(state: State<'_, Sessions>) -> Result<(), String> {
-    let path = claude_settings_path(&state)?;
+    let path = settings_path(&state, Agent::Claude)?;
     let mut settings = read_settings(&path)?;
     if uninstall_hooks(&mut settings) {
         write_settings(&path, &settings)?;
@@ -870,7 +1195,7 @@ mod tests {
         if let (Some(o), Some(e)) = (ev.as_object_mut(), extra.as_object()) {
             o.extend(e.clone());
         }
-        assert!(book.apply_claude(&ev, at));
+        assert!(book.apply_hook(Agent::Claude, &ev, at));
     }
 
     #[test]
@@ -911,7 +1236,7 @@ mod tests {
     #[test]
     fn ignores_payloads_without_session() {
         let mut b = Book::default();
-        assert!(!b.apply_claude(&json!({ "hook_event_name": "Stop" }), 1));
+        assert!(!b.apply_hook(Agent::Claude, &json!({ "hook_event_name": "Stop" }), 1));
     }
 
     #[test]
@@ -937,12 +1262,25 @@ mod tests {
         assert!(!b.apply_codex("rollout-1", &json!({ "type": "event_msg", "payload": { "type": "token_count" } }), 13));
     }
 
+    /// As Codex 0.180 writes them (recorded 24 December 2026).
+    #[test]
+    fn codex_rollout_lines_of_late_2026() {
+        let mut b = Book::default();
+        let said = json!({ "type": "event_msg", "payload": { "type": "item_completed", "item": { "type": "UserMessage", "content": [{ "type": "text", "text": "make a folder" }] } } });
+        let call = json!({ "type": "response_item", "payload": { "type": "function_call", "name": "exec_command", "arguments": "{\"cmd\":\"mkdir x\"}" } });
+        let ran = json!({ "type": "event_msg", "payload": { "type": "item_completed", "item": { "type": "CommandExecution" } } });
+        assert!(b.apply_codex("r", &said, 1) && b.apply_codex("r", &call, 2) && !b.apply_codex("r", &ran, 3));
+        let s = &b.list()[0];
+        assert_eq!((s.status, s.prompt.as_deref(), s.detail.as_deref()), (Status::Working, Some("make a folder"), Some("shell · mkdir x")));
+        assert!(!b.forget(Agent::Gemini) && b.forget(Agent::Codex) && b.list().is_empty());
+    }
+
     #[test]
     fn prune_and_order() {
         let mut b = Book::default();
-        b.apply_claude(&json!({ "session_id": "old", "hook_event_name": "UserPromptSubmit" }), 0);
-        b.apply_claude(&json!({ "session_id": "a", "hook_event_name": "Stop" }), 100);
-        b.apply_claude(&json!({ "session_id": "b", "hook_event_name": "Notification", "message": "needs permission" }), 50);
+        b.apply_hook(Agent::Claude, &json!({ "session_id": "old", "hook_event_name": "UserPromptSubmit" }), 0);
+        b.apply_hook(Agent::Claude, &json!({ "session_id": "a", "hook_event_name": "Stop" }), 100);
+        b.apply_hook(Agent::Claude, &json!({ "session_id": "b", "hook_event_name": "Notification", "message": "needs permission" }), 50);
         assert_eq!(b.list().iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["b", "old", "a"]);
         assert!(b.prune(WORKING_TIMEOUT_MS + 1));
         assert_eq!(b.sessions["old"].status, Status::Idle);
@@ -959,9 +1297,9 @@ mod tests {
             }
         });
         let mut s = original.clone();
-        assert!(!hooks_installed(&s));
+        assert!(!hooks_installed(&s, HOOK_EVENTS));
         install_hooks(&mut s).unwrap();
-        assert!(hooks_installed(&s));
+        assert!(hooks_installed(&s, HOOK_EVENTS));
         assert_eq!(s["hooks"]["PreToolUse"].as_array().unwrap().len(), 2);
         assert_eq!(s["hooks"]["PreToolUse"][1]["matcher"], "*");
 
@@ -978,19 +1316,19 @@ mod tests {
     fn permission_prompt_lifecycle() {
         let mut b = Book::default();
         let ev = json!({ "session_id": "s1", "cwd": "C:/code/app", "tool_name": "Bash", "tool_input": { "command": "npm test" } });
-        assert!(b.request_permission(&ev, "p1", 10));
+        assert!(b.request_permission(Agent::Claude, &ev, "p1", 10));
         let s = &b.list()[0];
         assert_eq!(s.status, Status::Waiting);
-        assert_eq!(s.permission.as_ref().map(|p| p.detail.as_str()), Some("Bash · npm test"));
+        assert_eq!(s.permissions[0].detail, "Bash · npm test");
 
         // Answering clears it and Claude carries on.
         assert!(b.resolve_permission("p1", Answer::Allow, 20));
-        assert_eq!(b.list()[0].permission, None);
+        assert!(b.list()[0].permissions.is_empty());
         assert_eq!(b.list()[0].status, Status::Working);
         assert!(!b.resolve_permission("p1", Answer::Allow, 21));
 
         // "Answer in Terminal" leaves the session waiting for the terminal prompt.
-        b.request_permission(&ev, "p2", 30);
+        b.request_permission(Agent::Claude, &ev, "p2", 30);
         b.resolve_permission("p2", Answer::Terminal, 31);
         assert_eq!(b.list()[0].status, Status::Waiting);
     }
@@ -1001,7 +1339,7 @@ mod tests {
         let long = format!("echo {}", "x".repeat(200));
         for (id, at) in [("s2", 20), ("s1", 10)] {
             let ev = json!({ "session_id": id, "cwd": "/p/app", "tool_name": "Bash", "tool_input": { "command": long } });
-            b.request_permission(&ev, &format!("p-{id}"), at);
+            b.request_permission(Agent::Claude, &ev, &format!("p-{id}"), at);
         }
         let v = serde_json::to_value(b.prompts()).unwrap();
         assert_eq!(v[0]["id"], "p-s1");
@@ -1015,11 +1353,141 @@ mod tests {
     fn stale_permission_prompt_clears_when_claude_moves_on() {
         let mut b = Book::default();
         let ev = json!({ "session_id": "s1", "tool_name": "Edit" });
-        b.request_permission(&ev, "p1", 10);
+        b.request_permission(Agent::Claude, &ev, "p1", 10);
         claude(&mut b, "Notification", json!({ "message": "Claude needs your permission to use Edit" }), 11);
-        assert!(b.list()[0].permission.is_some());
+        assert_eq!(b.list()[0].permissions.len(), 1);
         claude(&mut b, "PostToolUse", json!({ "tool_name": "Edit" }), 12);
-        assert_eq!(b.list()[0].permission, None);
+        assert!(b.list()[0].permissions.is_empty());
+
+        // The person typed something else instead of answering.
+        b.request_permission(Agent::Claude, &ev, "p2", 20);
+        claude(&mut b, "UserPromptSubmit", json!({ "prompt": "no, wait" }), 21);
+        assert!(b.list()[0].permissions.is_empty());
+    }
+
+    /// The order and fields Claude Code really sent for two subagents
+    /// (recorded 24 December 2026).
+    #[test]
+    fn two_subagents_ask_at_once() {
+        let bash = |agent: &str, dir: &str| json!({ "session_id": "s1", "agent_id": agent, "tool_name": "Bash", "tool_input": { "command": format!("mkdir {dir}") } });
+        let shown = |b: &Book| {
+            let v = serde_json::to_value(&b.list()[0]).unwrap();
+            (v["permission"]["id"].as_str().map(str::to_string), v["status"].as_str().unwrap().to_string(), b.list()[0].status_since)
+        };
+        let is = |id: &str, since: i64| (Some(id.to_string()), "waiting".to_string(), since);
+        let mut b = Book::default();
+        b.request_permission(Agent::Claude, &bash("a1", "one"), "p1", 10);
+        claude(&mut b, "PreToolUse", bash("a2", "two"), 11);
+        assert_eq!(shown(&b), is("p1", 10));
+        b.request_permission(Agent::Claude, &bash("a2", "two"), "p2", 12);
+        // The main turn stops while its subagents still ask.
+        claude(&mut b, "Stop", json!({}), 13);
+        assert_eq!(b.prompts().len(), 2);
+        assert_eq!(shown(&b), is("p1", 12));
+
+        // Answered in the terminal: only its own prompt goes, the next one alerts anew.
+        claude(&mut b, "PostToolUse", bash("a1", "one"), 20);
+        assert_eq!(shown(&b), is("p2", 20));
+        b.resolve_permission("p2", Answer::Allow, 30);
+        assert_eq!(shown(&b), (None, "working".into(), 30));
+    }
+
+    #[test]
+    fn a_hook_that_hangs_up_takes_its_prompt_along() {
+        let server = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = server.local_addr().unwrap().port();
+        let hook = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let (_open, from) = server.accept().unwrap();
+        assert!(connected_to(port).unwrap().contains(&from.port()));
+        drop(hook);
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!connected_to(port).unwrap().contains(&from.port()));
+
+        let mut b = Book::default();
+        b.request_permission(Agent::Claude, &json!({ "session_id": "s1", "tool_name": "Bash" }), "p1", 10);
+        assert!(b.resolve_permission("p1", Answer::Gone, 11));
+        assert_eq!((b.list()[0].status, b.prompts().len()), (Status::Idle, 0));
+    }
+
+    #[test]
+    fn gemini_reports_and_asks() {
+        let mut b = Book::default();
+        let ev = |event: &str, extra: Value| {
+            let mut ev = json!({ "session_id": "g1", "cwd": "C:\\code\\game", "hook_event_name": event });
+            ev.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            ev
+        };
+        b.apply_hook(Agent::Gemini, &ev("BeforeAgent", json!({ "prompt": "add tests" })), 1);
+        b.apply_hook(Agent::Gemini, &ev("BeforeTool", json!({ "tool_name": "run_shell_command", "tool_input": { "command": "npm test" } })), 2);
+        let s = &b.list()[0];
+        assert_eq!((s.agent, s.status, s.prompt.as_deref()), (Agent::Gemini, Status::Working, Some("add tests")));
+        assert_eq!(s.detail.as_deref(), Some("run_shell_command · npm test"));
+
+        let asks = ev("Notification", json!({ "notification_type": "ToolPermission", "message": "Tool Shell requires execution", "details": { "type": "exec", "command": "npm test" } }));
+        b.request_permission(Agent::Gemini, &asks, "p1", 3);
+        assert_eq!((b.list()[0].status, b.list()[0].detail.as_deref()), (Status::Waiting, Some("Shell · npm test")));
+        // The island can't answer it, and old phones don't get it.
+        assert!(serde_json::to_value(&b.list()[0]).unwrap()["permission"].is_null());
+        let prompts = serde_json::to_value(b.prompts()).unwrap();
+        assert_eq!((&prompts[0]["agent"], &prompts[0]["answerable"]), (&json!("gemini"), &json!(false)));
+        assert!(claudes(b.prompts()).is_empty());
+
+        assert!(!b.expire_notices(4));
+        assert!(b.expire_notices(4 + PERMISSION_WAIT_MS));
+        b.request_permission(Agent::Gemini, &asks, "p2", 5);
+        b.apply_hook(Agent::Gemini, &ev("AfterAgent", json!({ "prompt_response": "ok" })), 6);
+        assert_eq!((b.list()[0].status, b.prompts().len()), (Status::Done, 0));
+    }
+
+    #[test]
+    fn codex_asks_in_the_session_its_file_made() {
+        let id = "0196f3a2-1111-7abc-8def-0123456789ab";
+        assert_eq!(codex_id(&format!("rollout-2026-12-24T10-00-00-{id}")), id);
+        assert_eq!(codex_id("rollout-1"), "rollout-1");
+        let mut b = Book::default();
+        b.apply_codex(id, &json!({ "type": "session_meta", "payload": { "cwd": "/p/game" } }), 1);
+        let ev = json!({ "session_id": id, "cwd": "/p/game", "tool_name": "Bash", "tool_input": { "command": "npm i", "description": null } });
+        b.request_permission(Agent::Codex, &ev, "p1", 2);
+        assert_eq!((b.list().len(), b.list()[0].status), (1, Status::Waiting));
+        // Another call of the same turn doesn't hide it; the end of the turn does.
+        b.apply_codex(id, &json!({ "type": "response_item", "payload": { "type": "function_call", "name": "shell" } }), 3);
+        assert_eq!((b.list()[0].status, b.prompts().len()), (Status::Waiting, 1));
+        b.apply_codex(id, &json!({ "type": "event_msg", "payload": { "type": "turn_aborted" } }), 4);
+        assert_eq!((b.list()[0].status, b.prompts().len()), (Status::Done, 0));
+    }
+
+    #[test]
+    fn codex_and_gemini_hooks_are_reversible() {
+        let mine = json!({ "hooks": { "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "mine" }] }], "BeforeTool": [{ "hooks": [{ "type": "command", "command": "mine" }] }] } });
+        for (set, events) in [(set_codex_hook as fn(&mut Value, bool) -> Result<(), String>, CODEX_EVENTS), (set_gemini_hooks, GEMINI_EVENTS)] {
+            let mut s = mine.clone();
+            assert!(!hooks_installed(&s, events));
+            set(&mut s, true).unwrap();
+            set(&mut s, true).unwrap();
+            assert!(hooks_installed(&s, events));
+            set(&mut s, false).unwrap();
+            assert_eq!(s, mine);
+        }
+    }
+
+    #[test]
+    fn disconnect_cleans_a_group_shared_with_the_persons_hooks() {
+        let mine = json!({ "type": "command", "command": "mine.cmd" });
+        let mut s = json!({ "hooks": { "Stop": [{ "hooks": [mine, { "type": "command", "command": hook_command() }] }] } });
+        assert!(uninstall_hooks(&mut s));
+        assert_eq!(s, json!({ "hooks": { "Stop": [{ "hooks": [mine] }] } }));
+        assert!(!uninstall_hooks(&mut s));
+    }
+
+    #[test]
+    fn web_pages_are_turned_away() {
+        let h = |list: &[(&str, &str)]| -> Vec<tiny_http::Header> {
+            list.iter().map(|(k, v)| tiny_http::Header::from_bytes(*k, *v).unwrap()).collect()
+        };
+        assert!(from_this_pc(&h(&[("Host", "127.0.0.1:47321"), ("User-Agent", "curl")])));
+        assert!(!from_this_pc(&h(&[("Host", "127.0.0.1:47321"), ("origin", "https://evil.example")])));
+        assert!(!from_this_pc(&h(&[("Host", "evil.example:47321")])));
+        assert!(!from_this_pc(&h(&[])));
     }
 
     #[test]
@@ -1067,7 +1535,7 @@ mod tests {
     fn hook_install_on_empty_settings() {
         let mut s = json!({});
         install_hooks(&mut s).unwrap();
-        assert!(hooks_installed(&s));
+        assert!(hooks_installed(&s, HOOK_EVENTS));
         uninstall_hooks(&mut s);
         assert_eq!(s, json!({ "hooks": {} }));
         assert!(install_hooks(&mut json!([])).is_err());

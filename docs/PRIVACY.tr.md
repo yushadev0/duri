@@ -17,7 +17,8 @@ ikisi arasında uçtan uca şifrelidir ve araya başka bir sunucu girmez.
 
 - **Bilgisayardan telefona, gösterilmek için:** çalan şarkı (adı, sanatçısı, kapağı, sözleri), ses
   düzeyleri, ses çıkaran uygulamaların adları ve simgeleri, ses çıkışları, bilgisayarın ne kadar
-  meşgul olduğu, Deck düğmelerinin adları ve açtıysan Claude Code izin istekleri. İzin istekleri
+  meşgul olduğu, Deck düğmelerinin adları ve açtıysan Claude Code, Codex ve Gemini CLI
+  izin istekleri. İzin istekleri
   komut ve dosya içeriği barındırabilir. Yalnızca bellekte tutulurlar.
 - **Telefondan bilgisayara:** bilgisayarda tanıyıp kaldırabilmen için cihazın model adı ve rastgele
   bir kimlik, bir de dokundukların.

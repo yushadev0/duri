@@ -1,12 +1,12 @@
 /**
- * Claude Code's permission prompts, over whatever the app shows: Idle, a
+ * Permission prompts of Claude Code, Codex and Gemini CLI, over whatever the app shows: Idle, a
  * modal, the Deck. The card shows everything the tool was given, as the
  * person may be answering from another room.
  */
-import type { ClaudePrompt } from "@duri/protocol";
+import type { AgentPrompt } from "@duri/protocol";
 import { usePathname } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Asterisk } from "lucide-react-native";
+import { Asterisk, Sparkle, SquareTerminal } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Animated, AppState, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions, type TextProps } from "react-native";
@@ -24,6 +24,12 @@ const SETTLE = 700;
 
 type Answer = "allow" | "deny" | "terminal";
 
+const AGENTS = {
+  claude: { name: "Claude", app: "Claude Code", icon: <Asterisk size={18} color={accents.claude} strokeWidth={2.6} /> },
+  codex: { name: "Codex", app: "Codex", icon: <SquareTerminal size={18} color={island.fg} /> },
+  gemini: { name: "Gemini", app: "Gemini CLI", icon: <Sparkle size={18} color={accents.gemini} fill={accents.gemini} /> },
+};
+
 function useOnScreen() {
   const [on, setOn] = useState(AppState.currentState !== "background");
   useEffect(() => {
@@ -37,12 +43,19 @@ export function PermissionLayer() {
   const { want, status } = useLink();
   const onScreen = useOnScreen();
   // Subscribed only while a prompt would be seen: Duri counts on it.
-  useEffect(() => (onScreen ? want("claude.prompts") : undefined), [onScreen, want]);
-  const prompts = useTopic("claude.prompts");
+  useEffect(() => {
+    if (!onScreen) return;
+    const stop = [want("agent.prompts"), want("claude.prompts")];
+    return () => stop.forEach((s) => s());
+  }, [onScreen, want]);
+  const all = useTopic("agent.prompts");
+  // A PC before 2.2.2 has only these.
+  const claudes = useTopic("claude.prompts");
+  const prompts = all ?? claudes;
   const waiting = status.state === "connected" ? (prompts ?? []) : [];
-  const current = waiting[0] as ClaudePrompt | undefined;
+  const current = waiting[0] as AgentPrompt | undefined;
   /** Stays while its card leaves. */
-  const [last, setLast] = useState<ClaudePrompt | null>(null);
+  const [last, setLast] = useState<AgentPrompt | null>(null);
   useEffect(() => {
     if (current) setLast(current);
   }, [current]);
@@ -69,13 +82,13 @@ function Over({ children }: { children: ReactNode }) {
 const T = (props: TextProps) => <Text maxFontSizeMultiplier={1.4} {...props} />;
 
 function title(tool: string) {
-  if (tool === "Bash" || tool === "PowerShell") return "claude.command";
+  if (["Bash", "PowerShell", "Shell"].includes(tool)) return "claude.command";
   if (["Edit", "MultiEdit", "Write", "NotebookEdit"].includes(tool)) return "claude.file";
   if (tool === "WebFetch") return "claude.web";
   return tool === "ExitPlanMode" ? "claude.plan" : "claude.tool";
 }
 
-function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; total: number; leaving: boolean; onGone(): void }) {
+function Card({ prompt: p, total, leaving, onGone }: { prompt: AgentPrompt; total: number; leaving: boolean; onGone(): void }) {
   const { t } = useTranslation();
   const { call } = useLink();
   const insets = useSafeAreaInsets();
@@ -84,7 +97,9 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
   const pathname = usePathname();
   const red = useNight();
   const night = red && pathname === "/idle";
-  const heading = t(title(p.tool), { tool: p.tool });
+  const agent = AGENTS[p.agent ?? "claude"] ?? AGENTS.claude;
+  const answerable = p.answerable ?? true;
+  const heading = t(answerable ? title(p.tool) : "claude.waiting", { agent: agent.name, tool: p.tool });
 
   const [ready, setReady] = useState(false);
   const [sending, setSending] = useState(false);
@@ -126,7 +141,7 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
   const room = window.height - insets.top - insets.bottom - (wide ? 190 : 260);
   const lines = p.diff ? p.body.split("\n") : null;
 
-  const button = (a: Answer, style: "main" | "plain" | "text") => (
+  const button = (a: Answer, style: "main" | "plain" | "text", label = `claude.${a}`) => (
     <Pressable
       onPress={() => answer(a)}
       disabled={disabled}
@@ -134,7 +149,7 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
       style={({ pressed }) => [s.button, s[style], !wide && style !== "text" && s.grow, { opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}
     >
       <T style={[style === "text" ? type.subhead : type.headline, { color: style === "main" ? "#000000" : style === "text" ? island.fg2 : island.fg }]} numberOfLines={1}>
-        {t(`claude.${a}`)}
+        {t(label)}
       </T>
     </Pressable>
   );
@@ -154,9 +169,9 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
       ]}
     >
       <View style={s.head}>
-        <Asterisk size={18} color={accents.claude} strokeWidth={2.6} />
+        {agent.icon}
         <T style={[s.sub, s.fill]} numberOfLines={1}>
-          {p.project || "Claude Code"}
+          {p.project ? `${p.project} · ${agent.app}` : agent.app}
         </T>
         {total > 1 && <T style={s.sub}>{t("claude.count", { total })}</T>}
       </View>
@@ -190,7 +205,9 @@ function Card({ prompt: p, total, leaving, onGone }: { prompt: ClaudePrompt; tot
         </View>
       )}
       {(p.cut || failed) && <T style={s.warn}>{t(failed ? "claude.failed" : "claude.cut")}</T>}
-      {wide ? (
+      {!answerable ? (
+        <View style={s.buttons}>{button("terminal", "main", "claude.ok")}</View>
+      ) : wide ? (
         <View style={s.buttons}>
           {button("terminal", "text")}
           <View style={s.fill} />

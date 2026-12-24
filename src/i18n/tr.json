@@ -24,7 +24,7 @@
     },
     "sessions": {
       "name": "Oturumlar",
-      "description": "Claude Code ve Codex oturumlarını takip et."
+      "description": "Claude Code, Codex ve Gemini CLI oturumlarını takip et."
     },
     "clipboard": {
       "name": "Pano",
@@ -243,8 +243,13 @@
     "claudeNotConnected": "~/.claude/settings.json dosyasına hook ekler ve yedeğini alır. Kendi hook’larına dokunmaz.",
     "connect": "Bağla",
     "disconnect": "Bağlantıyı Kes",
-    "codexHint": "~/.codex/sessions altındaki oturumlar otomatik algılanır.",
-    "serverDown": "Duri 47321 portunu açamadı, bu yüzden Claude Code ona ulaşamıyor. O portu kullanan uygulamayı kapatıp Duri’yi yeniden başlat.",
+    "codexHint": "Codex oturumlarını ~/.codex/sessions içindeki dosyalardan takip eder.",
+    "codexPermissions": "Codex’in İzin İsteklerini Duri’de Yanıtla",
+    "codexPermissionsHint": "Adadan ya da Duri Mobile açıkken telefonundan izin ver veya reddet. Codex terminalde ancak Duri’den sonra sorar: Terminalde Yanıtla’ya basınca ya da 1 dakika sonra.",
+    "codexTrust": "Bir adım kaldı: Codex bir sonraki açılışında yeni hook’u sorar. Orada güven, yoksa Codex onu atlar. Yanıtlanmayan istekler 1 dakika sonra terminale döner.",
+    "geminiConnected": "Bağlı. Yeni Gemini CLI oturumları Duri’ye bildirilir. İzin istekleri Duri’de görünür ama Gemini CLI yanıtı yalnızca terminalde kabul eder.",
+    "geminiNotConnected": "~/.gemini/settings.json dosyasına hook ekler ve yedeğini saklar. Kendi hook’larına dokunulmaz.",
+    "serverDown": "Duri 47321 portunu açamadı, bu yüzden kodlama araçların ona ulaşamıyor. O portu kullanan uygulamayı kapatıp Duri’yi yeniden başlat.",
     "island": "Ada",
     "islandStyle": "Stil",
     "islandStyleHint": "Yapışık stil, çentik gibi ekranın üst kenarından sarkar.",
@@ -503,13 +508,14 @@
     },
     "agent": {
       "claude": "Claude Code",
-      "codex": "Codex"
+      "codex": "Codex",
+      "gemini": "Gemini CLI"
     },
     "acknowledge": "Tamam",
     "remove": "Listeden kaldır",
     "now": "şimdi",
     "empty": "Aktif Oturum Yok",
-    "emptyHint": "Claude Code veya Codex başlat, burada görünsün.",
+    "emptyHint": "Claude Code veya Codex başlat, burada görünsün. Gemini CLI’yi Ayarlar › Uygulamalar’dan bağlayabilirsin.",
     "connect": "Claude Code’u Bağla",
     "connectHint": "Duri, oturumlarını takip edebilmek için Claude Code ayarlarına birkaç hook ekler. Kendi hook’ların olduğu gibi kalır.",
     "step": {

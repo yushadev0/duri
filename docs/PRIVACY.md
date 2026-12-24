@@ -17,7 +17,8 @@ is end-to-end encrypted between the two, and no other server is involved.
 
 - **From the PC to the phone, to be shown:** what's playing (title, artist, cover, lyrics), volume
   levels, the names and icons of apps that make sound, sound outputs, how busy the PC is, the names of
-  your Deck buttons, and Claude Code permission prompts if you turned them on. Prompts can contain
+  your Deck buttons, and permission prompts from Claude Code, Codex and Gemini CLI if you
+  turned them on. Prompts can contain
   commands and file contents. They are kept in memory only.
 - **From the phone to the PC:** the device's model name and a random id, so you can recognize and
   remove it on the PC, and what you tap.
