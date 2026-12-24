@@ -15,7 +15,8 @@ From the code audit of 20 December 2026, most important first. All written on 24
 - [x] Small: one `now_ms` (`time.rs`) instead of four, one `downloads_dir` instead of two, remove the unused `clearSent` (`mobile/src/files/files.ts`).
 - [x] **Gemini CLI in Sessions; Codex's permission prompts answered in Duri; both on Duri Mobile** (24 December 2026). Gemini CLI takes no answer from outside, so its prompts are only shown.
 - [x] Codex 0.180 and Gemini CLI 0.74 tried for real, against a made-up model server (24 December 2026): hooks, allow, deny, terminal, Esc
-- [ ] Try the phone's card on both phones, with Codex and Gemini CLI
+- [x] The phone's card for all three, tried on the Redmi with made-up prompts (24 December 2026)
+- [ ] The same card on the iPhone
 - [ ] At the release, on the PC and for Duri Mobile (2.2.2 too): name Gemini CLI and Codex's prompts in README, GUIDE, the site and docs/STORES.md
 
 ## Next

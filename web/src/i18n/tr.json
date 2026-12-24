@@ -244,7 +244,7 @@
       "Bu kadar. Ayarlar için sağ tıkla."
     ],
     "updates": "Yeni sürümleri Store kendisi kuruyor.",
-    "installer": "Kurulum dosyasını GitHub’dan da indirebilirsin. Görev çubuğu saati şimdilik sadece onda var. Dosya imzalı olmadığı için Windows “bilinmeyen yayımcı” diye uyarabilir: Ek bilgi’ye, sonra Yine de çalıştır’a bas.",
+    "installer": "Kurulum dosyasını GitHub’dan da indirebilirsin. Dosya imzalı olmadığı için Windows “bilinmeyen yayımcı” diye uyarabilir: Ek bilgi’ye, sonra Yine de çalıştır’a bas.",
     "installerLink": "Kurulum dosyasını indir"
   },
   "support": {

@@ -244,7 +244,7 @@
       "That’s it. Right-click it for Settings."
     ],
     "updates": "The Store keeps it up to date.",
-    "installer": "You can also get the installer from GitHub. For now, only that one has the taskbar clock. Windows may warn about an “unknown publisher”, because the file isn’t signed: click More info, then Run anyway.",
+    "installer": "You can also get the installer from GitHub. Windows may warn about an “unknown publisher”, because the file isn’t signed: click More info, then Run anyway.",
     "installerLink": "Download the installer"
   },
   "support": {

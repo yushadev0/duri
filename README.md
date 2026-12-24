@@ -28,8 +28,6 @@ Install Duri from the Microsoft Store, then open it from the Start menu. It sits
 
 Or download **`Duri_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/yushadev0/duri/releases/latest) and run it. Windows may warn about an unknown publisher, because this installer isn't code-signed: choose **More info › Run anyway**. When there's a new version, Duri tells you and installs it if you want.
 
-The Store version doesn't have the taskbar clock yet; it comes with the next update.
-
 ## What it does
 
 <table>
