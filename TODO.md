@@ -31,7 +31,8 @@ From the code audit of 20 December 2026, most important first. All written on 24
   - [ ] LibreHardwareMonitor's web server listens on every network (`::`), so others on the Wi-Fi can read the sensors: say so in the hint, or find whether it can listen on 127.0.0.1 only
   - [x] FPS for the app in front or a chosen one: an elevated helper started by the scheduled task "Duri FPS", made behind one UAC prompt (the user chose this 1 January 2027; tried here: no prompt after the first, counts real presents)
   - [x] FPS: Settings › Duri Mobile › FPS › Remove takes the "Duri FPS" task away (1 January 2027; not tried, as it would remove the one in use)
-  - [ ] FPS: remove the "Duri FPS" task when Duri is uninstalled too (NSIS hook; deleting it needs admin)
+  - [x] FPS: uninstalling Duri removes the "Duri FPS" task too, not updates (`src-tauri/windows/hooks.nsh`; tried on a test task, the UAC path not tried)
+  - [ ] FPS: the MSI and the Store package have no such hook; Settings › Remove is the way there
   - [ ] FPS in the Store build: a task that runs an exe in WindowsApps isn't tried; hide the widget there if it fails
   - [ ] FPS: try a real game, and a Vulkan one
   - Alarm: dropped by the user (1 January 2027)
