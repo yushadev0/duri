@@ -131,6 +131,8 @@ pub fn run() {
             remote::remote_pair_cancel,
             remote::remote_remove,
             remote::adb::remote_adb_install,
+            remote::fps::fps_task_get,
+            remote::fps::fps_task_remove,
             remote::adb::remote_adb_cancel,
             remote::files_get,
             remote::files_send,

@@ -225,6 +225,15 @@
           "failed": "The phone refused the connection. Turn USB debugging off and on, then plug it in again."
         },
         "note": "Pair with a code once first. After that Duri works over the cable without Wi-Fi, files too, and goes back to Wi-Fi when you unplug it. Some cables only charge; use one that carries data."
+      },
+      "fps": {
+        "title": "FPS",
+        "helper": "Frame Counter",
+        "on": "The FPS widget counts frames through a Windows scheduled task, “Duri FPS”, that runs with administrator rights. Removing it asks once; the next FPS widget on a phone asks again.",
+        "off": "Made the first time you allow the FPS widget on a phone.",
+        "remove": "Remove",
+        "declined": "Not removed: Windows asked and the answer was no.",
+        "failed": "Couldn't remove it. Try again, or delete “Duri FPS” in Task Scheduler."
       }
     },
     "language": "Language",

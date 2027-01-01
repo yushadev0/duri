@@ -225,6 +225,15 @@
           "failed": "Telefon bağlantıyı reddetti. USB hata ayıklamayı kapatıp aç, sonra yeniden tak."
         },
         "note": "Önce bir kez kodla eşleştir. Sonrasında Duri, dosyalar da dahil, Wi-Fi olmadan kabloyla çalışır; kabloyu çıkarınca Wi-Fi'ya döner. Bazı kablolar yalnızca şarj eder, veri taşıyan bir kablo kullan."
+      },
+      "fps": {
+        "title": "FPS",
+        "helper": "Kare Sayacı",
+        "on": "FPS widget'ı kareleri, yönetici izniyle çalışan “Duri FPS” adlı bir Windows zamanlanmış göreviyle sayar. Kaldırmak bir kez izin ister; telefondaki bir sonraki FPS widget'ı yeniden sorar.",
+        "off": "Telefonda FPS widget'ına ilk kez izin verdiğinde oluşturulur.",
+        "remove": "Kaldır",
+        "declined": "Kaldırılmadı: Windows sordu ve cevap hayır oldu.",
+        "failed": "Kaldırılamadı. Yeniden dene ya da Görev Zamanlayıcı'dan “Duri FPS”i sil."
       }
     },
     "language": "Dil",

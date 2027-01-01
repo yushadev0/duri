@@ -162,6 +162,46 @@ function DeviceRow({ device, now }: { device: Device; now: number }) {
   );
 }
 
+/**
+ * The FPS widget's helper: a scheduled task with administrator rights, made
+ * the first time a phone's FPS widget is allowed (src-tauri/src/remote/fps.rs).
+ * Removing it asks Windows once; the next FPS widget asks again.
+ */
+function FpsHelper() {
+  const { t } = useTranslation();
+  const [there, setThere] = useState<boolean | null>(null);
+  const [state, setState] = useState<"idle" | "removing" | "declined" | "failed">("idle");
+  useEffect(() => {
+    invoke<boolean>("fps_task_get").then(setThere, () => setThere(false));
+  }, []);
+  if (there === null) return null;
+  const remove = () => {
+    setState("removing");
+    invoke("fps_task_remove").then(
+      () => {
+        setThere(false);
+        setState("idle");
+      },
+      (e) => setState(String(e) === "declined" ? "declined" : "failed"),
+    );
+  };
+  const hint = state === "declined" ? t("settings.mobile.fps.declined") : state === "failed" ? t("settings.mobile.fps.failed") : there ? t("settings.mobile.fps.on") : t("settings.mobile.fps.off");
+  return (
+    <>
+      <h2 className={styles.groupTitle}>{t("settings.mobile.fps.title")}</h2>
+      <section className={styles.group}>
+        <Row title={t("settings.mobile.fps.helper")} hint={hint}>
+          {there && (
+            <button type="button" className={styles.button} disabled={state === "removing"} onClick={remove}>
+              {t("settings.mobile.fps.remove")}
+            </button>
+          )}
+        </Row>
+      </section>
+    </>
+  );
+}
+
 export function MobilePane() {
   const { t } = useTranslation();
   const settings = useSettings();
@@ -195,6 +235,8 @@ export function MobilePane() {
       <p className={styles.paneNote}>{t("settings.mobile.privacy")}</p>
 
       {on && snap && <UsbCable usb={snap.usb} />}
+
+      <FpsHelper />
 
       <DeckButtons />
     </>

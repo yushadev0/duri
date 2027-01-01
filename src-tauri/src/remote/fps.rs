@@ -105,6 +105,25 @@ pub fn parse_line(line: &str) -> Option<Vec<(u32, String, u32)>> {
 #[cfg(windows)]
 pub use win::{ask, helper};
 
+/// Settings › Duri Mobile: whether the helper's task is there (any Duri's).
+#[tauri::command]
+pub async fn fps_task_get() -> bool {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(win::task_exists).await.unwrap_or(false);
+    #[cfg(not(windows))]
+    false
+}
+
+/// Removes the helper's task, behind a UAC prompt when Windows wants one.
+/// "declined" when the person says no. The next FPS widget asks again.
+#[tauri::command]
+pub async fn fps_task_remove() -> Result<(), String> {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(win::remove_task).await.map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    Ok(())
+}
+
 #[cfg(windows)]
 mod win {
     use super::{Fps, HELPER_ARG, PORT, STATE, TASK, TOPIC, group, parse_line};
@@ -243,7 +262,23 @@ mod win {
     pub fn ask() -> Result<(), String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         // The task runs with the highest rights this user has, only while they are signed in.
-        let args = format!(r#"/create /f /tn "{TASK}" /sc onlogon /rl highest /it /tr "\"{}\" {HELPER_ARG}""#, exe.display());
+        elevated_schtasks(&format!(r#"/create /f /tn "{TASK}" /sc onlogon /rl highest /it /tr "\"{}\" {HELPER_ARG}""#, exe.display()))
+    }
+
+    pub fn task_exists() -> bool {
+        schtasks(&["/query", "/tn", TASK]).is_some_and(|o| o.status.success())
+    }
+
+    pub fn remove_task() -> Result<(), String> {
+        if !task_exists() || schtasks(&["/delete", "/f", "/tn", TASK]).is_some_and(|o| o.status.success()) {
+            return Ok(());
+        }
+        // A task with the highest rights may only be removed by an administrator.
+        elevated_schtasks(&format!(r#"/delete /f /tn "{TASK}""#))
+    }
+
+    /// schtasks.exe behind a UAC prompt, waited for.
+    fn elevated_schtasks(args: &str) -> Result<(), String> {
         let (file, args) = (HSTRING::from("schtasks.exe"), HSTRING::from(args));
         let mut info = SHELLEXECUTEINFOW {
             cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
