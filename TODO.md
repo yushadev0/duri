@@ -28,6 +28,7 @@ From the code audit of 20 December 2026, most important first. All written on 24
   - [x] Coding Agents, like the island's Sessions (`agent.sessions`, `deck/agents.tsx`)
   - [x] GPU temperature on Graphics and System (D3DKMT, tried on this PC: 53 °C)
   - [x] CPU temperature, package and cores, from LibreHardwareMonitor's web server (0.9.6 has no WMI); a Temperature widget, and Show Temperatures on System's back (1 January 2027, tried on this PC: 98 °C)
+  - [ ] Temperature: say that the CPU needs LibreHardwareMonitor in the `+` sheet's text, and at 1×1 (now only "–"); in README, GUIDE, the site and STORES.md at the 2.3.0 release (user, 1 January 2027: later)
   - [ ] LibreHardwareMonitor's web server listens on every network (`::`), so others on the Wi-Fi can read the sensors: say so in the hint, or find whether it can listen on 127.0.0.1 only
   - [x] FPS for the app in front or a chosen one: an elevated helper started by the scheduled task "Duri FPS", made behind one UAC prompt (the user chose this 1 January 2027; tried here: no prompt after the first, counts real presents)
   - [x] FPS: Settings › Duri Mobile › FPS › Remove takes the "Duri FPS" task away (1 January 2027; not tried, as it would remove the one in use)
