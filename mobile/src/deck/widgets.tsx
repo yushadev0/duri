@@ -9,7 +9,7 @@ import { deckColor, deckIcon } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { getCalendars } from "expo-localization";
 import { router } from "expo-router";
-import { Activity, AudioLines, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, FileUp, Gauge, HardDrive, MapPinOff, MemoryStick, MicVocal, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
+import { Activity, AudioLines, Bot, Thermometer, Hourglass, Timer as TimerIcon, CalendarDays, ChevronsUpDown, CircleAlert, Clock, Cloud, Cpu, FileUp, Gauge, HardDrive, MapPinOff, MemoryStick, MicVocal, Network as NetworkIcon, Music, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX, type LucideIcon } from "lucide-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, Animated, Easing, Image, Linking, StyleSheet, Text, View } from "react-native";
@@ -29,6 +29,9 @@ import { DECK_ICON_VIEWS } from "./icons";
 import { POWER_LOOKS, PowerTile } from "./PowerTile";
 import { LevelTile } from "./LevelTile";
 import { Backdrop, LyricsWidget } from "./LyricsWidget";
+import { AgentsWidget } from "./agents";
+import { FPS_COLOR, FpsWidget } from "./fps";
+import { StopwatchWidget, TimerWidget } from "./timers";
 import { MIXER_COLOR, MixerWidget, useWanted } from "./mixer";
 import { difference, timeIn, type Options } from "./options";
 import { SYSTEM_COLORS, SystemWidget } from "./system";
@@ -44,12 +47,17 @@ export const WIDGET_ICONS: Record<WidgetKind, { Icon: LucideIcon; color: string 
   volume: { Icon: Volume2, color: "#ffffff" },
   mixer: { Icon: AudioLines, color: MIXER_COLOR },
   files: { Icon: FileUp, color: accents.files },
+  agents: { Icon: Bot, color: accents.sessions },
+  stopwatch: { Icon: TimerIcon, color: accents.go },
+  timer: { Icon: Hourglass, color: accents.timer },
+  fps: { Icon: Gauge, color: FPS_COLOR },
   system: { Icon: Activity, color: SYSTEM_COLORS.system },
   cpu: { Icon: Cpu, color: SYSTEM_COLORS.cpu },
   gpu: { Icon: Gauge, color: SYSTEM_COLORS.gpu },
   ram: { Icon: MemoryStick, color: SYSTEM_COLORS.ram },
   network: { Icon: NetworkIcon, color: SYSTEM_COLORS.network },
   disk: { Icon: HardDrive, color: SYSTEM_COLORS.disk },
+  temp: { Icon: Thermometer, color: SYSTEM_COLORS.temp },
   ...POWER_LOOKS,
 };
 
@@ -86,6 +94,14 @@ function Widget({ kind, ...props }: Props & { kind: WidgetKind }) {
       return <MixerWidget {...props} />;
     case "files":
       return <FilesTile {...props} />;
+    case "agents":
+      return <AgentsWidget {...props} />;
+    case "stopwatch":
+      return <StopwatchWidget {...props} />;
+    case "timer":
+      return <TimerWidget {...props} />;
+    case "fps":
+      return <FpsWidget {...props} />;
     case "sleep":
     case "shutdown":
       return <PowerTile kind={kind} {...props} />;

@@ -28,7 +28,11 @@ export const SYSTEM_COLORS: Record<SystemKind, string> = {
   ram: accents.sessions,
   network: "#40c8e0",
   disk: accents.timer,
+  temp: accents.stop,
 };
+
+/** Cool, warm, hot: the colour of a temperature. */
+export const heat = (c: number) => (c < 60 ? accents.go : c < 80 ? accents.timer : accents.stop);
 
 /** The last minute, shared by every system widget. Starts again after a gap. */
 let history: SystemStats[] = [];
@@ -57,6 +61,17 @@ interface Props {
   width: number;
   height: number;
 }
+
+/** The CPU's or GPU's temperature, when the PC has one. */
+const tempOf = (k: "cpu" | "gpu" | "ram", stats?: SystemStats) => {
+  const c = k === "cpu" ? stats?.cpuTemp : k === "gpu" ? stats?.gpuTemp : null;
+  return typeof c === "number" ? c : null;
+};
+/** "GPU 53°": the short name, with the temperature when asked for and known. */
+const shortName = (t: (key: string) => string, k: "cpu" | "gpu" | "ram", stats: SystemStats | undefined, temps: boolean) => {
+  const c = temps ? tempOf(k, stats) : null;
+  return c === null ? t(`deck.system.${k}`) : `${t(`deck.system.${k}`)} ${c}°`;
+};
 
 const percent = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${v}%`);
 
@@ -90,7 +105,7 @@ function Ring({ value, size, color, children }: { value: number; size: number; c
 }
 
 /** Lines over the last minute, filling the space they are given. */
-function Graph({ lines, max, shade = 0.2 }: { lines: { values: number[]; color: string }[]; max: number; /** Under each line. */ shade?: number }) {
+export function Graph({ lines, max, shade = 0.2 }: { lines: { values: number[]; color: string }[]; max: number; /** Under each line. */ shade?: number }) {
   const s = useS();
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
@@ -143,7 +158,12 @@ function Usage({ kind, size, width, height, stats, past }: Props & { kind: "cpu"
   const color = tile.tint(SYSTEM_COLORS[kind]);
   const value = stats?.[kind];
   const name = t(`deck.widgets.${kind}`);
-  const detail = kind === "ram" && stats ? t("deck.system.of", { used: bytes(stats.ramUsed, language), total: bytes(stats.ramTotal, language) }) : null;
+  const detail =
+    kind === "ram" && stats
+      ? t("deck.system.of", { used: bytes(stats.ramUsed, language), total: bytes(stats.ramTotal, language) })
+      : tempOf(kind, stats) !== null
+        ? t("deck.system.temp", { c: tempOf(kind, stats) })
+        : null;
   if (size === "1x1") {
     const ring = Math.min(width, height) - 24;
     return (
@@ -153,7 +173,7 @@ function Usage({ kind, size, width, height, stats, past }: Props & { kind: "cpu"
             {percent(value)}
           </T>
           <T style={[s.sub, { fontSize: Math.max(11, Math.round(ring * 0.14)) }]} maxFontSizeMultiplier={1}>
-            {t(`deck.system.${kind}`)}
+            {shortName(t, kind, stats, true)}
           </T>
         </Ring>
       </View>
@@ -304,7 +324,7 @@ function Disk({ size, width, height, stats, past, options }: Props & { stats?: S
 }
 
 /** All of it in one tile. */
-function Overview({ size, width, height, stats, past }: Props & { stats?: SystemStats; past: SystemStats[] }) {
+function Overview({ size, width, height, stats, past, options }: Props & { stats?: SystemStats; past: SystemStats[] }) {
   const s = useS();
   const tile = useTile();
   const { t } = useTranslation();
@@ -316,7 +336,7 @@ function Overview({ size, width, height, stats, past }: Props & { stats?: System
           <View key={k} style={s.mini}>
             <View style={s.head}>
               <T style={[s.sub, s.grow, s.tiny]} maxFontSizeMultiplier={1}>
-                {t(`deck.system.${k}`)}
+                {shortName(t, k, stats, options?.temps === true)}
               </T>
               <T style={[s.small, s.tiny]} maxFontSizeMultiplier={1}>
                 {percent(stats?.[k])}
@@ -340,7 +360,7 @@ function Overview({ size, width, height, stats, past }: Props & { stats?: System
               {percent(stats?.[k])}
             </T>
             <T style={[s.sub, { fontSize: Math.max(11, Math.round(ring * 0.15)) }]} maxFontSizeMultiplier={1}>
-              {t(`deck.system.${k}`)}
+              {shortName(t, k, stats, options?.temps === true)}
             </T>
           </Ring>
         ))}
@@ -397,6 +417,11 @@ export function SystemWidget(props: Props) {
       .join(", ");
     if (kind === "network") spoken = traffic;
     else if (kind === "disk") spoken = disks;
+    else if (kind === "temp")
+      spoken = (["cpu", "gpu"] as const)
+        .map((k) => (tempOf(k, stats) === null ? null : `${t(`deck.system.${k}`)} ${t("deck.system.temp", { c: tempOf(k, stats) })}`))
+        .filter(Boolean)
+        .join(", ") || t("deck.system.noTemps");
     else if (kind === "system") spoken = [usage("cpu"), usage("gpu"), usage("ram"), traffic].filter(Boolean).join(", ");
     else spoken = usage(kind) ?? spoken;
   }
@@ -409,6 +434,8 @@ export function SystemWidget(props: Props) {
         <Network {...props} stats={stats} past={past} />
       ) : kind === "disk" ? (
         <Disk {...props} stats={stats} past={past} />
+      ) : kind === "temp" ? (
+        <Temps {...props} stats={stats} />
       ) : (
         <Usage {...props} kind={kind} stats={stats} past={past} />
       )}
@@ -416,8 +443,69 @@ export function SystemWidget(props: Props) {
   );
 }
 
+/** The CPU's and GPU's temperatures, and at 2×2 each core's. */
+function Temps({ size, width, height, stats, options }: Props & { stats?: SystemStats }) {
+  const s = useS();
+  const tile = useTile();
+  const { t } = useTranslation();
+  const [cpu, gpu] = [tempOf("cpu", stats), tempOf("gpu", stats)];
+  const cores = options?.cores === false ? [] : (stats?.cpuCores ?? []);
+  // Without LibreHardwareMonitor there is no CPU: say how to get one where there is room.
+  const hint = stats && cpu === null && size !== "1x1" ? t("deck.system.noCpuTemp") : null;
+  const reading = (k: "cpu" | "gpu", c: number | null, big: number) => (
+    <View key={k} style={s.grow}>
+      <T style={s.sub} numberOfLines={1}>
+        {t(`deck.system.${k}`)}
+      </T>
+      <T style={[s.value, { fontSize: big, color: c === null ? tile.fg2 : tile.tint(heat(c)) }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1}>
+        {c === null ? "–" : `${c}°`}
+      </T>
+    </View>
+  );
+  if (size === "1x1") {
+    return (
+      <View style={[s.pad, s.middle]}>
+        {reading("cpu", cpu, Math.round(height * 0.2))}
+        {reading("gpu", gpu, Math.round(height * 0.2))}
+      </View>
+    );
+  }
+  const big = size === "2x2" ? 34 : Math.round(height * 0.3);
+  const cols = cores.length <= 6 ? 2 : cores.length <= 12 ? 3 : 4;
+  const chip = Math.floor((width - 24 - (cols - 1) * 6) / cols);
+  return (
+    <View style={[s.pad, size === "2x1" && s.middle]}>
+      <View style={s.head}>
+        {reading("cpu", cpu, big)}
+        {reading("gpu", gpu, big)}
+      </View>
+      {hint && (
+        <T style={s.sub} numberOfLines={size === "2x2" ? 3 : 1}>
+          {hint}
+        </T>
+      )}
+      {size === "2x2" && cores.length > 0 && (
+        <View style={s.cores}>
+          {cores.map((c, i) => (
+            <View key={i} style={[s.core, { width: chip }]}>
+              <T style={[s.sub, s.tiny]} maxFontSizeMultiplier={1}>
+                {i + 1}
+              </T>
+              <T style={[s.small, { color: tile.tint(heat(c)) }]} maxFontSizeMultiplier={1}>
+                {`${c}°`}
+              </T>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
 const useS = tileStyles((tile) => ({
   fill: { flex: 1 },
+  cores: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  core: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 8, height: 24, borderRadius: 8, backgroundColor: tile.fill },
   dim: { opacity: 0.5 },
   pad: { flex: 1, padding: 12, gap: 6 },
   parts: { gap: 10 },

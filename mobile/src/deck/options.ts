@@ -29,10 +29,20 @@ export interface Options {
   drive?: string;
   /** App volumes: the app shown first. Without it, the one heard last. The name is for while it's closed. */
   app?: { id: string; name: string };
+  /** Coding agents at 2×2: this agent's latest session in full. Without it, every session. */
+  agent?: "claude" | "codex" | "gemini";
+  /** System: the CPU's and GPU's temperatures under their rings. */
+  temps?: true;
+  /** Temperature at 2×2: false leaves the cores out. */
+  cores?: false;
+  /** FPS: the program to follow, "game.exe". Without it, the one in front. */
+  game?: string;
+  /** Timer: the length last started from the tile, in ms, where its wheels begin. Without it, 5 minutes. */
+  lastMs?: number;
 }
 
 /** The widgets with something on their back. The volume's output and the music's player are the PC's, not options of the tile, and Send File does its work there. */
-const SETTINGS_KINDS = ["clock", "weather", "music", "lyrics", "disk", "volume", "mixer", "files"] as const;
+const SETTINGS_KINDS = ["clock", "weather", "music", "lyrics", "disk", "system", "temp", "fps", "volume", "mixer", "files", "agents"] as const;
 export type SettingsKind = (typeof SETTINGS_KINDS)[number];
 export const hasSettings = (kind: string): kind is SettingsKind => (SETTINGS_KINDS as readonly string[]).includes(kind);
 
@@ -60,6 +70,11 @@ export function readOptions(kind: string, raw: unknown): Options | undefined {
   if (kind === "disk" && typeof r.drive === "string" && r.drive) out.drive = r.drive;
   const app = record(r.app);
   if (kind === "mixer" && typeof app.id === "string" && app.id && typeof app.name === "string") out.app = { id: app.id, name: app.name };
+  if (kind === "agents" && (r.agent === "claude" || r.agent === "codex" || r.agent === "gemini")) out.agent = r.agent;
+  if (kind === "system" && r.temps === true) out.temps = true;
+  if (kind === "temp" && r.cores === false) out.cores = false;
+  if (kind === "fps" && typeof r.game === "string" && r.game) out.game = r.game;
+  if (kind === "timer" && typeof r.lastMs === "number" && Number.isInteger(r.lastMs) && r.lastMs >= 1000 && r.lastMs <= 86_400_000) out.lastMs = r.lastMs;
   return Object.keys(out).length ? out : undefined;
 }
 

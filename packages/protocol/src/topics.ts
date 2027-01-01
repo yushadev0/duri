@@ -88,6 +88,49 @@ export interface AgentPrompt {
   cut: boolean;
 }
 
+/** A coding agent's session, as the island lists it. Mirrors `Session` in src-tauri/src/apps/sessions.rs. */
+export interface AgentSession {
+  id: string;
+  agent: "claude" | "codex" | "gemini";
+  /** The project folder's name. */
+  project: string;
+  cwd: string;
+  /** "waiting": a permission prompt or an approval needs the person. */
+  status: "idle" | "working" | "waiting" | "done";
+  /** What it does now or did last: "Bash · npm test". */
+  detail: string | null;
+  /** The last thing the person asked it. */
+  prompt: string | null;
+  /** Unix ms, by the PC's clock, like the rest. */
+  startedAt: number;
+  updatedAt: number;
+  /** When `status` last changed. */
+  statusSince: number;
+  /** The first prompt waiting that can be answered from Duri. */
+  permission: { id: string; detail: string; askedAt: number } | null;
+}
+
+/** One of the island's timers. Mirrors `Timer` in src-tauri/src/apps/timers.rs; times are Unix ms by the PC's clock. */
+export type Timer = { id: string; label: string | null; durationMs: number; createdAt: number } & (
+  | { state: "running"; endsAt: number }
+  | { state: "paused"; remainingMs: number }
+  | { state: "finished"; finishedAt: number }
+);
+
+/** The island's timers and its stopwatch. */
+export interface Timers {
+  /** At most 8. */
+  timers: Timer[];
+  stopwatch: {
+    /** Set while running: when this run began. */
+    runningSince: number | null;
+    /** From the runs before it. */
+    accumulatedMs: number;
+    /** The total at each lap. */
+    laps: number[];
+  };
+}
+
 /** Mirrors `Stats` in src-tauri/src/remote/stats.rs. Sizes in bytes, speeds in bytes per second. */
 export interface SystemStats {
   /** 0–100 */
@@ -95,6 +138,11 @@ export interface SystemStats {
   ram: number;
   /** null when Windows reports no GPU. */
   gpu: number | null;
+  /** °C, the hottest GPU's; null when its driver doesn't tell, missing before Duri 2.3. */
+  gpuTemp?: number | null;
+  /** °C, the processor's package, then each core's (or AMD's CCDs); only while LibreHardwareMonitor's web server runs. Missing before Duri 2.3. */
+  cpuTemp?: number | null;
+  cpuCores?: number[];
   ramUsed: number;
   ramTotal: number;
   down: number;
@@ -104,6 +152,14 @@ export interface SystemStats {
   diskWrite: number;
   /** Built-in disks, "C:" and on. */
   drives: { name: string; free: number; total: number; read: number; write: number }[];
+}
+
+/** Frames a second of the PC's apps that draw with Direct3D. Mirrors `Fps` in src-tauri/src/remote/fps.rs. */
+export interface FpsState {
+  /** False until the PC's helper is allowed (`fps.allow`, a UAC prompt on the PC). */
+  allowed: boolean;
+  /** Those drawing now, the fastest first. */
+  apps: { name: string; fps: number; foreground: boolean }[];
 }
 
 /** A file between this phone and the PC that isn't finished. */
@@ -144,6 +200,12 @@ export interface Topics {
   "agent.prompts": AgentPrompt[];
   /** Claude's alone: all there is before Duri 2.2.2. */
   "claude.prompts": AgentPrompt[];
+  /** Needs-you first, then working, done, idle; newest first within each. Since Duri 2.3. */
+  "agent.sessions": AgentSession[];
+  /** Since Duri 2.3. */
+  timers: Timers;
+  /** Once a second; only while subscribed (the PC traces for it). Since Duri 2.3. */
+  "system.fps": FpsState;
 }
 
 export type Topic = keyof Topics;
@@ -152,7 +214,7 @@ export type Topic = keyof Topics;
 export const TOPICS: Topic[] = ["music.state", "music.artwork", "volume", "deck.buttons", "files"];
 
 /** Subscribed only while something on screen needs them. */
-export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "agent.prompts", "claude.prompts"];
+export const ON_DEMAND: Topic[] = ["audio.level", "system.stats", "audio.apps", "audio.outputs", "agent.prompts", "claude.prompts", "agent.sessions", "timers", "system.fps"];
 
 export interface Methods {
   "pc.info": { args: undefined; result: { name: string; app: string; protocol: number; now: number } };
@@ -178,6 +240,18 @@ export interface Methods {
    * Runs a button. A macro answers when it has finished; pressed again meanwhile, it stops.
    * Fails with "notFound", "missing" (its file is gone), "noOutput", "blocked", "stopped" or "failed".
    */
+  /** Timer and Stopwatch, since Duri 2.3. Starting fails past 8 timers; the length is kept between 1 s and 24 h. Returns the new timer's id. */
+  "timer.start": { args: { durationMs: number; label?: string }; result: string };
+  "timer.pause": { args: { id: string }; result: null };
+  "timer.resume": { args: { id: string }; result: null };
+  "timer.restart": { args: { id: string }; result: null };
+  "timer.remove": { args: { id: string }; result: null };
+  /** Asks on the PC, behind a UAC prompt, to let Duri count frames; answers when the person has. Fails with "declined". Since Duri 2.3. */
+  "fps.allow": { args: undefined; result: null };
+  "stopwatch.start": { args: undefined; result: null };
+  "stopwatch.pause": { args: undefined; result: null };
+  "stopwatch.lap": { args: undefined; result: null };
+  "stopwatch.reset": { args: undefined; result: null };
   "deck.press": { args: { id: string }; result: null };
   /** Files for the PC, `id` a new UUID each; again after a drop is fine. Fails with "noSpace". Like all of `files.*`, since Duri 2.2. */
   "files.offer": { args: { files: { id: string; name: string; size: number }[] }; result: null };

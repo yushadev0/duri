@@ -35,7 +35,12 @@
       "lyrics": "Lyrics",
       "sleep": "Sleep",
       "shutdown": "Shut Down",
-      "files": "Send File"
+      "files": "Send File",
+      "agents": "Coding Agents",
+      "stopwatch": "Stopwatch",
+      "timer": "Timer",
+      "temp": "Temperature",
+      "fps": "FPS"
     },
     "about": {
       "clock": "Digital or analog, by size",
@@ -44,8 +49,8 @@
       "music": "What's playing on the PC, with controls",
       "volume": "The PC's volume, mute and sound output",
       "system": "Processor, graphics and memory in one; network and disk too at the largest size",
-      "cpu": "How busy it is, with the last minute",
-      "gpu": "How busy it is, with the last minute",
+      "cpu": "How busy it is and how hot, with the last minute",
+      "gpu": "How busy it is and how hot, with the last minute",
       "ram": "In use, with the last minute",
       "network": "Download and upload speed",
       "disk": "Free space, reading and writing",
@@ -53,7 +58,12 @@
       "lyrics": "The line being sung. Put Music right under it and they become one",
       "sleep": "Puts the PC to sleep",
       "shutdown": "Shuts the PC down, after asking you",
-      "files": "Photos and files to the PC, into Downloads › Duri"
+      "files": "Photos and files to the PC, into Downloads › Duri",
+      "agents": "Claude Code, Codex and Gemini CLI: working or done",
+      "stopwatch": "The island's stopwatch, with laps",
+      "timer": "The island's timers: pick a length on the wheels, or start the last one again",
+      "temp": "The processor's and graphics' temperatures; each core at the largest size",
+      "fps": "Frames a second of a game or app on the PC"
     },
     "buttons": "Buttons",
     "buttonsHint": "Make and change buttons on your PC, in Duri's Settings › Duri Mobile.",
@@ -76,7 +86,10 @@
       "free": "{{size}} free",
       "diskRead": "Read",
       "diskWrite": "Write",
-      "spokenNetwork": "Download {{down}}, upload {{up}}"
+      "spokenNetwork": "Download {{down}}, upload {{up}}",
+      "temp": "{{c}} °C",
+      "noTemps": "No temperatures",
+      "noCpuTemp": "For the CPU, run LibreHardwareMonitor with its web server on."
     },
     "clock": {
       "today": "Today",
@@ -110,7 +123,13 @@
       "background": "Background",
       "backgroundCover": "Cover",
       "backgroundTheme": "Theme",
-      "hideCover": "Hide the Cover"
+      "hideCover": "Hide the Cover",
+      "agentsShow": "Show",
+      "agentsAll": "All",
+      "agentsHint": "At the largest size: every session, or one agent's latest with what it does and what you asked.",
+      "showTemps": "Show Temperatures",
+      "showCores": "Show the Cores",
+      "tempsHint": "The GPU's comes from Windows. The processor's needs LibreHardwareMonitor running on the PC, with Options › Remote Web Server › Run."
     },
     "mixer": {
       "system": "System Sounds",
@@ -136,6 +155,60 @@
       "update": "Update Duri on the PC",
       "unsupported": "This PC can't sleep",
       "failed": "Didn't work"
+    },
+    "agents": {
+      "working": "Working",
+      "waiting": "Needs You",
+      "done": "Done",
+      "idle": "Idle",
+      "none": "Not Running",
+      "noneHint": "Start Claude Code, Codex or Gemini CLI on the PC and it shows up here.",
+      "noneOf": "No {{app}} session on the PC.",
+      "seconds": "{{count}} s",
+      "minutes": "{{count}} min",
+      "hours": "{{count}} h",
+      "ago": "{{time}} ago",
+      "now": "Now",
+      "last": "Last step",
+      "permission": "Permission",
+      "asked": "You asked",
+      "ask": "Asks",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    },
+    "timers": {
+      "start": "Start",
+      "stop": "Stop",
+      "lap": "Lap",
+      "reset": "Reset",
+      "lapN": "Lap {{n}}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "repeat": "Repeat",
+      "cancel": "Cancel",
+      "dismiss": "Dismiss",
+      "done": "Done",
+      "paused": "Paused",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "startFor": "Start a {{length}} timer",
+      "unitH": "h",
+      "unitM": "min",
+      "unitS": "s",
+      "new": "New Timer"
+    },
+    "fps": {
+      "allow": "Allow on the PC",
+      "allowHint": "Windows asks on the PC once, as counting frames needs administrator rights.",
+      "asking": "Answer on the PC",
+      "declined": "Not allowed on the PC",
+      "failed": "Didn't work",
+      "none": "Nothing is drawing",
+      "closed": "Not drawing now",
+      "spoken": "{{name}}, {{fps}} frames a second",
+      "auto": "The one in front",
+      "now": "{{fps}} FPS now",
+      "note": "Programs show up here while they draw with Direct3D. Vulkan and OpenGL games show too on most NVIDIA and AMD drivers."
     }
   },
   "music": {

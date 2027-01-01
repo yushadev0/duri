@@ -34,3 +34,33 @@ export function splitOutput(text: string): { name: string; device: string } {
   const at = text.indexOf(" (");
   return at > 0 && text.endsWith(")") ? { name: text.slice(0, at), device: text.slice(at + 2, -1) } : { name: text, device: "" };
 }
+
+/** How long, in the one unit a tile has room for: 42 seconds, 12 minutes, 3 hours. */
+export function elapsed(ms: number): { unit: "seconds" | "minutes" | "hours"; count: number } {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return { unit: "seconds", count: s };
+  if (s < 3600) return { unit: "minutes", count: Math.floor(s / 60) };
+  return { unit: "hours", count: Math.floor(s / 3600) };
+}
+
+/** "4:59", "1:00:00"; with tenths, "0:05.3", for a stopwatch. A timer's seconds round up, so it reads 0:00 only at the end. */
+export function clockText(ms: number, tenths = false): string {
+  const t = Math.max(0, ms);
+  const whole = tenths ? Math.floor(t / 1000) : Math.ceil(t / 1000);
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = String(whole % 60).padStart(2, "0");
+  const text = h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return tenths && !h ? `${text}.${Math.floor((t % 1000) / 100)}` : text;
+}
+
+/** What is left of a timer, by the PC's clock (`pcNow`). */
+export function remaining(t: { state: "running"; endsAt: number } | { state: "paused"; remainingMs: number } | { state: "finished" }, pcNow: number): number {
+  return t.state === "running" ? Math.max(0, t.endsAt - pcNow) : t.state === "paused" ? t.remainingMs : 0;
+}
+
+/** The order a timer tile shows them in: finished first (they want a look), then the next to end, then paused. */
+export function orderTimers<T extends { state: string; createdAt: number }>(timers: T[], left: (t: T) => number): T[] {
+  const rank = (t: T) => (t.state === "finished" ? 0 : t.state === "running" ? 1 : 2);
+  return [...timers].sort((a, b) => rank(a) - rank(b) || left(a) - left(b) || a.createdAt - b.createdAt);
+}

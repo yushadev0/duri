@@ -6,7 +6,7 @@
 import type { MixerApp, Topic, Topics } from "@duri/protocol";
 import * as Haptics from "expo-haptics";
 import { AppWindow, AudioLines, Bell, VolumeX } from "lucide-react-native";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, StyleSheet, View } from "react-native";
 import { Slider } from "@/components/Slider";
@@ -31,6 +31,24 @@ export function useWanted<K extends Topic>(topic: K): Topics[K] | undefined {
   const { want } = useLink();
   useEffect(() => want(topic), [want, topic]);
   return useTopic(topic);
+}
+
+/** A PC that sends nothing this long after connecting has no such topic yet. */
+const OLD_PC_AFTER = 2500;
+
+/** `useWanted` for a topic newer than some PCs: `old` once a connected PC has sent nothing for a while. */
+export function useNewTopic<K extends Topic>(topic: K): { data: Topics[K] | undefined; live: boolean; old: boolean } {
+  const data = useWanted(topic);
+  const live = useLink().status.state === "connected";
+  const [old, setOld] = useState(false);
+  const waiting = live && data === undefined;
+  useEffect(() => {
+    setOld(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => setOld(true), OLD_PC_AFTER);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return { data, live, old: old && waiting };
 }
 
 /** Windows' own sounds come without a name. */

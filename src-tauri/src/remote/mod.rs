@@ -11,6 +11,7 @@ mod bridge;
 pub mod crypto;
 pub mod deck;
 mod files;
+pub mod fps;
 mod net;
 mod pc_power;
 mod server;

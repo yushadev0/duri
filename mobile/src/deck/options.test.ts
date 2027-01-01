@@ -79,3 +79,12 @@ it("puts the chosen app first, also when it is closed", () => {
   expect(orderApps([a, b], { id: "b", name: "Old B" })).toEqual([{ ...b, app: b }, { ...a, app: a }]);
   expect(orderApps([a], { id: "z", name: "Z" })[0]).toEqual({ id: "z", name: "Z", app: null });
 });
+
+it("keeps a timer's last length and an agent only where they belong", () => {
+  expect(readOptions("timer", { lastMs: 90_000 })).toEqual({ lastMs: 90_000 });
+  expect(readOptions("timer", { lastMs: 500 })).toBeUndefined();
+  expect(readOptions("timer", { lastMs: 1.5e8 })).toBeUndefined();
+  expect(readOptions("clock", { lastMs: 90_000 })).toBeUndefined();
+  expect(readOptions("agents", { agent: "codex" })).toEqual({ agent: "codex" });
+  expect(readOptions("agents", { agent: "other" })).toBeUndefined();
+});

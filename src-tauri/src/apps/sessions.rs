@@ -49,6 +49,9 @@ const PERMISSION_WAIT_MS: i64 = 120_000;
 const CODEX_WAIT_MS: i64 = 60_000;
 /// The prompts waiting for an answer, for paired phones (on demand).
 pub const PROMPTS: &str = "agent.prompts";
+/// The island's list, for the phone's Coding Agents widget (since 2.3).
+pub const SESSIONS: &str = "agent.sessions";
+pub const EVENT: &str = "sessions://changed";
 /// Claude's alone, for Duri Mobile before 2.2.2: it calls every prompt
 /// Claude's and has an Allow for each.
 pub const CLAUDE_PROMPTS: &str = "claude.prompts";
@@ -717,7 +720,7 @@ pub struct Sessions {
 }
 
 fn emit(app: &AppHandle, book: &Book) {
-    let _ = app.emit("sessions://changed", book.list());
+    let _ = app.emit(EVENT, book.list());
 }
 
 fn with_book(app: &AppHandle, f: impl FnOnce(&mut Book) -> bool) {
@@ -748,6 +751,10 @@ fn tell_phones(app: &AppHandle) {
         }
     }
     *sent = now;
+}
+
+pub fn list(app: &AppHandle) -> Option<Vec<Session>> {
+    Some(app.try_state::<Sessions>()?.book.lock().ok()?.list())
 }
 
 pub fn prompts(app: &AppHandle) -> Option<Vec<Prompt>> {

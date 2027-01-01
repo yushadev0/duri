@@ -35,7 +35,12 @@
       "lyrics": "Şarkı Sözleri",
       "sleep": "Uyku",
       "shutdown": "Bilgisayarı Kapat",
-      "files": "Dosya Gönder"
+      "files": "Dosya Gönder",
+      "agents": "Kod Ajanları",
+      "stopwatch": "Kronometre",
+      "timer": "Sayaç",
+      "temp": "Sıcaklık",
+      "fps": "FPS"
     },
     "about": {
       "clock": "Boyutuna göre dijital ya da analog",
@@ -44,8 +49,8 @@
       "music": "Bilgisayarda çalan şarkı ve düğmeleri",
       "volume": "Bilgisayarın sesi, sessize alma ve ses çıkışı",
       "system": "İşlemci, ekran kartı ve bellek bir arada; en büyük boyutta ağ ve disk de",
-      "cpu": "Ne kadar meşgul, son bir dakikasıyla",
-      "gpu": "Ne kadar meşgul, son bir dakikasıyla",
+      "cpu": "Ne kadar meşgul ve ne kadar sıcak, son bir dakikasıyla",
+      "gpu": "Ne kadar meşgul ve ne kadar sıcak, son bir dakikasıyla",
       "ram": "Kullanılan bellek, son bir dakikasıyla",
       "network": "İndirme ve yükleme hızı",
       "disk": "Boş alan, okuma ve yazma",
@@ -53,7 +58,12 @@
       "lyrics": "Söylenen satır. Hemen altına Müzik koyarsan ikisi birleşir",
       "sleep": "Bilgisayarı uyku moduna alır",
       "shutdown": "Sana sorduktan sonra bilgisayarı kapatır",
-      "files": "Fotoğraf ve dosyaları bilgisayara, İndirilenler › Duri klasörüne gönderir"
+      "files": "Fotoğraf ve dosyaları bilgisayara, İndirilenler › Duri klasörüne gönderir",
+      "agents": "Claude Code, Codex ve Gemini CLI: çalışıyor mu, bitti mi",
+      "stopwatch": "Adanın kronometresi, turlarla",
+      "timer": "Adanın sayaçları: tekerlekten süre seç ya da sonuncuyu yeniden başlat",
+      "temp": "İşlemci ve ekran kartının sıcaklığı; en büyük boyutta her çekirdeğinki",
+      "fps": "PC'deki bir oyunun ya da uygulamanın saniyedeki kare sayısı"
     },
     "buttons": "Düğmeler",
     "buttonsHint": "Düğmeleri bilgisayarında, Duri'nin Ayarlar › Duri Mobile bölümünde oluştur ve değiştir.",
@@ -76,7 +86,10 @@
       "free": "{{size}} boş",
       "diskRead": "Okuma",
       "diskWrite": "Yazma",
-      "spokenNetwork": "İndirme {{down}}, yükleme {{up}}"
+      "spokenNetwork": "İndirme {{down}}, yükleme {{up}}",
+      "temp": "{{c}} °C",
+      "noTemps": "Sıcaklık yok",
+      "noCpuTemp": "İşlemci için LibreHardwareMonitor'u web sunucusu açık olarak çalıştır."
     },
     "clock": {
       "today": "Bugün",
@@ -110,7 +123,13 @@
       "background": "Arka Plan",
       "backgroundCover": "Kapak",
       "backgroundTheme": "Tema",
-      "hideCover": "Kapağı Gizle"
+      "hideCover": "Kapağı Gizle",
+      "agentsShow": "Göster",
+      "agentsAll": "Tümü",
+      "agentsHint": "En büyük boyutta: tüm oturumlar ya da bir ajanın son oturumu, ne yaptığı ve ne istediğinle.",
+      "showTemps": "Sıcaklıkları Göster",
+      "showCores": "Çekirdekleri Göster",
+      "tempsHint": "Ekran kartınınki Windows'tan gelir. İşlemcininki için PC'de LibreHardwareMonitor açık olmalı, Options › Remote Web Server › Run ile."
     },
     "mixer": {
       "system": "Sistem Sesleri",
@@ -136,6 +155,60 @@
       "update": "Bilgisayardaki Duri'yi güncelle",
       "unsupported": "Bu bilgisayar uyuyamıyor",
       "failed": "Olmadı"
+    },
+    "agents": {
+      "working": "Çalışıyor",
+      "waiting": "Seni Bekliyor",
+      "done": "Bitti",
+      "idle": "Boşta",
+      "none": "Çalışmıyor",
+      "noneHint": "PC'de Claude Code, Codex ya da Gemini CLI'ı başlat, burada görünür.",
+      "noneOf": "PC'de {{app}} oturumu yok.",
+      "seconds": "{{count}} sn",
+      "minutes": "{{count}} dk",
+      "hours": "{{count}} sa",
+      "ago": "{{time}} önce",
+      "now": "Şimdi",
+      "last": "Son adım",
+      "permission": "İzin",
+      "asked": "İsteğin",
+      "ask": "Soruyor",
+      "more_one": "ve {{count}} tane daha",
+      "more_other": "ve {{count}} tane daha"
+    },
+    "timers": {
+      "start": "Başlat",
+      "stop": "Durdur",
+      "lap": "Tur",
+      "reset": "Sıfırla",
+      "lapN": "Tur {{n}}",
+      "pause": "Duraklat",
+      "resume": "Devam Et",
+      "repeat": "Tekrarla",
+      "cancel": "İptal",
+      "dismiss": "Kapat",
+      "done": "Bitti",
+      "paused": "Duraklatıldı",
+      "minutes_one": "{{count}} dk",
+      "minutes_other": "{{count}} dk",
+      "startFor": "{{length}} sayaç başlat",
+      "unitH": "sa",
+      "unitM": "dk",
+      "unitS": "sn",
+      "new": "Yeni Sayaç"
+    },
+    "fps": {
+      "allow": "PC'de izin ver",
+      "allowHint": "Kare saymak yönetici izni istediği için Windows PC'de bir kez sorar.",
+      "asking": "PC'de onayla",
+      "declined": "PC'de izin verilmedi",
+      "failed": "Olmadı",
+      "none": "Çizen bir şey yok",
+      "closed": "Şu an çizmiyor",
+      "spoken": "{{name}}, saniyede {{fps}} kare",
+      "auto": "Öndeki",
+      "now": "Şu an {{fps}} FPS",
+      "note": "Programlar Direct3D ile çizdikleri sürece burada görünür. Vulkan ve OpenGL oyunları da çoğu NVIDIA ve AMD sürücüsünde görünür."
     }
   },
   "music": {

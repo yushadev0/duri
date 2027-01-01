@@ -19,6 +19,8 @@ import { bytes, splitOutput } from "./format";
 import { CardList } from "./CardList";
 import { Choice, Note, SCALE } from "./Choice";
 import type { Item } from "./grid";
+import { AGENT_APPS } from "./agents";
+import { appName } from "./fps";
 import { AppIcon, useAppName, useWanted } from "./mixer";
 import { orderApps, orderDrives, readCities, type City, type FoundCity, type Options } from "./options";
 import { isJoined, setOptions } from "./store";
@@ -220,6 +222,24 @@ function Outputs() {
   );
 }
 
+/** The programs drawing on the PC now, and the one chosen even while it is closed. */
+function Games({ game, onChange }: { game?: string; onChange(game?: string): void }) {
+  const { t } = useTranslation();
+  const fps = useWanted("system.fps");
+  const names = (fps?.apps ?? []).map((a) => a.name);
+  const all = game && !names.some((n) => n.toLowerCase() === game.toLowerCase()) ? [game, ...names] : names;
+  return (
+    <CardList>
+      <Choice title={t("deck.options.auto")} detail={t("deck.fps.auto")} on={!game} onPress={() => onChange(undefined)} />
+      {all.map((n) => {
+        const now = fps?.apps.find((a) => a.name === n);
+        return <Choice key={n} title={appName(n)} detail={now ? t("deck.fps.now", { fps: now.fps }) : t("deck.fps.closed")} on={n.toLowerCase() === game?.toLowerCase()} onPress={() => onChange(n)} />;
+      })}
+      <Note>{t("deck.fps.note")}</Note>
+    </CardList>
+  );
+}
+
 function Apps({ app, onChange }: { app: Options["app"]; onChange(app: Options["app"]): void }) {
   const { t } = useTranslation();
   const nameOf = useAppName();
@@ -300,6 +320,22 @@ export function WidgetSettings({ item }: { item: Item }) {
           <PlayerChoices />
         </CardList>
       );
+    case "system":
+      return (
+        <CardList>
+          <Toggle title={t("deck.options.showTemps")} value={options.temps === true} onChange={(on) => change({ temps: on ? true : undefined })} />
+          <Note>{t("deck.options.tempsHint")}</Note>
+        </CardList>
+      );
+    case "temp":
+      return (
+        <CardList>
+          <Toggle title={t("deck.options.showCores")} value={options.cores !== false} onChange={(on) => change({ cores: on ? undefined : false })} />
+          <Note>{t("deck.options.tempsHint")}</Note>
+        </CardList>
+      );
+    case "fps":
+      return <Games game={options.game} onChange={(game) => change({ game })} />;
     case "disk":
       return <Drives drive={options.drive} onChange={(drive) => change({ drive })} />;
     case "volume":
@@ -308,6 +344,23 @@ export function WidgetSettings({ item }: { item: Item }) {
       return <Apps app={options.app} onChange={(app) => change({ app })} />;
     case "files":
       return <FilesCard />;
+    case "agents":
+      return (
+        <CardList>
+          <Choices
+            label={t("deck.options.agentsShow")}
+            value={options.agent ?? "all"}
+            options={[
+              { value: "all", label: t("deck.options.agentsAll") },
+              { value: "claude", label: "Claude" },
+              { value: "codex", label: AGENT_APPS.codex },
+              { value: "gemini", label: "Gemini" },
+            ]}
+            onChange={(to) => change({ agent: to === "all" ? undefined : to })}
+          />
+          <Note>{t("deck.options.agentsHint")}</Note>
+        </CardList>
+      );
     default:
       return null;
   }

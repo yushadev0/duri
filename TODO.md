@@ -2,6 +2,8 @@
 
 ## To fix in 2.2.2
 
+No 2.2.2 release: all of this goes out in 2.3.0 with the new Deck widgets, once Google Play approves (decided 1 January 2027).
+
 From the code audit of 20 December 2026, most important first. All written on 24 December 2026, not released yet.
 
 - [x] **Notes: a cleared and retyped note is lost.** Emptying a note deletes it after 0.4 s, but the editor keeps the old id, so later saves update nothing (`src/apps/notes/store.ts`, `persist`). When `note_update` returns null, set `editing.id` to null so the next save creates a note. Test.
@@ -20,6 +22,18 @@ From the code audit of 20 December 2026, most important first. All written on 24
 - [ ] At the release, on the PC and for Duri Mobile (2.2.2 too): name Gemini CLI and Codex's prompts in README, GUIDE, the site and docs/STORES.md
 
 ## Next
+
+- [ ] Duri Mobile, new Deck widgets for 2.3 (the user's own use and the beta testers' feedback, 1 January 2027). Written, not tried on a phone yet:
+  - [x] Stopwatch and Timer: the island's own (`timers` topic, `deck/timers.tsx`); the Timer's length on wheels (2×2 up and down, 2×1 sideways, 1×1 the last one), icons on both (asked 1 January 2027, after a first try on the phone)
+  - [x] Coding Agents, like the island's Sessions (`agent.sessions`, `deck/agents.tsx`)
+  - [x] GPU temperature on Graphics and System (D3DKMT, tried on this PC: 53 °C)
+  - [x] CPU temperature, package and cores, from LibreHardwareMonitor's web server (0.9.6 has no WMI); a Temperature widget, and Show Temperatures on System's back (1 January 2027, tried on this PC: 98 °C)
+  - [ ] LibreHardwareMonitor's web server listens on every network (`::`), so others on the Wi-Fi can read the sensors: say so in the hint, or find whether it can listen on 127.0.0.1 only
+  - [x] FPS for the app in front or a chosen one: an elevated helper started by the scheduled task "Duri FPS", made behind one UAC prompt (the user chose this 1 January 2027; tried here: no prompt after the first, counts real presents)
+  - [ ] FPS: remove the "Duri FPS" task when Duri is uninstalled (NSIS hook; deleting it needs admin), and a way to remove it in Settings
+  - [ ] FPS in the Store build: a task that runs an exe in WindowsApps isn't tried; hide the widget there if it fails
+  - [ ] FPS: try a real game, and a Vulkan one
+  - Alarm: dropped by the user (1 January 2027)
 
 - [ ] Later: Word, PowerPoint and Excel files → PDF through an installed Office or LibreOffice, else LibreOffice downloaded on first use (measure a trimmed package first)
 

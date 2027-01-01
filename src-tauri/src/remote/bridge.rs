@@ -5,8 +5,8 @@
 //! topic. Calls go through an allowlist to the same functions the island's
 //! commands use. A method that isn't here doesn't exist for the phone.
 
-use super::pc_power;
-use crate::apps::{lyrics, mixer, music, sessions, volume};
+use super::{fps, pc_power};
+use crate::apps::{lyrics, mixer, music, sessions, timers, volume};
 use crate::db::Db;
 use std::sync::Arc;
 use serde_json::{Value, json};
@@ -19,6 +19,8 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("volume://changed", "volume"),
     (super::deck::EVENT, "deck.buttons"),
     (FILES_EVENT, FILES),
+    (sessions::EVENT, sessions::SESSIONS),
+    ("timers://changed", "timers"),
 ];
 
 /// Says only that a phone should ask for its files again (`files.list`):
@@ -31,7 +33,7 @@ pub const FILES_EVENT: &str = "files://phones";
 /// is how busy the PC is, one a second; then the volume mixer's apps
 /// and outputs, when they change, and the coding agents' permission prompts: that
 /// a phone asks for them is how Duri knows one would show them.
-pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, mixer::APPS, mixer::OUTPUTS, sessions::PROMPTS, sessions::CLAUDE_PROMPTS];
+pub const ON_DEMAND: &[&str] = &["audio.level", super::stats::TOPIC, fps::TOPIC, mixer::APPS, mixer::OUTPUTS, sessions::PROMPTS, sessions::CLAUDE_PROMPTS];
 
 pub fn is_topic(topic: &str) -> bool {
     TOPICS.iter().any(|(_, t)| *t == topic) || ON_DEMAND.contains(&topic)
@@ -46,7 +48,7 @@ pub trait Bridge: Send + Sync {
     fn call(&self, method: &str, args: &Value) -> Option<Result<Value, String>>;
     /// Calls that may take a while; the server runs them off the connection's thread.
     fn slow(&self, method: &str) -> bool {
-        matches!(method, "music.lyrics" | "deck.press" | "audio.icon" | "claude.answer")
+        matches!(method, "music.lyrics" | "deck.press" | "audio.icon" | "claude.answer" | "fps.allow")
     }
 }
 
@@ -65,6 +67,7 @@ impl Bridge for AppBridge {
         match topic {
             "audio.level" => crate::apps::meter::set_remote(&self.0, on),
             super::stats::TOPIC => super::stats::set_remote(&self.0, on),
+            fps::TOPIC => fps::set_remote(&self.0, on),
             mixer::APPS | mixer::OUTPUTS => mixer::set_remote(&self.0, topic, on),
             sessions::PROMPTS | sessions::CLAUDE_PROMPTS => sessions::set_remote(topic, on),
             _ => {}
@@ -87,7 +90,10 @@ impl Bridge for AppBridge {
             }
             "volume" => serde_json::to_value(volume::volume_get(app.try_state::<volume::Volume>()?).ok()?).ok(),
             super::stats::TOPIC => super::stats::last(),
+            fps::TOPIC => fps::last(),
             mixer::APPS | mixer::OUTPUTS => mixer::last(topic),
+            "timers" => serde_json::to_value(timers::timers_get(app.try_state()?).ok()?).ok(),
+            sessions::SESSIONS => serde_json::to_value(sessions::list(app)?).ok(),
             sessions::PROMPTS => serde_json::to_value(sessions::prompts(app)?).ok(),
             sessions::CLAUDE_PROMPTS => serde_json::to_value(sessions::claudes(sessions::prompts(app)?)).ok(),
             "deck.buttons" => super::deck::snapshot(app.try_state::<Arc<Db>>()?.inner()),
@@ -165,7 +171,34 @@ impl Bridge for AppBridge {
                 Some(action) => done(pc_power::run(action)),
                 None => Err("badArgs".into()),
             },
+            // A UAC prompt on the PC: whoever is there says yes or no.
+            #[cfg(windows)]
+            "fps.allow" => done(fps::ask()),
             "volume.toggleMute" => done(volume::volume_toggle_mute(app.try_state()?)),
+            // The island's Timer and Stopwatch: one list, whichever starts it.
+            "timer.start" => match arg("durationMs").as_i64() {
+                Some(ms) => {
+                    let label = arg("label").as_str().map(|l| l.chars().take(60).collect());
+                    to_value(timers::timer_start(app.clone(), app.try_state()?, ms, label))
+                }
+                None => Err("badArgs".into()),
+            },
+            "timer.pause" | "timer.resume" | "timer.restart" | "timer.remove" => match arg("id").as_str() {
+                Some(id) => {
+                    let (state, id) = (app.try_state()?, id.to_string());
+                    done(match method {
+                        "timer.pause" => timers::timer_pause(app.clone(), state, id),
+                        "timer.resume" => timers::timer_resume(app.clone(), state, id),
+                        "timer.restart" => timers::timer_restart(app.clone(), state, id),
+                        _ => timers::timer_remove(app.clone(), state, id),
+                    })
+                }
+                None => Err("badArgs".into()),
+            },
+            "stopwatch.start" => done(timers::stopwatch_start(app.clone(), app.try_state()?)),
+            "stopwatch.pause" => done(timers::stopwatch_pause(app.clone(), app.try_state()?)),
+            "stopwatch.lap" => done(timers::stopwatch_lap(app.clone(), app.try_state()?)),
+            "stopwatch.reset" => done(timers::stopwatch_reset(app.clone(), app.try_state()?)),
             _ => return None,
         })
     }

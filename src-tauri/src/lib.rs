@@ -19,6 +19,11 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // The FPS helper, run elevated by its scheduled task: it traces for Duri and leaves.
+    #[cfg(windows)]
+    if std::env::args().nth(1).as_deref() == Some(remote::fps::HELPER_ARG) {
+        std::process::exit(remote::fps::helper());
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             tray::open_settings(app);
